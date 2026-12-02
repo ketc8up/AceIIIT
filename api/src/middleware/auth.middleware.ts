@@ -1,10 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import { config } from '../config';
 
-const prisma = new PrismaClient();
 
 export type TokenScope = 'guest' | 'admin';
 

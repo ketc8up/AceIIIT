@@ -5,13 +5,13 @@ import multer from 'multer';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from './db';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { EmailService } from './services/email.service';
 import { createClient } from '@supabase/supabase-js';
 import { config } from './config';
-import { verifyTotp } from './totp';
+import { matchTotpStep, claimStepInMemory } from './totp';
 
 const otpCache = new Map<string, { code: string, expiresAt: number }>();
 
@@ -20,7 +20,6 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABAS
 const supabaseUrlValid = supabaseUrl.startsWith('http');
 const supabase = supabaseUrlValid ? createClient(supabaseUrl, supabaseKey) : null;
 
-const prisma = new PrismaClient();
 const router = Router();
 
 // A UPI UTR is exactly 12 digits; one digit repeated twelve times is a placeholder.
@@ -340,6 +339,49 @@ router.get('/admin/receipts/view', authenticateToken, requireAdmin, async (req: 
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+// Everything the admin dashboard shows, in ONE request: one token check, all queries in
+// parallel, totals computed by the database. (The panel used to make five requests one
+// after another, each repeating the auth lookup.) Lists are capped at the newest rows.
+const DASHBOARD_LIST_LIMIT = 500;
+router.get('/admin/dashboard', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const [payments, users, coupons, auditLogs, products, pending, totalPayments, revenue, students, paymentSettings] = await Promise.all([
+      prisma.payment.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: DASHBOARD_LIST_LIMIT,
+        include: { order: { include: { user: { select: safeUserSelect } } } },
+      }),
+      prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: DASHBOARD_LIST_LIMIT, select: safeUserSelect }),
+      prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } }),
+      prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 50, include: { actor: { select: safeUserSelect } } }),
+      prisma.product.findMany({ where: { status: 'ACTIVE' } }),
+      prisma.payment.count({ where: { status: 'PENDING_VERIFICATION' } }),
+      prisma.payment.count(),
+      prisma.payment.aggregate({ where: { status: 'VERIFIED' }, _sum: { amount: true } }),
+      prisma.user.count({ where: { role: { not: 'ADMIN' } } }),
+      getPaymentSettings(),
+    ]);
+    res.json({
+      payments,
+      users,
+      coupons,
+      auditLogs,
+      products,
+      paymentSettings: { ...paymentSettings, twoFactorRequired: Boolean(config.ADMIN_TOTP_SECRET) || config.NODE_ENV === 'production' },
+      stats: {
+        pending,
+        totalPayments,
+        verifiedRevenue: revenue._sum.amount ?? 0,
+        students,
+      },
+      limits: { list: DASHBOARD_LIST_LIMIT },
+    });
+  } catch (error) {
+    console.error('Admin dashboard load failed:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
 router.get('/admin/payments', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
   try {
     const payments = await prisma.payment.findMany({
@@ -671,22 +713,25 @@ const guestSchema = z.object({
   otp: z.string().length(6)
 });
 
+const OTP_MAX_ATTEMPTS = 5;
+
 router.post('/auth/send-otp', async (req, res) => {
   const { email } = req.body;
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Invalid email' });
   }
 
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  // Cryptographically random 6-digit code (Math.random is predictable).
+  const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
   try {
     await prisma.otp.upsert({
       where: { email: email.toLowerCase() },
-      update: { code, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
+      update: { code, attempts: 0, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
       create: { email: email.toLowerCase(), code, expiresAt: new Date(Date.now() + 10 * 60 * 1000) }
     });
   } catch (dbErr: any) {
     console.error("Prisma OTP error:", dbErr);
-    return res.status(500).json({ error: 'Database error: ' + (dbErr.message || 'unknown') });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 
   try {
@@ -711,10 +756,32 @@ router.post('/auth/guest', async (req, res) => {
   try {
     cached = await prisma.otp.findUnique({ where: { email: email.toLowerCase() } });
   } catch (dbErr: any) {
-    return res.status(500).json({ error: 'Database read error: ' + (dbErr.message || 'unknown') });
+    console.error('OTP read failed:', dbErr);
+    return res.status(500).json({ error: 'Internal server error' });
   }
   
-  if (!cached || cached.code !== otp || Date.now() > cached.expiresAt.getTime()) {
+  if (!cached || Date.now() > cached.expiresAt.getTime()) {
+    return res.status(400).json({ error: 'Invalid or expired OTP' });
+  }
+
+  // At most OTP_MAX_ATTEMPTS guesses per emailed code: the attempt is counted
+  // atomically BEFORE comparing, so parallel guesses can't slip past the limit.
+  try {
+    const counted = await prisma.otp.updateMany({
+      where: { email: email.toLowerCase(), attempts: { lt: OTP_MAX_ATTEMPTS } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (counted.count === 0) {
+      await prisma.otp.delete({ where: { email: email.toLowerCase() } }).catch(() => {});
+      return res.status(429).json({ error: 'Too many wrong codes. Request a new code.' });
+    }
+  } catch (dbErr: any) {
+    console.error('OTP attempt counter failed:', dbErr);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+
+  const codeOk = cached.code.length === otp.length && crypto.timingSafeEqual(Buffer.from(cached.code), Buffer.from(otp));
+  if (!codeOk) {
     return res.status(400).json({ error: 'Invalid or expired OTP' });
   }
   
@@ -778,10 +845,39 @@ const ADMIN_LOGIN_FAILED = 'Invalid email, password or 2FA code';
  * code is always required. In production an unset secret refuses admin access entirely
  * (fail closed); in development and tests the factor is skipped when unset.
  */
-function checkAdminSecondFactor(code: unknown): 'ok' | 'invalid' | 'unconfigured' {
+async function checkAdminSecondFactor(code: unknown): Promise<'ok' | 'invalid' | 'unconfigured'> {
   const secret = config.ADMIN_TOTP_SECRET;
   if (!secret) return config.NODE_ENV === 'production' ? 'unconfigured' : 'ok';
-  return verifyTotp(secret, code) ? 'ok' : 'invalid';
+  const step = matchTotpStep(secret, code);
+  if (step === -1) return 'invalid';
+  return (await claimTotpStep(secret, step)) ? 'ok' : 'invalid';
+}
+
+/**
+ * Each 2FA code may be used once, across every server instance: the newest used time
+ * step is kept in the Setting table and only a strictly newer step can claim it
+ * (one atomic conditional UPDATE). If the table is unavailable, fall back to the
+ * per-instance guard rather than locking admins out.
+ */
+const TOTP_STEP_KEY = 'security.adminTotpLastStep';
+async function claimTotpStep(secret: string, step: number): Promise<boolean> {
+  const value = String(step).padStart(12, '0');
+  try {
+    const claimed = await prisma.setting.updateMany({
+      where: { key: TOTP_STEP_KEY, value: { lt: value } },
+      data: { value },
+    });
+    if (claimed.count === 1) return claimStepInMemory(secret, step) || true;
+    const existing = await prisma.setting.findUnique({ where: { key: TOTP_STEP_KEY } });
+    if (existing) return false; // this code (or a newer one) was already used
+    await prisma.setting.create({ data: { key: TOTP_STEP_KEY, value } });
+    claimStepInMemory(secret, step);
+    return true;
+  } catch (error: any) {
+    if (error?.code === 'P2002') return false; // a concurrent request claimed it first
+    console.error('2FA replay store unavailable, using per-instance guard:', error?.message || error);
+    return claimStepInMemory(secret, step);
+  }
 }
 
 const clientInfo = (req: Request) => ({
@@ -829,7 +925,7 @@ router.post('/auth/admin', async (req, res) => {
       return res.status(401).json({ error: ADMIN_LOGIN_FAILED });
     }
 
-    const factor = checkAdminSecondFactor(totp);
+    const factor = await checkAdminSecondFactor(totp);
     if (factor === 'unconfigured') {
       console.error('Admin login refused: ADMIN_TOTP_SECRET is not set in production.');
       return res.status(503).json({ error: 'Admin two-factor authentication is not configured on the server.' });
@@ -960,7 +1056,7 @@ router.post('/admin/settings/payment', authenticateToken, requireAdmin, async (r
 
   // Step-up check: a stolen session token alone cannot change where money goes.
   const passwordOk = /^\$2[aby]\$/.test(req.user.password ?? '') && (await bcrypt.compare(password, req.user.password));
-  const factor = passwordOk ? checkAdminSecondFactor(totp) : 'invalid';
+  const factor = passwordOk ? await checkAdminSecondFactor(totp) : 'invalid';
   if (factor === 'unconfigured') {
     return res.status(503).json({ error: 'Admin two-factor authentication is not configured on the server.' });
   }

@@ -68,23 +68,37 @@ export const currentStep = (nowMs = Date.now()) => Math.floor(nowMs / 1000 / STE
 const lastUsedStep = new Map<string, number>();
 
 /**
- * Checks a 6-digit code against the secret. Each code is accepted at most once.
+ * Returns the time step a 6-digit code belongs to (within the allowed clock drift), or -1.
+ * Does not record anything: callers must claim the step so the code can't be reused.
  * Comparison is constant-time.
  */
-export function verifyTotp(secret: string, code: unknown, nowMs = Date.now()): boolean {
-  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return false;
-  const key = crypto.createHash('sha256').update(secret).digest('hex');
+export function matchTotpStep(secret: string, code: unknown, nowMs = Date.now()): number {
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return -1;
   const now = currentStep(nowMs);
-  const last = lastUsedStep.get(key) ?? -1;
   let matched = -1;
   for (let i = -WINDOW; i <= WINDOW; i++) {
     const step = now + i;
     const expected = Buffer.from(totpAt(secret, step));
-    if (crypto.timingSafeEqual(expected, Buffer.from(code)) && step > last) matched = step;
+    if (crypto.timingSafeEqual(expected, Buffer.from(code))) matched = step;
   }
-  if (matched === -1) return false;
-  lastUsedStep.set(key, matched);
+  return matched;
+}
+
+/** Process-local replay guard: accepts a step only if it is newer than the last one. */
+export function claimStepInMemory(secret: string, step: number): boolean {
+  const key = crypto.createHash('sha256').update(secret).digest('hex');
+  if (step <= (lastUsedStep.get(key) ?? -1)) return false;
+  lastUsedStep.set(key, step);
   return true;
+}
+
+/**
+ * Checks a 6-digit code against the secret. Each code is accepted at most once
+ * (per process; the API also claims the step in the database, see routes.ts).
+ */
+export function verifyTotp(secret: string, code: unknown, nowMs = Date.now()): boolean {
+  const step = matchTotpStep(secret, code, nowMs);
+  return step !== -1 && claimStepInMemory(secret, step);
 }
 
 export function otpauthUrl(secret: string, account: string, issuer = 'AceIIIT Admin'): string {

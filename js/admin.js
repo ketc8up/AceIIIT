@@ -121,65 +121,83 @@
       document.querySelector('.mobile-menu-btn').setAttribute('aria-expanded', 'false');
     }
 
+    // One request loads the whole dashboard (/api/admin/dashboard). A newer load aborts an
+    // older one still in flight, so quick successive actions never render stale data.
+    let dashboardLoaded = false;
+    let dashboardAbort = null;
+
+    function setLoading(on) {
+      document.body.classList.toggle('is-loading', on);
+      if (on && !dashboardLoaded) {
+        ['stat-pending', 'stat-total', 'stat-revenue', 'stat-users'].forEach(id => {
+          document.getElementById(id).textContent = '…';
+        });
+        document.getElementById('payments-tbody').innerHTML =
+          '<tr><td colspan="7" class="table-loading">Loading payments…</td></tr>';
+      }
+    }
+
     async function loadDashboardData() {
+      if (dashboardAbort) dashboardAbort.abort();
+      const controller = new AbortController();
+      dashboardAbort = controller;
+      setLoading(true);
       try {
-        // Fetch Payments
-        let res = await fetch('/api/admin/payments', { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await fetch('/api/admin/dashboard', {
+          headers: { 'Authorization': `Bearer ${token}` },
+          signal: controller.signal
+        });
         // Expired or invalid session: return to the login screen
-        if (res.status === 401 || res.status === 403) { logout(); return; }
-        if (!res.ok) throw new Error("Unauthorized");
-        allPayments = await res.json();
-        
-        // Fetch Users
-        res = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allUsers = await res.json();
-        
-        
-        // Fetch Coupons
-        res = await fetch('/api/admin/coupons', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allCoupons = await res.json();
+        if (res.status === 401 || res.status === 403) { logout('Your session has ended. Please sign in again.'); return; }
+        if (!res.ok) throw new Error(`Dashboard failed to load (${res.status})`);
+        const data = await res.json();
+        if (controller !== dashboardAbort) return;
 
-        // Fetch Logs
-        res = await fetch('/api/admin/audit-logs', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allLogs = await res.json();
+        allPayments = data.payments || [];
+        allUsers = data.users || [];
+        allCoupons = data.coupons || [];
+        allLogs = data.auditLogs || [];
 
-        // Fetch Products for Coupon Restriction
-        res = await fetch('/api/products');
-        if (res.ok) {
-          const products = await res.json();
-          const restrictionSelect = document.getElementById('coupon-restriction');
-          // Clear any existing options except the first one
-          restrictionSelect.innerHTML = '<option value="">No Course Restriction (Applies to all)</option>';
-          products.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = p.name + ' (' + p.id + ')';
-            restrictionSelect.appendChild(option);
-          });
-        }
+        const restrictionSelect = document.getElementById('coupon-restriction');
+        const keep = restrictionSelect.value;
+        restrictionSelect.innerHTML = '<option value="">No Course Restriction (Applies to all)</option>';
+        (data.products || []).forEach(p => {
+          const option = document.createElement('option');
+          option.value = p.id;
+          option.textContent = p.name + ' (' + p.id + ')';
+          restrictionSelect.appendChild(option);
+        });
+        restrictionSelect.value = keep;
 
-        updateStats();
+        dashboardLoaded = true;
+        updateStats(data.stats || {});
         renderPayments();
         renderUsers();
         renderLogs();
         renderCoupons();
-        loadPaymentSettings();
+        if (data.paymentSettings) renderPaymentSettings(data.paymentSettings);
       } catch (e) {
+        if (e.name === 'AbortError') return;
         console.error(e);
+        if (!dashboardLoaded) {
+          document.getElementById('payments-tbody').innerHTML =
+            '<tr><td colspan="7" class="table-loading">Could not load the dashboard. Check your connection and refresh.</td></tr>';
+        }
+      } finally {
+        if (controller === dashboardAbort) {
+          dashboardAbort = null;
+          setLoading(false);
+        }
       }
     }
 
-    function updateStats() {
-      let pendingCount = 0;
-      let totalRevenue = 0;
-      allPayments.forEach(p => {
-        if (p.status === 'PENDING_VERIFICATION') pendingCount++;
-        if (p.status === 'VERIFIED') totalRevenue += p.amount;
-      });
-      document.getElementById('stat-total').innerText = allPayments.length;
-      document.getElementById('stat-pending').innerText = pendingCount;
-      document.getElementById('stat-revenue').innerText = '₹' + totalRevenue.toLocaleString();
-      document.getElementById('stat-users').innerText = allUsers.filter(u => u.role !== 'ADMIN').length;
+    // Totals come from the server (database counts), so they stay right even when the
+    // lists below are capped to the newest rows.
+    function updateStats(stats) {
+      document.getElementById('stat-total').innerText = stats.totalPayments ?? allPayments.length;
+      document.getElementById('stat-pending').innerText = stats.pending ?? 0;
+      document.getElementById('stat-revenue').innerText = '₹' + Number(stats.verifiedRevenue ?? 0).toLocaleString('en-IN');
+      document.getElementById('stat-users').innerText = stats.students ?? 0;
     }
 
     // Every value from the API is untrusted (student names, UTRs, receipt paths), so
@@ -485,21 +503,13 @@
       el.hidden = !message;
     }
 
-    async function loadPaymentSettings() {
-      try {
-        const res = await fetch('/api/admin/settings/payment', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.status === 401) { logout(); return; }
-        if (!res.ok) throw new Error();
-        const s = await res.json();
-        document.getElementById('upi-current-id').textContent = s.upiId;
-        document.getElementById('upi-current-meta').textContent =
-          `Payee name: ${s.payeeName}` + (s.updatedAt ? ` · last changed ${fmtDateTime(s.updatedAt)}` : ' · built-in default');
-        renderUpiQr(document.getElementById('upi-current-qr'), s.upiId, s.payeeName);
-        const payeeInput = document.getElementById('upi-payee');
-        if (!payeeInput.value) payeeInput.value = s.payeeName;
-      } catch {
-        document.getElementById('upi-current-id').textContent = 'Could not load';
-      }
+    function renderPaymentSettings(s) {
+      document.getElementById('upi-current-id').textContent = s.upiId;
+      document.getElementById('upi-current-meta').textContent =
+        `Payee name: ${s.payeeName}` + (s.updatedAt ? ` · last changed ${fmtDateTime(s.updatedAt)}` : ' · built-in default');
+      renderUpiQr(document.getElementById('upi-current-qr'), s.upiId, s.payeeName);
+      const payeeInput = document.getElementById('upi-payee');
+      if (!payeeInput.value) payeeInput.value = s.payeeName;
     }
 
     function updateUpiPreview() {

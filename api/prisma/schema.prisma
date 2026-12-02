@@ -347,6 +347,7 @@ model Otp {
   id        String   @id @default(uuid())
   email     String   @unique
   code      String
+  attempts  Int      @default(0) // wrong guesses for this code; capped in routes.ts
   expiresAt DateTime
   createdAt DateTime @default(now())
 }

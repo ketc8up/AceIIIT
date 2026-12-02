@@ -224,4 +224,78 @@ describe('Admin page headers', () => {
     const csp = rule.headers.find((h: any) => h.key === 'Content-Security-Policy').value;
     expect(csp).toBe(ADMIN_PAGE_HEADERS['Content-Security-Policy']);
   });
+
+  it('vercel.json runs the API in Tokyo (hnd1), next to the Supabase database', () => {
+    expect(require('../../vercel.json').regions).toEqual(['hnd1']);
+  });
+});
+
+describe('Cross-instance 2FA replay', () => {
+  it('a code used on one server instance is refused on another', async () => {
+    const code = freshCode();
+    expect((await loginWith(code)).status).toBe(200);
+    expect(db.settings.some((s) => s.key === 'security.adminTotpLastStep')).toBe(true);
+
+    // A second instance has its own memory but shares the database
+    // (db.ts keeps one Prisma client on globalThis outside production).
+    let otherApp: any;
+    jest.isolateModules(() => {
+      otherApp = require('../src/app').default;
+    });
+    const replay = await request(otherApp).post('/api/auth/admin').send({ email: 'ops@example.com', password: PASSWORD, totp: code });
+    expect(replay.status).toBe(401);
+  });
+});
+
+describe('Admin dashboard endpoint', () => {
+  it('returns every list, server-side totals and payment settings in one response', async () => {
+    const token = (await loginWith(freshCode())).body.token;
+    const student = addUser({ email: 'payer@example.com' });
+    db.orders.push({ id: 'o1', userId: student.id, orderNumber: 'ACE-1' });
+    db.payments.push(
+      { id: 'p1', orderId: 'o1', status: 'PENDING_VERIFICATION', amount: 699 },
+      { id: 'p2', orderId: 'o1', status: 'VERIFIED', amount: 1000 },
+      { id: 'p3', orderId: 'o1', status: 'VERIFIED', amount: 500 },
+    );
+    const res = await request(app).get('/api/admin/dashboard').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.payments).toHaveLength(3);
+    expect(Array.isArray(res.body.users)).toBe(true);
+    expect(Array.isArray(res.body.coupons)).toBe(true);
+    expect(Array.isArray(res.body.auditLogs)).toBe(true);
+    expect(Array.isArray(res.body.products)).toBe(true);
+    expect(res.body.stats).toEqual({ pending: 1, totalPayments: 3, verifiedRevenue: 1500, students: 1 });
+    expect(res.body.paymentSettings.upiId).toBe('aceiiit@upi');
+    expect(res.text).not.toContain('$2b$');
+  });
+
+  it('is admin-only', async () => {
+    const { signAccessToken } = require('../src/middleware/auth.middleware');
+    const student = addUser({ email: 'kid2@example.com' });
+    const res = await request(app).get('/api/admin/dashboard').set('Authorization', `Bearer ${signAccessToken(student.id, 'guest')}`);
+    expect(res.status).toBe(403);
+    expect((await request(app).get('/api/admin/dashboard')).status).toBe(401);
+  });
+});
+
+describe('Checkout OTP guessing', () => {
+  it('allows at most 5 guesses per emailed code, then requires a new code', async () => {
+    const { addOtp } = require('./helpers/fake-prisma');
+    addOtp('guess@example.com', '424242');
+    const guess = (otp: string) => request(app).post('/api/auth/guest').send({ email: 'guess@example.com', otp });
+    for (let i = 0; i < 5; i++) expect((await guess(String(100000 + i))).status).toBe(400);
+    const blocked = await guess('424242'); // the right code, but too late
+    expect(blocked.status).toBe(429);
+    expect(db.otps.some((o) => o.email === 'guess@example.com')).toBe(false);
+  });
+
+  it('the right code within the limit still works', async () => {
+    const { addOtp } = require('./helpers/fake-prisma');
+    addOtp('ok@example.com', '515151');
+    await request(app).post('/api/auth/guest').send({ email: 'ok@example.com', otp: '000000' });
+    const res = await request(app).post('/api/auth/guest').send({ email: 'ok@example.com', otp: '515151' });
+    expect(res.status).toBe(200);
+    expect(typeof res.body.token).toBe('string');
+  });
 });

@@ -27,6 +27,13 @@ export function resetDb() {
 }
 
 const now = () => new Date();
+
+// Applies Prisma-style update data, including { increment: n }.
+function applyData(row: Row, data: Row) {
+  for (const [k, v] of Object.entries(data)) {
+    row[k] = v && typeof v === 'object' && 'increment' in v ? (row[k] || 0) + v.increment : v;
+  }
+}
 const id = () => crypto.randomUUID();
 
 function project(row: Row | undefined | null, select?: Row): Row | null {
@@ -41,6 +48,7 @@ function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([k, v]) => {
     if (v && typeof v === 'object' && 'in' in v) return (v.in as any[]).includes(row[k]);
     if (v && typeof v === 'object' && 'not' in v) return row[k] !== v.not;
+    if (v && typeof v === 'object' && 'lt' in v) return (row[k] ?? 0) < v.lt; // Int columns default to 0
     return row[k] === v;
   });
 }
@@ -73,6 +81,7 @@ export const fakePrisma: any = {
       return u ? { ...u } : null;
     },
     findMany: async ({ select }: any = {}) => db.users.map((u) => project(u, select)),
+    count: async ({ where }: any = {}) => db.users.filter((u) => matches(u, where)).length,
     create: async ({ data }: any) => {
       const row = { id: id(), role: 'STUDENT', createdAt: now(), updatedAt: now(), ...data };
       db.users.push(row);
@@ -99,6 +108,11 @@ export const fakePrisma: any = {
       const row = { id: id(), ...create };
       db.otps.push(row);
       return { ...row };
+    },
+    updateMany: async ({ where, data }: any) => {
+      const rows = db.otps.filter((r) => matches(r, where));
+      rows.forEach((r) => applyData(r, data));
+      return { count: rows.length };
     },
     delete: async ({ where }: any) => {
       const i = db.otps.findIndex((r) => matches(r, where));
@@ -147,6 +161,13 @@ export const fakePrisma: any = {
       return p ? paymentWithIncludes(p, include) : null;
     },
     findMany: async ({ include }: any = {}) => db.payments.map((p) => paymentWithIncludes(p, include)),
+    count: async ({ where }: any = {}) => db.payments.filter((p) => matches(p, where)).length,
+    aggregate: async ({ where, _sum }: any = {}) => {
+      const rows = db.payments.filter((p) => matches(p, where));
+      const sum: Row = {};
+      for (const key of Object.keys(_sum || {})) sum[key] = rows.length ? rows.reduce((t, r) => t + (r[key] || 0), 0) : null;
+      return { _sum: sum };
+    },
     create: async ({ data }: any) => {
       const row = { id: id(), createdAt: now(), updatedAt: now(), verifiedBy: null, ...data };
       db.payments.push(row);
@@ -242,6 +263,21 @@ export const fakePrisma: any = {
     count: async ({ where }: any = {}) => db.redemptions.filter((r) => matches(r, where)).length,
   },
   setting: {
+    findUnique: async ({ where }: any) => {
+      const s = db.settings.find((r) => matches(r, where));
+      return s ? { ...s } : null;
+    },
+    create: async ({ data }: any) => {
+      if (db.settings.some((r) => r.key === data.key)) throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
+      const row = { ...data, updatedAt: now() };
+      db.settings.push(row);
+      return { ...row };
+    },
+    updateMany: async ({ where, data }: any) => {
+      const rows = db.settings.filter((r) => matches(r, where));
+      rows.forEach((r) => applyData(r, { ...data, updatedAt: now() }));
+      return { count: rows.length };
+    },
     findMany: async ({ where }: any = {}) => db.settings.filter((s) => matches(s, where)).map((s) => ({ ...s })),
     upsert: async ({ where, update, create }: any) => {
       const s = db.settings.find((r) => matches(r, where));

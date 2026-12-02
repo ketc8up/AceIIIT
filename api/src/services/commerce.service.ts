@@ -1,10 +1,9 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import type { Coupon } from '@prisma/client';
 import crypto from 'crypto';
 import { config } from '../config';
 import { EmailService } from './email.service';
 
-const prisma = new PrismaClient();
 
 /**
  * A payment action that isn't allowed from the payment's current status (or lost
