@@ -70,8 +70,9 @@ describeDb('Commerce Service Acceptance Tests', () => {
     const order = await CommerceService.createOrder(user.id, items);
     
     expect(order.subtotal).toBe(1000);
-    expect(order.tax).toBe(180);
-    expect(order.total).toBe(1180);
+    // No GST is charged, even when the product row still has a taxConfig.
+    expect(order.tax).toBe(0);
+    expect(order.total).toBe(1000);
   });
 
   it('2. Student cannot create an order for an inactive product', async () => {
@@ -94,8 +95,8 @@ describeDb('Commerce Service Acceptance Tests', () => {
     
     expect(order.subtotal).toBe(1000);
     expect(order.discount).toBe(100);
-    expect(order.tax).toBe(162); // 180 * 0.9
-    expect(order.total).toBe(1000 - 100 + 162); // 1062
+    expect(order.tax).toBe(0);
+    expect(order.total).toBe(1000 - 100);
   });
 
   it('5. Historical order item price remains unchanged after product price changes', async () => {

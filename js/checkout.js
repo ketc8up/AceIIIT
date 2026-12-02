@@ -20,19 +20,15 @@ let discount  = 0;
 let appliedCoupon = null;
 let lastReceipt = null; // server-confirmed order data for the Download Receipt button
 
-// Mirrors CommerceService.createOrder: GST is rounded per item, then scaled
-// down proportionally when a discount applies (GST on the discounted price).
-const GST_RATE = 18;
+// Mirrors CommerceService.createOrder: no GST, the total is subtotal minus discount.
 function computeTotals(ids, discount) {
-  let subtotal = 0, tax = 0;
+  let subtotal = 0;
   ids.forEach(id => {
     const c = COURSES.find(x => x.id === id);
     if (!c) return;
     subtotal += c.price;
-    tax += Math.round(c.price * GST_RATE / 100);
   });
-  if (subtotal > 0) tax = Math.round(tax * (subtotal - discount) / subtotal);
-  return { subtotal, discount, tax, total: subtotal - discount + tax };
+  return { subtotal, discount, tax: 0, total: subtotal - discount };
 }
 
 // ── STEP MANAGEMENT ───────────────────────────────────────────────────────
@@ -141,11 +137,9 @@ function renderSummary() {
   });
 
   const totals = computeTotals(selected, discount);
-  const gst   = totals.tax;
   const grand = totals.total;
 
   document.getElementById("co-subtotal").textContent = "₹" + totals.subtotal;
-  document.getElementById("co-gst").textContent      = "₹" + gst;
   document.getElementById("co-grand").textContent    = "₹" + grand;
 
   const discountRow = document.getElementById("co-discount-row");
@@ -162,10 +156,6 @@ function renderSummary() {
     payAmountEl.textContent = grand;
   }
   
-  const qrEl = document.getElementById("payment-qr");
-  if (qrEl) {
-    qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi%3A%2F%2Fpay%3Fpa%3Daceiiit%40upi%26pn%3DAceIIIT%26am%3D${grand}%26cu%3DINR`;
-  }
   updateUpiLinks(grand);
 
   const qrAmtText = document.getElementById("qr-amount-text");
@@ -183,7 +173,56 @@ function renderSummary() {
 // main button and package-targeted intents for the app tiles; iOS has no UPI
 // chooser, so its tiles use each app's own URL scheme. Payment confirmation is
 // still the UTR + screenshot, so on return we point the user to that step.
-const UPI_PAYEE = { pa: "aceiiit@upi", pn: "AceIIIT" };
+// The payee comes from the server (/api/payment-settings, set by an admin in the panel).
+// Until it arrives the QR and UPI links stay empty, so nobody can pay a stale ID.
+const UPI_PAYEE = { pa: "", pn: "AceIIIT" };
+let upiAmount = 0;
+let upiQrKey = "";
+
+function loadUpiPayee(attempt = 1) {
+  fetch("/api/payment-settings", { cache: "no-store" })
+    .then(res => (res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status))))
+    .then(s => {
+      if (!s || typeof s.upiId !== "string" || !s.upiId.includes("@")) throw new Error("Bad payment settings");
+      UPI_PAYEE.pa = s.upiId;
+      UPI_PAYEE.pn = s.payeeName || "AceIIIT";
+      document.querySelectorAll("[data-upi-id]").forEach(el => { el.textContent = s.upiId; });
+      const copyBtn = document.getElementById("co-copy-upi");
+      if (copyBtn) copyBtn.disabled = false;
+      updateUpiLinks(upiAmount);
+    })
+    .catch(() => {
+      if (attempt < 3) { setTimeout(() => loadUpiPayee(attempt + 1), attempt * 1500); return; }
+      document.querySelectorAll("[data-upi-id]").forEach(el => {
+        el.textContent = "unavailable, please refresh the page";
+      });
+    });
+}
+
+// QR drawn in the browser (js/vendor/qrcode.js): payment details never go to a
+// third-party QR service, and that service can't swap in a different payee.
+function renderPaymentQr() {
+  const holder = document.getElementById("payment-qr");
+  if (!holder || !UPI_PAYEE.pa || typeof qrcode !== "function") return;
+  const data = "upi://pay?" + upiQuery(upiAmount);
+  if (data === upiQrKey) return;
+  upiQrKey = data;
+  const qr = qrcode(0, "M");
+  qr.addData(data);
+  qr.make();
+  holder.src = qr.createDataURL(4, 2);
+}
+
+const copyUpiBtn = document.getElementById("co-copy-upi");
+if (copyUpiBtn) {
+  copyUpiBtn.addEventListener("click", () => {
+    if (!UPI_PAYEE.pa) return;
+    navigator.clipboard.writeText(UPI_PAYEE.pa).then(
+      () => alert("UPI ID copied to clipboard!"),
+      () => alert("UPI ID: " + UPI_PAYEE.pa)
+    );
+  });
+}
 const UPI_APPS = {
   gpay:    { android: "com.google.android.apps.nbu.paisa.user", ios: "gpay://upi/pay" },
   phonepe: { android: "com.phonepe.app",                        ios: "phonepe://pay" },
@@ -203,12 +242,15 @@ function upiQuery(amount) {
 }
 
 function updateUpiLinks(amount) {
+  upiAmount = amount;
+  renderPaymentQr();
   if (!upiEl) return;
-  const q = upiQuery(amount);
-  document.getElementById("co-upi-btn").href = "upi://pay?" + q;
   upiEl.querySelectorAll("[data-upi-amount]").forEach(el => {
     el.textContent = "₹" + amount.toLocaleString("en-IN");
   });
+  if (!UPI_PAYEE.pa) return; // payee not loaded yet; links are filled in once it is
+  const q = upiQuery(amount);
+  document.getElementById("co-upi-btn").href = "upi://pay?" + q;
   upiEl.querySelectorAll("[data-upi-app]").forEach(a => {
     const app = UPI_APPS[a.dataset.upiApp];
     a.href = isAndroid
@@ -216,6 +258,7 @@ function updateUpiLinks(amount) {
       : isIOS ? `${app.ios}?${q}` : "upi://pay?" + q;
   });
 }
+loadUpiPayee();
 
 function showUpiStatus(message, { warn = false, upload = false } = {}) {
   const box = document.getElementById("co-upi-status");
@@ -1094,10 +1137,10 @@ function buildReceiptHtml(data) {
               <td style="padding: 8px 0; text-align: right; color: #333; font-size: 14px;">₹${data.subtotal}</td>
             </tr>
             ${discountRow}
-            <tr>
-              <td style="padding: 8px 0; color: #666; text-align: right; padding-right: 20px; font-size: 14px;">GST (${GST_RATE}%)</td>
+            ${data.tax > 0 ? `<tr>
+              <td style="padding: 8px 0; color: #666; text-align: right; padding-right: 20px; font-size: 14px;">Tax</td>
               <td style="padding: 8px 0; text-align: right; color: #333; font-size: 14px;">₹${data.tax}</td>
-            </tr>
+            </tr>` : ''}
             <tr style="border-top: 2px solid #333;">
               <td style="padding: 16px 0 12px; font-weight: bold; font-size: 18px; color: #111; text-align: right; padding-right: 20px;">Total Paid</td>
               <td style="padding: 16px 0 12px; font-weight: bold; font-size: 18px; color: #111; text-align: right;">₹${data.total}</td>

@@ -350,3 +350,12 @@ model Otp {
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
+
+// Site settings an admin can change from the panel (e.g. the checkout UPI ID).
+// Every change is recorded in AuditLog.
+model Setting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}

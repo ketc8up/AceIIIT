@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { EmailService } from './services/email.service';
 import { createClient } from '@supabase/supabase-js';
 import { config } from './config';
+import { verifyTotp } from './totp';
 
 const otpCache = new Map<string, { code: string, expiresAt: number }>();
 
@@ -765,27 +766,91 @@ router.post('/auth/guest', async (req, res) => {
 const adminLoginSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
   password: z.string().min(1).max(200),
+  totp: z.string().trim().max(10).optional(),
 });
+
+// Same message for a wrong password and a wrong 2FA code, so the response never
+// reveals that the password was right.
+const ADMIN_LOGIN_FAILED = 'Invalid email, password or 2FA code';
+
+/**
+ * Admin second factor (TOTP from an authenticator app). With ADMIN_TOTP_SECRET set the
+ * code is always required. In production an unset secret refuses admin access entirely
+ * (fail closed); in development and tests the factor is skipped when unset.
+ */
+function checkAdminSecondFactor(code: unknown): 'ok' | 'invalid' | 'unconfigured' {
+  const secret = config.ADMIN_TOTP_SECRET;
+  if (!secret) return config.NODE_ENV === 'production' ? 'unconfigured' : 'ok';
+  return verifyTotp(secret, code) ? 'ok' : 'invalid';
+}
+
+const clientInfo = (req: Request) => ({
+  ip: req.ip || 'unknown',
+  userAgent: String(req.get('user-agent') || 'unknown').slice(0, 300),
+});
+
+async function adminEmails(): Promise<string[]> {
+  try {
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', deletedAt: null }, select: { email: true } });
+    return admins.map((a: any) => a.email).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+async function writeAudit(data: { actorId: string; action: string; metadata?: Record<string, unknown> }) {
+  try {
+    await prisma.auditLog.create({
+      data: { actorId: data.actorId, action: data.action, metadata: data.metadata ? JSON.stringify(data.metadata) : undefined },
+    });
+  } catch (error) {
+    console.error('Audit log write failed:', error);
+  }
+}
 
 // Admin login. Admin accounts are created only with `npm run admin:create`,
 // which stores a bcrypt hash. Nothing here can create or promote an admin.
 router.post('/auth/admin', async (req, res) => {
   const parsed = adminLoginSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+    return res.status(401).json({ error: ADMIN_LOGIN_FAILED });
   }
-  const { email, password } = parsed.data;
+  const { email, password, totp } = parsed.data;
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    const hasHash = !!user && user.role === 'ADMIN' && /^\$2[aby]\$/.test(user.password ?? '');
+    const hasHash = !!user && user.role === 'ADMIN' && !user.deletedAt && /^\$2[aby]\$/.test(user.password ?? '');
     const passwordOk = await bcrypt.compare(password, hasHash ? (user!.password as string) : DUMMY_BCRYPT_HASH);
 
     if (!user || !hasHash || !passwordOk) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      if (user && user.role === 'ADMIN') {
+        await writeAudit({ actorId: user.id, action: 'ADMIN_LOGIN_FAILED', metadata: { reason: 'password', ...clientInfo(req) } });
+      }
+      return res.status(401).json({ error: ADMIN_LOGIN_FAILED });
     }
 
-    const token = signAccessToken(user.id, 'admin');
+    const factor = checkAdminSecondFactor(totp);
+    if (factor === 'unconfigured') {
+      console.error('Admin login refused: ADMIN_TOTP_SECRET is not set in production.');
+      return res.status(503).json({ error: 'Admin two-factor authentication is not configured on the server.' });
+    }
+    if (factor === 'invalid') {
+      await writeAudit({ actorId: user.id, action: 'ADMIN_LOGIN_FAILED', metadata: { reason: '2fa', ...clientInfo(req) } });
+      return res.status(401).json({ error: ADMIN_LOGIN_FAILED });
+    }
+
+    await writeAudit({ actorId: user.id, action: 'ADMIN_LOGIN', metadata: clientInfo(req) });
+    const info = clientInfo(req);
+    adminEmails()
+      .then((emails) => EmailService.sendAdminSecurityAlert(emails, 'New admin sign-in', [
+        ['Account', user.email],
+        ['Time (UTC)', new Date().toISOString()],
+        ['IP address', info.ip],
+        ['Browser', info.userAgent],
+      ]))
+      .catch(console.error);
+
+    const token = signAccessToken(user.id, 'admin', user.password);
     res.json({
       token,
       user: { id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role }
@@ -832,6 +897,115 @@ router.get('/me/entitlements', authenticateToken, async (req: AuthRequest, res) 
   } catch (error) {
     res.status(500).json({ error: 'Internal Server Error' });
   }
+});
+
+// ---------------------------------------------------------------------------------------
+// Payment settings: the UPI ID (and payee name) every checkout QR and UPI link pays to.
+// Changing it redirects all incoming money, so a change needs the admin token PLUS the
+// admin password and a fresh 2FA code, is audit-logged, and emails every admin.
+// ---------------------------------------------------------------------------------------
+const PAYMENT_DEFAULTS = { upiId: 'aceiiit@upi', payeeName: 'AceIIIT' };
+const UPI_ID_KEY = 'payment.upiId';
+const PAYEE_NAME_KEY = 'payment.payeeName';
+
+const paymentSettingsSchema = z.object({
+  upiId: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,99}@[a-zA-Z][a-zA-Z0-9]{1,63}$/, 'Enter a valid UPI ID, like name@okaxis'),
+  payeeName: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 .&'-]{1,49}$/, 'Payee name: 2-50 letters, numbers, spaces or . & \' -'),
+  password: z.string().min(1, 'Enter your admin password').max(200),
+  totp: z.string().trim().max(10).optional(),
+});
+
+async function getPaymentSettings(): Promise<{ upiId: string; payeeName: string; updatedAt: Date | null }> {
+  try {
+    const rows = await prisma.setting.findMany({ where: { key: { in: [UPI_ID_KEY, PAYEE_NAME_KEY] } } });
+    const byKey = new Map(rows.map((r: any) => [r.key, r]));
+    const upi: any = byKey.get(UPI_ID_KEY);
+    const name: any = byKey.get(PAYEE_NAME_KEY);
+    return {
+      upiId: upi?.value || PAYMENT_DEFAULTS.upiId,
+      payeeName: name?.value || PAYMENT_DEFAULTS.payeeName,
+      updatedAt: upi?.updatedAt ?? null,
+    };
+  } catch (error) {
+    // Setting table not created yet (run `npm run db`): checkout keeps the built-in default.
+    console.error('Payment settings read failed, using defaults:', error);
+    return { ...PAYMENT_DEFAULTS, updatedAt: null };
+  }
+}
+
+// Public: checkout reads the payee from here. Never cached, so a change applies at once.
+router.get('/payment-settings', async (req, res) => {
+  const { upiId, payeeName } = await getPaymentSettings();
+  res.set('Cache-Control', 'no-store');
+  res.json({ upiId, payeeName });
+});
+
+router.get('/admin/settings/payment', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
+  const settings = await getPaymentSettings();
+  res.json({ ...settings, twoFactorRequired: Boolean(config.ADMIN_TOTP_SECRET) || config.NODE_ENV === 'production' });
+});
+
+router.post('/admin/settings/payment', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
+  const parsed = paymentSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid payment settings' });
+  }
+  const { upiId, payeeName, password, totp } = parsed.data;
+
+  // Step-up check: a stolen session token alone cannot change where money goes.
+  const passwordOk = /^\$2[aby]\$/.test(req.user.password ?? '') && (await bcrypt.compare(password, req.user.password));
+  const factor = passwordOk ? checkAdminSecondFactor(totp) : 'invalid';
+  if (factor === 'unconfigured') {
+    return res.status(503).json({ error: 'Admin two-factor authentication is not configured on the server.' });
+  }
+  if (!passwordOk || factor !== 'ok') {
+    await writeAudit({ actorId: req.user.id, action: 'PAYMENT_SETTINGS_CHANGE_DENIED', metadata: clientInfo(req) });
+    return res.status(401).json({ error: 'Password or 2FA code is wrong' });
+  }
+
+  const before = await getPaymentSettings();
+  try {
+    await prisma.$transaction(async (tx: any) => {
+      for (const [key, value] of [[UPI_ID_KEY, upiId], [PAYEE_NAME_KEY, payeeName]] as const) {
+        await tx.setting.upsert({
+          where: { key },
+          update: { value, updatedBy: req.user.id },
+          create: { key, value, updatedBy: req.user.id },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user.id,
+          action: 'CHANGE_PAYMENT_UPI',
+          previousState: `${before.upiId} (${before.payeeName})`,
+          newState: `${upiId} (${payeeName})`,
+          metadata: JSON.stringify(clientInfo(req)),
+        },
+      });
+    });
+  } catch (error) {
+    console.error('Payment settings update failed:', error);
+    return res.status(500).json({ error: 'Could not save. If this is the first change, the Setting table may be missing: run `npm run db` in api/.' });
+  }
+
+  const info = clientInfo(req);
+  adminEmails()
+    .then((emails) => EmailService.sendAdminSecurityAlert(emails, 'Checkout UPI ID changed', [
+      ['Changed by', req.user.email],
+      ['Old UPI ID', `${before.upiId} (${before.payeeName})`],
+      ['New UPI ID', `${upiId} (${payeeName})`],
+      ['Time (UTC)', new Date().toISOString()],
+      ['IP address', info.ip],
+    ]))
+    .catch(console.error);
+
+  res.json({ upiId, payeeName });
 });
 
 router.get('/products', async (req, res) => {

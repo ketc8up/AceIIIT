@@ -19,6 +19,7 @@ export const db = {
   otps: [] as Row[],
   coupons: [] as Row[],
   redemptions: [] as Row[],
+  settings: [] as Row[],
 };
 
 export function resetDb() {
@@ -239,6 +240,19 @@ export const fakePrisma: any = {
   },
   couponRedemption: {
     count: async ({ where }: any = {}) => db.redemptions.filter((r) => matches(r, where)).length,
+  },
+  setting: {
+    findMany: async ({ where }: any = {}) => db.settings.filter((s) => matches(s, where)).map((s) => ({ ...s })),
+    upsert: async ({ where, update, create }: any) => {
+      const s = db.settings.find((r) => matches(r, where));
+      if (s) {
+        Object.assign(s, update, { updatedAt: now() });
+        return { ...s };
+      }
+      const row = { ...create, updatedAt: now() };
+      db.settings.push(row);
+      return { ...row };
+    },
   },
   $transaction: async (fn: (tx: any) => any) => fn(fakePrisma),
   $disconnect: async () => {},

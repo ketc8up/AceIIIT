@@ -76,7 +76,7 @@ describeDb('E2E Commerce & Admin flow', () => {
     });
 
     userToken = signAccessToken(user.id, 'guest');
-    adminToken = signAccessToken(admin.id, 'admin');
+    adminToken = signAccessToken(admin.id, 'admin', admin.password);
 
     // Create a dummy file for upload test
     fs.writeFileSync(path.join(__dirname, 'dummy.png'), 'dummy image content');

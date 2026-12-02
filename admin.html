@@ -352,6 +352,20 @@
       #create-coupon-form input, #create-coupon-form select { font-size: 16px; }
     }
   </style>
+<style>
+.form-error { color: #dc2626; font-size: 0.875rem; margin: 0 0 0.75rem; }
+.upi-current { display: flex; gap: 1.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.upi-current-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.25rem; font-weight: 700; margin: 0.25rem 0; word-break: break-all; }
+.upi-qr img { display: block; width: 132px; height: 132px; image-rendering: pixelated; }
+.upi-form { display: grid; gap: 1rem; max-width: 520px; }
+.upi-form label { display: grid; gap: 0.4rem; font-size: 0.875rem; font-weight: 600; }
+.upi-form input, .upi-confirm input { padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; }
+.upi-preview { display: flex; gap: 1rem; align-items: center; }
+.upi-preview:has(#upi-new-qr:empty) { display: none; }
+.upi-confirm { display: grid; gap: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.75rem 1rem 1rem; }
+.upi-confirm legend { font-size: 0.875rem; font-weight: 600; padding: 0 0.25rem; }
+.nav-item { cursor: pointer; }
+</style>
 </head>
 <body>
 
@@ -359,9 +373,11 @@
   <div id="auth-screen">
     <div class="auth-card">
       <h2 style="font-family:'Archivo',sans-serif; margin-bottom:1.5rem;">Admin Login</h2>
-      <form onsubmit="event.preventDefault(); login();">
-        <input type="email" id="admin-email" placeholder="admin@gmail.com" value="admin@gmail.com" autocomplete="username" aria-label="Email">
-        <input type="password" id="admin-password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+      <form id="login-form">
+        <input type="email" id="admin-email" placeholder="Admin email" autocomplete="username" aria-label="Email" required>
+        <input type="password" id="admin-password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
+        <input type="text" id="admin-totp" placeholder="6-digit code from authenticator app" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="2FA code">
+        <p id="login-error" class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn" style="width:100%">Sign In</button>
       </form>
     </div>
@@ -373,26 +389,30 @@
       <div class="brand">
         <span>Ace</span><span>IIIT</span>
       </div>
-      <button class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Menu" aria-controls="sidebar-nav" aria-expanded="false">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu" aria-controls="sidebar-nav" aria-expanded="false">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
     </div>
     <nav id="sidebar-nav">
-      <a class="nav-item active" onclick="switchTab('overview', this)">
+      <a class="nav-item active" data-tab="overview">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         Overview
       </a>
-      <a class="nav-item" onclick="switchTab('activity', this)">
+      <a class="nav-item" data-tab="activity">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
         Audit Logs
       </a>
-      <a class="nav-item" onclick="switchTab('users', this)">
+      <a class="nav-item" data-tab="users">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         Users
       </a>
-      <a class="nav-item" onclick="switchTab('coupons', this)">
+      <a class="nav-item" data-tab="coupons">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
         Coupons
+      </a>
+      <a class="nav-item" data-tab="payment-settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"></path></svg>
+        Payment UPI
       </a>
     </nav>
   </aside>
@@ -401,7 +421,7 @@
     <header class="header">
       <div class="header-title">Welcome back, Admin</div>
       <div class="header-actions">
-        <button class="logout-btn" onclick="logout()">Logout</button>
+        <button class="logout-btn" id="logout-btn">Logout</button>
         <div class="avatar">AD</div>
       </div>
     </header>
@@ -441,7 +461,7 @@
               <p class="table-desc">Review and manage recent manual UPI transactions.</p>
             </div>
             <div>
-              <select id="payment-filter" onchange="renderPayments()" style="padding: 6px; border:1px solid var(--border); border-radius: var(--radius-md);">
+              <select id="payment-filter" style="padding: 6px; border:1px solid var(--border); border-radius: var(--radius-md);">
                 <option value="ALL">All Payments</option>
                 <option value="PENDING_VERIFICATION">Pending</option>
                 <option value="VERIFIED">Verified</option>
@@ -485,12 +505,12 @@
       <div id="view-coupons" class="view-section">
         <div class="table-card" style="padding: 1.5rem; margin-bottom: 2rem;">
           <h2 class="table-title">Create Coupon</h2>
-          <form id="create-coupon-form" onsubmit="createCoupon(event)" style="display: grid; gap: 1rem; margin-top: 1rem;">
+          <form id="create-coupon-form" style="display: grid; gap: 1rem; margin-top: 1rem;">
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
               <input type="text" id="coupon-code" placeholder="Code (e.g. DIWALI50)" required style="flex:1; min-width:150px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
               <select id="coupon-type" required style="padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
                 <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Fixed Amount (₹)</option>
+                <option value="FLAT">Fixed Amount (₹)</option>
               </select>
               <input type="number" id="coupon-value" placeholder="Value (e.g. 50)" required style="flex:1; min-width:100px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
             </div>
@@ -528,6 +548,43 @@
         </div>
       </div>
 
+      <!-- VIEW: PAYMENT SETTINGS -->
+      <div id="view-payment-settings" class="view-section">
+        <div class="table-card" style="padding: 1.5rem;">
+          <h2 class="table-title">Checkout UPI ID</h2>
+          <p class="table-desc">Every checkout QR code and "Pay now" button pays to this UPI ID. Changes apply immediately, are recorded in the audit log, and every admin gets an email.</p>
+
+          <div class="upi-current">
+            <div>
+              <div class="stat-title">Current UPI ID</div>
+              <div class="upi-current-id" id="upi-current-id">Loading...</div>
+              <div class="stat-hint" id="upi-current-meta"></div>
+            </div>
+            <div class="upi-qr" id="upi-current-qr" aria-label="QR code for the current UPI ID"></div>
+          </div>
+
+          <form id="upi-form" class="upi-form" autocomplete="off">
+            <label>New UPI ID
+              <input type="text" id="upi-id" placeholder="name@okaxis" required maxlength="164" spellcheck="false" autocapitalize="off">
+            </label>
+            <label>Payee name shown in UPI apps
+              <input type="text" id="upi-payee" placeholder="AceIIIT" required maxlength="50">
+            </label>
+            <div class="upi-preview">
+              <div class="upi-qr" id="upi-new-qr" aria-label="QR code preview for the new UPI ID"></div>
+              <p class="stat-hint">Scan this preview with your own UPI app and check the name it shows before saving. Do not complete the payment.</p>
+            </div>
+            <fieldset class="upi-confirm">
+              <legend>Confirm it is you</legend>
+              <input type="password" id="upi-password" placeholder="Your admin password" autocomplete="current-password" required>
+              <input type="text" id="upi-totp" placeholder="6-digit code from authenticator app" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">
+            </fieldset>
+            <p id="upi-error" class="form-error" role="alert" hidden></p>
+            <button type="submit" class="btn" id="upi-save-btn">Save UPI ID</button>
+          </form>
+        </div>
+      </div>
+
       <!-- VIEW: USERS -->
       <div id="view-users" class="view-section">
         <div class="table-card">
@@ -537,7 +594,7 @@
               <p class="table-desc">List of all registered platform users.</p>
             </div>
             <div>
-              <select id="user-filter" onchange="renderUsers()" style="padding: 6px; border:1px solid var(--border); border-radius: var(--radius-md);">
+              <select id="user-filter" style="padding: 6px; border:1px solid var(--border); border-radius: var(--radius-md);">
                 <option value="ALL">All Users</option>
                 <option value="ADMIN">Admins</option>
                 <option value="STUDENT">Students</option>
@@ -571,422 +628,14 @@
   <div id="receipt-drawer" class="receipt-drawer">
     <div class="drawer-header">
       <div class="drawer-title">Payment Receipt</div>
-      <button class="drawer-close" onclick="closeReceiptDrawer()">&times;</button>
+      <button class="drawer-close" id="drawer-close" aria-label="Close">&times;</button>
     </div>
     <div class="drawer-body">
       <img id="receipt-img">
     </div>
   </div>
 
-  <script>
-    let token = '';
-    let allPayments = [];
-    let allUsers = [];
-    let allLogs = [];
-    let allCoupons = [];
-
-    // Auto-login on refresh
-    const storedToken = localStorage.getItem('adminToken');
-    if (storedToken) {
-      token = storedToken;
-      document.getElementById('auth-screen').style.display = 'none';
-      loadDashboardData().catch(() => logout());
-    }
-
-    async function login() {
-      const btn = document.querySelector('#auth-screen .btn');
-      const originalText = btn.innerText;
-      btn.innerText = "Signing In...";
-      btn.disabled = true;
-
-      try {
-        const res = await fetch('/api/auth/admin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            email: document.getElementById('admin-email').value,
-            password: document.getElementById('admin-password').value
-          })
-        });
-        
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "Login failed");
-        }
-        
-        const data = await res.json();
-        token = data.token;
-        localStorage.setItem('adminToken', token);
-        document.getElementById('auth-screen').style.display = 'none';
-        
-        // Fetch all data
-        loadDashboardData();
-      } catch(e) {
-        alert(e.message);
-      } finally {
-        btn.innerText = originalText;
-        btn.disabled = false;
-      }
-    }
-    
-    function logout() {
-      token = '';
-      localStorage.removeItem('adminToken');
-      document.getElementById('auth-screen').style.display = 'flex';
-      document.getElementById('admin-password').value = '';
-    }
-
-    function toggleMobileNav() {
-      const open = document.getElementById('sidebar-nav').classList.toggle('nav-open');
-      document.querySelector('.mobile-menu-btn').setAttribute('aria-expanded', String(open));
-    }
-
-    function switchTab(tabId, el) {
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      el.classList.add('active');
-      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-      document.getElementById('view-' + tabId).classList.add('active');
-      document.getElementById('sidebar-nav').classList.remove('nav-open');
-      document.querySelector('.mobile-menu-btn').setAttribute('aria-expanded', 'false');
-    }
-
-    async function loadDashboardData() {
-      try {
-        // Fetch Payments
-        let res = await fetch('/api/admin/payments', { headers: { 'Authorization': `Bearer ${token}` } });
-        // Expired or invalid session: return to the login screen
-        if (res.status === 401 || res.status === 403) { logout(); return; }
-        if (!res.ok) throw new Error("Unauthorized");
-        allPayments = await res.json();
-        
-        // Fetch Users
-        res = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allUsers = await res.json();
-        
-        
-        // Fetch Coupons
-        res = await fetch('/api/admin/coupons', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allCoupons = await res.json();
-
-        // Fetch Logs
-        res = await fetch('/api/admin/audit-logs', { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.ok) allLogs = await res.json();
-
-        // Fetch Products for Coupon Restriction
-        res = await fetch('/api/products');
-        if (res.ok) {
-          const products = await res.json();
-          const restrictionSelect = document.getElementById('coupon-restriction');
-          // Clear any existing options except the first one
-          restrictionSelect.innerHTML = '<option value="">No Course Restriction (Applies to all)</option>';
-          products.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = p.name + ' (' + p.id + ')';
-            restrictionSelect.appendChild(option);
-          });
-        }
-
-        updateStats();
-        renderPayments();
-        renderUsers();
-        renderLogs();
-        renderCoupons();
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function updateStats() {
-      let pendingCount = 0;
-      let totalRevenue = 0;
-      allPayments.forEach(p => {
-        if (p.status === 'PENDING_VERIFICATION') pendingCount++;
-        if (p.status === 'VERIFIED') totalRevenue += p.amount;
-      });
-      document.getElementById('stat-total').innerText = allPayments.length;
-      document.getElementById('stat-pending').innerText = pendingCount;
-      document.getElementById('stat-revenue').innerText = '₹' + totalRevenue.toLocaleString();
-      document.getElementById('stat-users').innerText = allUsers.filter(u => u.role !== 'ADMIN').length;
-    }
-
-    // Every value from the API is untrusted (student names, UTRs, receipt paths), so
-    // it is escaped before going into innerHTML, and row actions read their ids from
-    // data-* attributes instead of inline onclick strings.
-    function esc(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-    }
-
-    function fmtDateTime(value) {
-      return new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    }
-
-    const STATUS_BADGE = {
-      PENDING_VERIFICATION: 'badge-pending',
-      VERIFIED: 'badge-verified',
-      REJECTED: 'badge-rejected',
-      CANCELLED: 'badge-cancelled'
-    };
-
-    function renderPayments() {
-      const filter = document.getElementById('payment-filter').value;
-      const tbody = document.getElementById('payments-tbody');
-
-      // Students with more than one payment awaiting review (usually a retried checkout).
-      const pendingByUser = {};
-      allPayments.forEach(p => {
-        if (p.status === 'PENDING_VERIFICATION' && p.order) {
-          pendingByUser[p.order.userId] = (pendingByUser[p.order.userId] || 0) + 1;
-        }
-      });
-
-      const filtered = filter === 'ALL' ? allPayments : allPayments.filter(p => p.status === filter);
-      tbody.innerHTML = filtered.map(p => {
-        const user = p.order && p.order.user;
-        const studentName = user ? `${user.firstName} ${user.lastName}` : 'Unknown';
-        const pendingCount = p.status === 'PENDING_VERIFICATION' && p.order ? pendingByUser[p.order.userId] : 0;
-        const dupBadge = pendingCount > 1
-          ? `<span class="badge badge-pending dup-badge" title="This student has ${pendingCount} payments awaiting review">×${pendingCount} pending</span>`
-          : '';
-        const orderNo = p.order && p.order.orderNumber ? p.order.orderNumber : `${p.orderId.substring(0, 8)}…`;
-
-        const actions = [];
-        if (p.receiptReference) {
-          actions.push(`<button class="btn-sm btn-view" data-action="receipt" data-ref="${esc(p.receiptReference)}">Receipt</button>`);
-        }
-        if (p.status === 'PENDING_VERIFICATION' || p.status === 'REJECTED') {
-          actions.push(`<button class="btn-sm btn-approve" data-action="approve" data-id="${esc(p.id)}">${p.status === 'REJECTED' ? 'Re-verify' : 'Approve'}</button>`);
-        }
-        if (p.status === 'PENDING_VERIFICATION' || p.status === 'VERIFIED') {
-          actions.push(`<button class="btn-sm btn-reject" data-action="reject" data-id="${esc(p.id)}">${p.status === 'VERIFIED' ? 'Revoke' : 'Reject'}</button>`);
-        }
-        if (p.status === 'PENDING_VERIFICATION') {
-          actions.push(`<button class="btn-sm btn-muted" data-action="cancel" data-id="${esc(p.id)}">Delete</button>`);
-        }
-        if (p.status === 'CANCELLED') {
-          actions.push(`<button class="btn-sm btn-restore" data-action="restore" data-id="${esc(p.id)}">Restore</button>`);
-        }
-
-        return `<tr>
-          <td class="mono" title="${esc(p.orderId)}">${esc(orderNo)}</td>
-          <td>${esc(studentName)}${dupBadge}</td>
-          <td style="font-weight:600;">₹${esc(p.amount)}</td>
-          <td class="mono">${esc(p.utr || '-')}</td>
-          <td><span class="badge ${STATUS_BADGE[p.status] || 'badge-cancelled'}">${esc(p.status.replace(/_/g, ' '))}</span></td>
-          <td style="color:var(--text-muted);">${esc(fmtDateTime(p.createdAt))}</td>
-          <td class="actions-cell"><div class="action-group">${actions.join('')}</div></td>
-        </tr>`;
-      }).join('');
-    }
-
-    function renderUsers() {
-      const filter = document.getElementById('user-filter').value;
-      const tbody = document.getElementById('users-tbody');
-      const filtered = filter === 'ALL' ? allUsers : allUsers.filter(u => u.role === filter);
-      tbody.innerHTML = filtered.map(u => {
-        const actions = [];
-        if (!u.deletedAt && u.role !== 'ADMIN') {
-          actions.push(`<button class="btn-sm btn-reject" data-action="delete-user" data-id="${esc(u.id)}">Delete</button>`);
-        }
-        if (u.deletedAt) {
-          actions.push(`<button class="btn-sm btn-restore" data-action="restore-user" data-id="${esc(u.id)}">Restore</button>`);
-        }
-        return `<tr${u.deletedAt ? ' style="opacity:0.5;"' : ''}>
-          <td style="font-weight:600;">${esc(u.firstName)} ${esc(u.lastName)}</td>
-          <td>${esc(u.email)}</td>
-          <td>${esc(u.phone || '-')}</td>
-          <td>
-            <span class="badge ${u.role === 'ADMIN' ? 'badge-verified' : 'badge-pending'}">${esc(u.role)}</span>
-            ${u.deletedAt ? '<span class="badge badge-rejected" style="margin-left:5px;">DELETED</span>' : ''}
-          </td>
-          <td style="color:var(--text-muted);">${esc(new Date(u.createdAt).toLocaleDateString('en-IN'))}</td>
-          <td class="actions-cell"><div class="action-group">${actions.join('')}</div></td>
-        </tr>`;
-      }).join('');
-    }
-
-    function renderCoupons() {
-      const tbody = document.getElementById('coupons-tbody');
-      tbody.innerHTML = allCoupons.map(c => {
-        const discountText = c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : `₹${c.discountValue}`;
-        const active = c.status === 'ACTIVE';
-        return `<tr${active ? '' : ' style="opacity:0.6;"'}>
-          <td style="font-weight:700;">${esc(c.code)}</td>
-          <td>${esc(discountText)}</td>
-          <td class="mono">${esc(c.productRestriction || 'None')}</td>
-          <td><span class="badge ${active ? 'badge-verified' : 'badge-cancelled'}">${esc(c.status)}</span></td>
-          <td style="color:var(--text-muted);">${esc(new Date(c.createdAt).toLocaleDateString('en-IN'))}</td>
-          <td class="actions-cell"><div class="action-group">${active ? `<button class="btn-sm btn-reject" data-action="delete-coupon" data-id="${esc(c.id)}">Delete</button>` : ''}</div></td>
-        </tr>`;
-      }).join('');
-    }
-
-    async function createCoupon(e) {
-      e.preventDefault();
-      const btn = document.getElementById('create-coupon-btn');
-      btn.innerText = "Creating...";
-      btn.disabled = true;
-
-      try {
-        const payload = {
-          code: document.getElementById('coupon-code').value,
-          discountType: document.getElementById('coupon-type').value,
-          discountValue: document.getElementById('coupon-value').value,
-          productRestriction: document.getElementById('coupon-restriction').value
-        };
-
-        const res = await fetch('/api/admin/coupons', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.error || "Failed to create coupon");
-        }
-
-        document.getElementById('create-coupon-form').reset();
-        await loadDashboardData();
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        btn.innerText = "Create Coupon";
-        btn.disabled = false;
-      }
-    }
-
-    function renderLogs() {
-      const tbody = document.getElementById('activity-tbody');
-      tbody.innerHTML = allLogs.map(l => {
-        const actor = l.actor ? l.actor.firstName : 'System';
-        return `<div class="activity-item">
-          <div class="avatar" style="width:36px; height:36px;">${esc(String(actor).substring(0, 2).toUpperCase())}</div>
-          <div>
-            <div class="activity-text"><span>${esc(actor)}</span> performed action: <b>${esc(l.action)}</b>${l.rejectionReason ? ` — ${esc(l.rejectionReason)}` : ''}</div>
-            <div class="activity-time">${esc(fmtDateTime(l.createdAt))} | Order/Payment ID: ${esc(l.orderId || l.paymentId || 'N/A')}</div>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    // Runs one admin POST, showing the server's own error message on failure
-    // (e.g. "Only pending or rejected payments can be approved").
-    async function adminAction(btn, busyLabel, url, body) {
-      const originalText = btn.innerText;
-      btn.innerText = busyLabel;
-      btn.disabled = true;
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: body
-            ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-            : { 'Authorization': `Bearer ${token}` },
-          body: body ? JSON.stringify(body) : undefined
-        });
-        if (res.status === 401) { logout(); return null; }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-        await loadDashboardData();
-        return data;
-      } catch (err) {
-        alert(err.message);
-        btn.innerText = originalText;
-        btn.disabled = false;
-        return null;
-      }
-    }
-
-    function approvePayment(id, btn) {
-      if (!confirm("Approve payment? This will grant the student access.")) return;
-      adminAction(btn, 'Verifying...', `/api/admin/payments/${encodeURIComponent(id)}/verify`);
-    }
-
-    function rejectPayment(id, btn) {
-      const reason = (prompt("Enter rejection reason (sent to the student):") || '').trim();
-      if (!reason) return;
-      adminAction(btn, 'Rejecting...', `/api/admin/payments/${encodeURIComponent(id)}/reject`, { reason });
-    }
-
-    function cancelPayment(id, btn) {
-      if (!confirm("Delete this payment registration? It can be restored later.")) return;
-      adminAction(btn, 'Deleting...', `/api/admin/payments/${encodeURIComponent(id)}/cancel`);
-    }
-
-    function restorePayment(id, btn) {
-      adminAction(btn, 'Restoring...', `/api/admin/payments/${encodeURIComponent(id)}/restore`);
-    }
-
-    function deleteUser(id, btn) {
-      if (!confirm("Delete this user? Their email is freed for a new registration; the account can be restored later.")) return;
-      adminAction(btn, 'Deleting...', `/api/admin/users/${encodeURIComponent(id)}/delete`);
-    }
-
-    function restoreUser(id, btn) {
-      adminAction(btn, 'Restoring...', `/api/admin/users/${encodeURIComponent(id)}/restore`);
-    }
-
-    async function deleteCoupon(id, btn) {
-      if (!confirm("Delete this coupon?")) return;
-      const result = await adminAction(btn, 'Deleting...', `/api/admin/coupons/${encodeURIComponent(id)}/delete`);
-      if (result && result.deactivated) {
-        alert("This coupon has already been used, so it was deactivated instead of deleted. It no longer works at checkout.");
-      }
-    }
-
-    const ROW_ACTIONS = {
-      'receipt': btn => viewReceipt(btn.dataset.ref, btn),
-      'approve': btn => approvePayment(btn.dataset.id, btn),
-      'reject': btn => rejectPayment(btn.dataset.id, btn),
-      'cancel': btn => cancelPayment(btn.dataset.id, btn),
-      'restore': btn => restorePayment(btn.dataset.id, btn),
-      'delete-user': btn => deleteUser(btn.dataset.id, btn),
-      'restore-user': btn => restoreUser(btn.dataset.id, btn),
-      'delete-coupon': btn => deleteCoupon(btn.dataset.id, btn)
-    };
-
-    document.addEventListener('click', function (e) {
-      const btn = e.target.closest('button[data-action]');
-      if (btn && !btn.disabled && ROW_ACTIONS[btn.dataset.action]) ROW_ACTIONS[btn.dataset.action](btn);
-    });
-
-    let currentBlobUrl = null;
-
-    async function viewReceipt(ref, btn) {
-      const originalText = btn.innerText;
-      btn.innerText = "Loading...";
-      btn.disabled = true;
-
-      try {
-        const res = await fetch(`/api/admin/receipts/view?ref=${encodeURIComponent(ref)}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) throw new Error("Failed to load receipt");
-        
-        const blob = await res.blob();
-        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = URL.createObjectURL(blob);
-        
-        document.getElementById('receipt-img').src = currentBlobUrl;
-        document.getElementById('receipt-drawer').classList.add('open');
-      } catch (e) {
-        alert("Error loading receipt securely.");
-      } finally {
-        btn.innerText = originalText;
-        btn.disabled = false;
-      }
-    }
-
-    function closeReceiptDrawer() {
-      document.getElementById('receipt-drawer').classList.remove('open');
-      setTimeout(() => {
-        if (currentBlobUrl) {
-          URL.revokeObjectURL(currentBlobUrl);
-          currentBlobUrl = null;
-          document.getElementById('receipt-img').src = '';
-        }
-      }, 300);
-    }
-  </script>
+  <script src="/js/vendor/qrcode.js"></script>
+  <script src="/js/admin.js"></script>
 </body>
 </html>
