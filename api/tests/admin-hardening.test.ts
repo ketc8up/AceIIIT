@@ -201,7 +201,7 @@ describe('Payment UPI setting', () => {
 describe('Admin page headers', () => {
   it('the admin page is served with a strict CSP and anti-framing headers', async () => {
     const res = await request(app).get(`/${parseConfig(process.env).ADMIN_PORTAL_PATH}`);
-    // sendFile refuses paths under dot-directories (e.g. a .claude/worktrees checkout);
+    // sendFile refuses paths under dot-directories (e.g. a checkout inside a hidden folder);
     // headers are set before that, so check them either way.
     expect(res.headers['content-security-policy']).toContain("script-src 'self'");
     expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
