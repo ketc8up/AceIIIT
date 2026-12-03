@@ -87,10 +87,10 @@ export const fakePrisma: any = {
       db.users.push(row);
       return { ...row };
     },
-    update: async ({ where, data }: any) => {
+    update: async ({ where, data, select }: any) => {
       const u = db.users.find((r) => matches(r, where))!;
       Object.assign(u, data, { updatedAt: now() });
-      return { ...u };
+      return project(u, select);
     },
   },
   // Email OTPs for guest checkout (one row per email).

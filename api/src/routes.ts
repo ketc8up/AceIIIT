@@ -411,12 +411,15 @@ router.post('/admin/users/:id/delete', authenticateToken, requireAdmin, async (r
     const user = await prisma.user.findUnique({ where: { id: req.params.id as string } });
     if (!user) return res.status(404).json({ error: 'User not found' });
     if (user.deletedAt) return res.status(400).json({ error: 'User is already deleted' });
+    // Admin accounts cannot be deleted from the panel (it would also lock the admin out).
+    if (user.role === 'ADMIN') return res.status(400).json({ error: 'Admin accounts cannot be deleted.' });
 
     // Append a timestamp to the email to free up the original email
     const deletedEmail = `${user.email}_deleted_${Date.now()}`;
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
-      data: { deletedAt: new Date(), email: deletedEmail }
+      data: { deletedAt: new Date(), email: deletedEmail },
+      select: safeUserSelect
     });
     res.json(updatedUser);
   } catch (error: any) {
@@ -441,7 +444,8 @@ router.post('/admin/users/:id/restore', authenticateToken, requireAdmin, async (
 
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
-      data: { deletedAt: null, email: originalEmail }
+      data: { deletedAt: null, email: originalEmail },
+      select: safeUserSelect
     });
     res.json(updatedUser);
   } catch (error: any) {
