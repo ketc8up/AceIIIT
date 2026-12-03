@@ -703,4 +703,41 @@ describe('Admin access (TEST 11)', () => {
     expect(db.coupons.find((c) => c.id === ok.body.id)!.status).toBe('INACTIVE');
     expect((await del('missing')).status).toBe(404);
   });
+
+  it('admin delete/restore user returns the user without the password hash', async () => {
+    const token = await login();
+    const student = addUser({ email: 'gone@example.com', password: bcrypt.hashSync('student-secret-pw', 4) });
+    const post = (url: string) => request(app).post(url).set('Authorization', `Bearer ${token}`);
+
+    const del = await post(`/api/admin/users/${student.id}/delete`);
+    expect(del.status).toBe(200);
+    expect(del.body.id).toBe(student.id);
+    expect(del.body.email).toMatch(/^gone@example\.com_deleted_\d+$/);
+    expect(del.body.deletedAt).toBeTruthy();
+    expect(del.body).not.toHaveProperty('password');
+    expect(del.text).not.toContain('$2b$');
+
+    const restore = await post(`/api/admin/users/${student.id}/restore`);
+    expect(restore.status).toBe(200);
+    expect(restore.body.email).toBe('gone@example.com');
+    expect(restore.body.deletedAt).toBeNull();
+    expect(restore.body).not.toHaveProperty('password');
+    expect(restore.text).not.toContain('$2b$');
+    // Same public fields as before the fix.
+    expect(Object.keys(restore.body).sort()).toEqual(
+      ['college', 'createdAt', 'deletedAt', 'email', 'firstName', 'id', 'lastName', 'phone', 'role', 'updatedAt', 'year'].sort()
+    );
+  });
+
+  it('an ADMIN user cannot be deleted', async () => {
+    const token = await login();
+    const otherAdmin = addUser({ email: 'second-admin@example.com', role: 'ADMIN' });
+    for (const target of [otherAdmin, db.users[0]]) {
+      const res = await request(app).post(`/api/admin/users/${target.id}/delete`).set('Authorization', `Bearer ${token}`);
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('Admin accounts cannot be deleted.');
+    }
+    expect(db.users.every((u) => !u.deletedAt)).toBe(true);
+    expect(db.users.find((u) => u.id === otherAdmin.id)!.email).toBe('second-admin@example.com');
+  });
 });

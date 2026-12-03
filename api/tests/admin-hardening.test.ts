@@ -225,6 +225,14 @@ describe('Admin page headers', () => {
     expect(csp).toBe(ADMIN_PAGE_HEADERS['Content-Security-Policy']);
   });
 
+  it('vercel.json gives /admin/ (trailing slash) the same security headers as /admin', () => {
+    const vercel = require('../../vercel.json');
+    const admin = vercel.headers.find((h: any) => h.source === '/admin');
+    const slash = vercel.headers.find((h: any) => h.source === '/admin/');
+    expect(slash).toBeDefined();
+    expect(slash.headers).toEqual(admin.headers);
+  });
+
   it('vercel.json runs the API in Tokyo (hnd1), next to the Supabase database', () => {
     expect(require('../../vercel.json').regions).toEqual(['hnd1']);
   });
