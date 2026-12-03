@@ -342,6 +342,53 @@ describe('JWT validation (TEST 7-8)', () => {
     const token = sign({ userId: crypto.randomUUID(), scope: 'guest' });
     expect((await call(token)).status).toBe(401);
   });
+
+  it('a guest token for a soft-deleted user (deletedAt set) is rejected like any bad token', async () => {
+    const token = sign({ userId, scope: 'guest' });
+    expect((await call(token)).status).toBe(200);
+
+    const user = db.users.find((u) => u.id === userId)!;
+    user.deletedAt = new Date();
+    user.email = `${user.email}_deleted_${Date.now()}`;
+    for (const res of [
+      await call(token),
+      await request(app).post('/api/orders').set('Authorization', `Bearer ${token}`).send({ items: [{ productId: 'x', quantity: 1 }] }),
+      await request(app)
+        .post('/api/payments')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ orderId: db.orders[0].id, utr: '231027699841', idempotencyKey: crypto.randomUUID() }),
+    ]) {
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ error: 'Invalid or expired token' });
+    }
+    expect(db.payments).toHaveLength(0);
+
+    // Restoring the user makes the same token work again.
+    user.deletedAt = null;
+    expect((await call(token)).status).toBe(200);
+  });
+
+  it('after a user is deleted, the same email can check out again as a fresh guest', async () => {
+    const user = db.users.find((u) => u.id === userId)!;
+    user.deletedAt = new Date();
+    user.email = `jwt@example.com_deleted_${Date.now()}`;
+
+    const otp = addOtp('jwt@example.com');
+    const login = await request(app).post('/api/auth/guest').send({ email: 'jwt@example.com', firstName: 'Again', otp });
+    expect(login.status).toBe(200);
+    const fresh = db.users.find((u) => u.email === 'jwt@example.com')!;
+    expect(fresh.id).not.toBe(userId);
+    expect(fresh.deletedAt).toBeUndefined();
+
+    const order = addOrder(fresh.id);
+    const own = await request(app).get(`/api/orders/${order.id}`).set('Authorization', `Bearer ${login.body.token}`);
+    expect(own.status).toBe(200);
+    const pay = await request(app)
+      .post('/api/payments')
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .send({ orderId: order.id, utr: '231027699841', idempotencyKey: crypto.randomUUID() });
+    expect(pay.status).toBe(201);
+  });
 });
 
 // ---------------------------------------------------------------------------
