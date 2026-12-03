@@ -673,6 +673,7 @@ function resetPaymentStep() {
   if (receipt) receipt.value = "";
   const removeBtn = document.getElementById("btn-remove-receipt");
   if (removeBtn) removeBtn.style.display = "none";
+  syncReceiptName();
   const utrError = document.getElementById("utr-error");
   if (utrError) {
     utrError.style.display = "none";
@@ -1030,6 +1031,18 @@ window.addEventListener("pageshow", function (e) {
 // ── FILE UPLOAD LOGIC ──────────────────────────────────────────────────────
 const btnRemoveReceipt = document.getElementById("btn-remove-receipt");
 
+// Show the chosen file's name in the upload area (display only).
+function syncReceiptName() {
+  const input = document.getElementById("receipt");
+  const nameEl = document.getElementById("receipt-name");
+  if (!input || !nameEl) return;
+  const file = input.files && input.files[0];
+  nameEl.textContent = file ? file.name : "Upload payment screenshot";
+  const drop = input.closest(".co-drop");
+  if (drop) drop.classList.toggle("has-file", !!file);
+}
+if (receiptInput) receiptInput.addEventListener("change", syncReceiptName);
+
 if (receiptInput && btnRemoveReceipt) {
   receiptInput.addEventListener("change", function() {
     if (this.files && this.files.length > 0) {
@@ -1042,6 +1055,7 @@ if (receiptInput && btnRemoveReceipt) {
   btnRemoveReceipt.addEventListener("click", function() {
     receiptInput.value = ""; // Clear the file
     btnRemoveReceipt.style.display = "none";
+    syncReceiptName();
     const utrInput = document.getElementById("utr");
     if (utrInput) {
       utrInput.value = "";
