@@ -63,7 +63,8 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
       where: { id: decoded.userId }
     });
 
-    if (!user) {
+    // A deleted (soft-deleted) user's tokens stop working at once, whatever their scope.
+    if (!user || user.deletedAt) {
       res.status(401).json({ error: 'Invalid or expired token' });
       return;
     }
@@ -71,7 +72,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     if (decoded.scope === 'admin') {
       const expected = Buffer.from(passwordFingerprint(user.password));
       const given = Buffer.from(typeof decoded.pwf === 'string' ? decoded.pwf : '');
-      if (user.deletedAt || given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+      if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
         res.status(401).json({ error: 'Invalid or expired token' });
         return;
       }
