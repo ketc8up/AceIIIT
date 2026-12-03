@@ -8,6 +8,11 @@
       "use": "@vercel/node"
     },
     {
+      "src": "api/not-found.ts",
+      "use": "@vercel/node",
+      "config": { "includeFiles": ["404.html"] }
+    },
+    {
       "src": "favicon.ico",
       "use": "@vercel/static"
     },
@@ -39,7 +44,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/404"
+      "destination": "/api/not-found.ts"
     }
   ],
   "headers": [
