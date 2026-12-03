@@ -1,10 +1,9 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import type { Coupon } from '@prisma/client';
 import crypto from 'crypto';
 import { config } from '../config';
 import { EmailService } from './email.service';
 
-const prisma = new PrismaClient();
 
 /**
  * A payment action that isn't allowed from the payment's current status (or lost
@@ -71,7 +70,8 @@ export class CommerceService {
       }
 
       const lineSubtotal = product.price * item.quantity;
-      const lineTax = Math.round((lineSubtotal * product.taxConfig) / 100);
+      // No GST is charged on any course: prices are final. product.taxConfig is ignored.
+      const lineTax = 0;
       
       subtotal += lineSubtotal;
       tax += lineTax;
@@ -81,7 +81,7 @@ export class CommerceService {
         productName: product.name,
         unitPrice: product.price,
         quantity: item.quantity,
-        taxSnapshot: product.taxConfig,
+        taxSnapshot: 0,
         discountSnapshot: 0, // Simplified: discounts applied at order level here
         lineTotal: lineSubtotal + lineTax
       });
@@ -145,10 +145,6 @@ export class CommerceService {
         discount = Math.min(appliedCoupon.discountValue, eligibleSubtotal);
       }
     }
-
-    // Adjust tax if discount is applied before tax (assuming discount applies to subtotal before tax for simplicity, but let's recalculate tax proportionally)
-    const discountRatio = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
-    tax = Math.round(tax * discountRatio);
 
     // 5. Calculate final total
     const total = subtotal - discount + tax;

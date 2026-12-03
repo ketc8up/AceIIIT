@@ -8,6 +8,11 @@ import publicFiles from './static';
 
 const app = express();
 
+// On Vercel the client address arrives in X-Forwarded-For, set by Vercel's edge (it
+// overwrites any value the client sends). Trust exactly that one hop so rate limits key
+// on the real client IP. Elsewhere (local HTTPS server) no proxy header is trusted.
+if (process.env.VERCEL) app.set('trust proxy', 1);
+
 // CSP stays off for now: the existing pages rely on inline scripts and CDN assets.
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 
@@ -22,6 +27,23 @@ const limiterOptions = {
   message: { error: 'Too many requests, please try again later' },
 };
 app.use('/api/auth', rateLimit({ ...limiterOptions, limit: config.AUTH_RATE_LIMIT_PER_MIN }));
+// Admin password guessing: a few failures per IP per 15 minutes. Successful logins don't
+// count. Also covers the password + 2FA step-up for changing payment settings.
+const adminGuard = rateLimit({
+  ...limiterOptions,
+  windowMs: 15 * 60 * 1000,
+  limit: config.ADMIN_LOGIN_LIMIT_PER_15MIN,
+  skipSuccessfulRequests: true,
+  message: { error: 'Too many failed attempts. Try again in 15 minutes.' },
+});
+app.use('/api/auth/admin', adminGuard);
+app.post('/api/admin/settings/payment', adminGuard);
+
+// Admin data and auth responses must never be stored by the browser or any cache.
+app.use(['/api/admin', '/api/auth'], (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use('/api/receipts/upload', rateLimit({ ...limiterOptions, limit: 10 }));
 app.use('/api/internal', rateLimit({ ...limiterOptions, limit: 120 }));
 

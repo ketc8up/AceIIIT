@@ -347,6 +347,16 @@ model Otp {
   id        String   @id @default(uuid())
   email     String   @unique
   code      String
+  attempts  Int      @default(0) // wrong guesses for this code; capped in routes.ts
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+// Site settings an admin can change from the panel (e.g. the checkout UPI ID).
+// Every change is recorded in AuditLog.
+model Setting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }

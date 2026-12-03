@@ -15,6 +15,7 @@ jest.mock('../src/services/email.service', () => ({
     sendPaymentVerifiedEmail: jest.fn(async () => {}),
     sendPaymentRejectedEmail: jest.fn(async () => {}),
     sendOtpEmail: jest.fn(async () => {}),
+    sendAdminSecurityAlert: jest.fn(async () => {}),
   },
 }));
 

@@ -14,6 +14,7 @@ jest.mock('../src/services/email.service', () => ({
     sendPaymentVerifiedEmail: jest.fn(async () => {}),
     sendPaymentRejectedEmail: jest.fn(async () => {}),
     sendOtpEmail: jest.fn(async () => {}),
+    sendAdminSecurityAlert: jest.fn(async () => {}),
   },
 }));
 
@@ -26,6 +27,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import app from '../src/app';
 import { parseConfig } from '../src/config';
+import { passwordFingerprint } from '../src/middleware/auth.middleware';
 import { db, resetDb, addUser, addOrder, addOtp } from './helpers/fake-prisma';
 
 // The Mock Portal is reached only through its internal HTTP API (global fetch). In the
@@ -254,14 +256,14 @@ describe('Guest authentication (TEST 6)', () => {
 
   it('an admin-scoped token for a STUDENT user is refused on admin routes', async () => {
     const student = addUser({ email: 'stu@example.com', role: 'STUDENT' });
-    const token = sign({ userId: student.id, scope: 'admin' });
+    const token = sign({ userId: student.id, scope: 'admin', pwf: passwordFingerprint(student.password) });
     const res = await request(app).get('/api/admin/users').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
   });
 
   it('a role claim inside the token is not trusted', async () => {
     const student = addUser({ email: 'stu2@example.com', role: 'STUDENT' });
-    const token = sign({ userId: student.id, scope: 'admin', role: 'ADMIN' });
+    const token = sign({ userId: student.id, scope: 'admin', role: 'ADMIN', pwf: passwordFingerprint(student.password) });
     const res = await request(app).get('/api/admin/users').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
   });
@@ -527,7 +529,7 @@ describe('Admin access (TEST 11)', () => {
     const decoded = jwt.decode(token) as jwt.JwtPayload;
     expect(decoded.scope).toBe('admin');
     expect(typeof decoded.exp).toBe('number');
-    expect(decoded.exp! - decoded.iat!).toBe(3600);
+    expect(decoded.exp! - decoded.iat!).toBe(1800); // admin sessions last 30 minutes
   });
 
   it('wrong password is rejected', async () => {

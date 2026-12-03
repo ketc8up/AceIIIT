@@ -9,6 +9,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "admin:create": "tsx scripts/create-admin.ts",
+    "admin:2fa": "tsx scripts/admin-2fa.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [],

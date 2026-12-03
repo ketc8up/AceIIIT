@@ -92,6 +92,37 @@ for (const file of PUBLIC_FILES) {
 // Obscured Admin Portal path
 import { config } from './config';
 const adminFile = path.join(FRONTEND_ROOT, 'admin.html');
-router.get(`/${config.ADMIN_PORTAL_PATH}`, (req, res) => res.sendFile(adminFile));
+
+/**
+ * Locked-down headers for the admin page. Keep in sync with the "/admin" entry in
+ * vercel.json (production serves admin.html as a static file with those headers).
+ * script-src 'self' blocks any injected inline script, so a stored-XSS payload in
+ * student data could not run even if escaping were missed somewhere.
+ */
+export const ADMIN_PAGE_HEADERS: Record<string, string> = {
+  'Content-Security-Policy': [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' blob: data:",
+    "connect-src 'self'",
+    "frame-src blob:",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+};
+
+router.get(`/${config.ADMIN_PORTAL_PATH}`, (req, res) => {
+  res.set(ADMIN_PAGE_HEADERS);
+  res.sendFile(adminFile);
+});
 
 export default router;

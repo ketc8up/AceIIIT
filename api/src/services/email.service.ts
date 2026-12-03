@@ -177,4 +177,31 @@ export class EmailService {
       console.error('Failed to send OTP email', e);
     }
   }
+
+  /**
+   * Security alert to the admins (new admin sign-in, payment UPI ID changed). If an
+   * alert arrives that no admin expected, the admin account may be compromised.
+   */
+  static async sendAdminSecurityAlert(emails: string[], subject: string, rows: [string, string][]) {
+    if (emails.length === 0) return;
+    const esc = (v: string) =>
+      String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
+    try {
+      const content = `
+        <h2>${esc(subject)}</h2>
+        <div class="box">
+          ${rows.map(([label, value]) => `<div class="row"><span class="label">${esc(label)}</span> <span class="value">${esc(value)}</span></div>`).join('')}
+        </div>
+        <p>If this was not you, reset the admin password now with <code>npm run admin:create</code> (this signs out every admin session) and rotate <code>ADMIN_TOTP_SECRET</code>.</p>
+      `;
+      await resend.emails.send({
+        from: FROM_SUPPORT,
+        to: emails,
+        subject: `[AceIIIT security] ${subject}`,
+        html: wrapHtml(content)
+      });
+    } catch (e) {
+      console.error('Failed to send admin security alert', e);
+    }
+  }
 }

@@ -36,9 +36,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  display: flex;
+  /* Logo | steps | empty column of equal width, so the steps stay centred. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 0 4rem;
   height: 80px;
   background: rgba(9, 9, 11, 0.6);
@@ -106,19 +107,6 @@ body {
   height: 1px;
   background: linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
   margin: 0 16px;
-}
-
-.co-secure-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--green);
-  background: rgba(74, 222, 128, 0.1);
-  padding: 8px 16px;
-  border-radius: 30px;
-  border: 1px solid rgba(74, 222, 128, 0.2);
 }
 
 /* ── MAIN GRID ───────────────────────────────────────────────────────── */
@@ -699,15 +687,13 @@ body {
   .co-summary-sticky { position: static; }
 }
 @media (max-width: 767.98px) {
-  .co-header { padding: 0 1.25rem; height: 60px; gap: 12px; }
+  .co-header { display: flex; justify-content: space-between; padding: 0 1.25rem; height: 60px; gap: 12px; }
   .co-logo { flex-shrink: 0; }
   .co-step { gap: 6px; }
   .co-step:not(.active) .co-step-label { display: none; }
   .co-step-label { font-size: 11px; letter-spacing: 0.5px; }
   .co-step-num { width: 26px; height: 26px; font-size: 12px; }
   .co-step-line { width: 14px; margin: 0 6px; }
-  .co-secure-badge { padding: 8px; }
-  .co-secure-text { display: none; }
 
   .co-main { padding: 1.25rem; gap: 1.25rem; }
   .co-section { padding: 1.75rem 1.25rem; margin-bottom: 1.25rem; border-radius: 20px; }
@@ -762,7 +748,6 @@ body {
   .co-summary-edit { padding: 10px 14px; }
 }
 @media (max-width: 480px) {
-  .co-secure-badge { display: none; }
   .co-qr-card { padding: 16px; gap: 16px; justify-content: center; }
   .co-qr-info { flex-basis: 100%; }
   .co-summary-item-name { font-size: 14px; }

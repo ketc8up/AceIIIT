@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 dotenv.config({ quiet: true });
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 12;
 const BCRYPT_COST = 12;
 
 function promptHidden(question: string): Promise<string> {

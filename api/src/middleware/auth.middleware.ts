@@ -1,9 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
+import { prisma } from '../db';
 import { config } from '../config';
 
-const prisma = new PrismaClient();
 
 export type TokenScope = 'guest' | 'admin';
 
@@ -13,13 +13,20 @@ export interface AuthRequest extends Request {
 }
 
 /**
+ * Admin tokens carry a fingerprint of the admin's current password hash. Resetting the
+ * password (`npm run admin:create`) therefore invalidates every admin session at once.
+ */
+export const passwordFingerprint = (passwordHash: string | null | undefined): string =>
+  crypto.createHmac('sha256', config.JWT_SECRET).update(String(passwordHash ?? '')).digest('base64url').slice(0, 22);
+
+/**
  * The only place access tokens are issued. Tokens carry the user id and the
  * login scope; the user's role is always re-read from the database.
  */
-export const signAccessToken = (userId: string, scope: TokenScope): string =>
-  jwt.sign({ userId, scope }, config.JWT_SECRET, {
+export const signAccessToken = (userId: string, scope: TokenScope, passwordHash?: string | null): string =>
+  jwt.sign(scope === 'admin' ? { userId, scope, pwf: passwordFingerprint(passwordHash) } : { userId, scope }, config.JWT_SECRET, {
     algorithm: 'HS256',
-    expiresIn: config.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+    expiresIn: (scope === 'admin' ? config.ADMIN_JWT_EXPIRES_IN : config.JWT_EXPIRES_IN) as jwt.SignOptions['expiresIn'],
   });
 
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -59,6 +66,15 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     if (!user) {
       res.status(401).json({ error: 'Invalid or expired token' });
       return;
+    }
+
+    if (decoded.scope === 'admin') {
+      const expected = Buffer.from(passwordFingerprint(user.password));
+      const given = Buffer.from(typeof decoded.pwf === 'string' ? decoded.pwf : '');
+      if (user.deletedAt || given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+        res.status(401).json({ error: 'Invalid or expired token' });
+        return;
+      }
     }
 
     req.user = user;
