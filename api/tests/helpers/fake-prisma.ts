@@ -17,6 +17,7 @@ export const db = {
   identities: [] as Row[],
   products: [] as Row[],
   otps: [] as Row[],
+  otpSendLogs: [] as Row[],
   coupons: [] as Row[],
   redemptions: [] as Row[],
   settings: [] as Row[],
@@ -49,6 +50,8 @@ function matches(row: Row, where: Row = {}): boolean {
     if (v && typeof v === 'object' && 'in' in v) return (v.in as any[]).includes(row[k]);
     if (v && typeof v === 'object' && 'not' in v) return row[k] !== v.not;
     if (v && typeof v === 'object' && 'lt' in v) return (row[k] ?? 0) < v.lt; // Int columns default to 0
+    if (v && typeof v === 'object' && 'gt' in v) return row[k] > v.gt;
+    if (v && typeof v === 'object' && 'lte' in v) return row[k] <= v.lte;
     return row[k] === v;
   });
 }
@@ -118,6 +121,24 @@ export const fakePrisma: any = {
       const i = db.otps.findIndex((r) => matches(r, where));
       if (i === -1) throw new Error('Record to delete does not exist.');
       return db.otps.splice(i, 1)[0];
+    },
+  },
+  // Per-address OTP email counter (24-hour cap).
+  otpSendLog: {
+    findUnique: async ({ where }: any) => {
+      const r = db.otpSendLogs.find((x) => matches(x, where));
+      return r ? { ...r } : null;
+    },
+    updateMany: async ({ where, data }: any) => {
+      const rows = db.otpSendLogs.filter((r) => matches(r, where));
+      rows.forEach((r) => applyData(r, data));
+      return { count: rows.length };
+    },
+    create: async ({ data }: any) => {
+      if (db.otpSendLogs.some((r) => r.email === data.email)) throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
+      const row = { windowStart: now(), count: 0, ...data };
+      db.otpSendLogs.push(row);
+      return { ...row };
     },
   },
   product: {

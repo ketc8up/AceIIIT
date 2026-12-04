@@ -718,11 +718,72 @@ const guestSchema = z.object({
 });
 
 const OTP_MAX_ATTEMPTS = 5;
+const OTP_TTL_MS = 10 * 60 * 1000;
+// Matches the checkout's own 30-second wait before "Resend Code" can be pressed again.
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+const OTP_DAILY_CAP = 10;
+const OTP_CAP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Counts one OTP email against the address's 24-hour cap, atomically across server
+ * instances (conditional UPDATEs on OtpSendLog). Returns false when the cap is reached.
+ * If the table is missing (schema not pushed yet), sends are allowed as before.
+ */
+async function reserveOtpSend(email: string): Promise<boolean> {
+  const now = new Date();
+  const windowOpen = new Date(now.getTime() - OTP_CAP_WINDOW_MS);
+  try {
+    for (let tries = 0; tries < 2; tries++) {
+      const counted = await prisma.otpSendLog.updateMany({
+        where: { email, windowStart: { gt: windowOpen }, count: { lt: OTP_DAILY_CAP } },
+        data: { count: { increment: 1 } },
+      });
+      if (counted.count === 1) return true;
+      const restarted = await prisma.otpSendLog.updateMany({
+        where: { email, windowStart: { lte: windowOpen } },
+        data: { count: 1, windowStart: now },
+      });
+      if (restarted.count === 1) return true;
+      // Neither matched: the row is at the cap for this window, or there is no row yet.
+      if (await prisma.otpSendLog.findUnique({ where: { email } })) return false;
+      try {
+        await prisma.otpSendLog.create({ data: { email, count: 1, windowStart: now } });
+        return true;
+      } catch (error: any) {
+        if (error?.code !== 'P2002') throw error; // a parallel request created it: count again
+      }
+    }
+    return false;
+  } catch (error: any) {
+    console.error('OTP send cap unavailable, allowing the send:', error?.message || error);
+    return true;
+  }
+}
 
 router.post('/auth/send-otp', async (req, res) => {
   const { email } = req.body;
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Invalid email' });
+  }
+
+  // Abuse limits (anyone can ask for a code to any address). A request inside the
+  // cooldown, or over the daily cap, never replaces the code already sent: if that code
+  // is still usable the request succeeds without a new email, so going Back and
+  // continuing again, or an early "Resend", still works with the code in the inbox.
+  try {
+    const existing = await prisma.otp.findUnique({ where: { email: email.toLowerCase() } });
+    const usable = !!existing && Date.now() < existing.expiresAt.getTime() && (existing.attempts ?? 0) < OTP_MAX_ATTEMPTS;
+    const sentAt = existing ? existing.expiresAt.getTime() - OTP_TTL_MS : 0;
+    if (usable && Date.now() - sentAt < OTP_RESEND_COOLDOWN_MS) {
+      return res.json({ success: true });
+    }
+    if (!(await reserveOtpSend(email.toLowerCase()))) {
+      if (usable) return res.json({ success: true });
+      return res.status(429).json({ error: 'Too many codes were requested for this email today. Please try again tomorrow or contact support.' });
+    }
+  } catch (dbErr: any) {
+    console.error('Prisma OTP error:', dbErr);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 
   // Cryptographically random 6-digit code (Math.random is predictable).
@@ -730,8 +791,8 @@ router.post('/auth/send-otp', async (req, res) => {
   try {
     await prisma.otp.upsert({
       where: { email: email.toLowerCase() },
-      update: { code, attempts: 0, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
-      create: { email: email.toLowerCase(), code, expiresAt: new Date(Date.now() + 10 * 60 * 1000) }
+      update: { code, attempts: 0, expiresAt: new Date(Date.now() + OTP_TTL_MS) },
+      create: { email: email.toLowerCase(), code, expiresAt: new Date(Date.now() + OTP_TTL_MS) }
     });
   } catch (dbErr: any) {
     console.error("Prisma OTP error:", dbErr);
