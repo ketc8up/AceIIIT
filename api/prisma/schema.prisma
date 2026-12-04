@@ -352,6 +352,15 @@ model Otp {
   createdAt DateTime @default(now())
 }
 
+// How many OTP emails each address was sent in the current 24-hour window (abuse cap,
+// see routes.ts send-otp). Kept apart from Otp because that row is deleted once a code
+// is used or exhausted.
+model OtpSendLog {
+  email       String   @id
+  windowStart DateTime @default(now())
+  count       Int      @default(0)
+}
+
 // Site settings an admin can change from the panel (e.g. the checkout UPI ID).
 // Every change is recorded in AuditLog.
 model Setting {
