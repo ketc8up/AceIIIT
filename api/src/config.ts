@@ -54,6 +54,8 @@ const ConfigSchema = z.object({
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
   // Failed admin logins / sensitive admin changes allowed per IP per 15 minutes.
   ADMIN_LOGIN_LIMIT_PER_15MIN: z.coerce.number().int().positive().default(5),
+  // Public coupon lookups (checkout "Apply") per IP per minute.
+  COUPON_LOOKUP_LIMIT_PER_MIN: z.coerce.number().int().positive().default(30),
   ADMIN_PORTAL_PATH: z.string().min(8).default('admin-secure-portal'),
   EMAIL_FROM_SUPPORT: z.string().min(5).default('onboarding@resend.dev'),
   EMAIL_FROM_OTP: z.string().min(5).default('onboarding@resend.dev'),

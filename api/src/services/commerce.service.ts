@@ -170,6 +170,9 @@ export class CommerceService {
 
       // Record coupon redemption
       if (appliedCoupon) {
+        if (appliedCoupon.usageLimit !== null || appliedCoupon.perUserLimit != null) {
+          await CommerceService.claimCouponUse(tx, appliedCoupon, userId);
+        }
         try {
           await tx.couponRedemption.create({
             data: {
@@ -190,6 +193,38 @@ export class CommerceService {
     });
 
     return order;
+  }
+
+  /**
+   * Enforces a coupon's limits inside the order transaction. The first statement is an
+   * UPDATE of the coupon row, which locks it until the transaction ends, so concurrent
+   * orders for the same coupon run these checks one at a time and see each other's
+   * committed redemptions (Postgres READ COMMITTED). Coupons without limits skip this.
+   *
+   * - usageLimit counts every redemption (as before: one per created order).
+   * - perUserLimit counts only this student's orders that have a submitted or verified
+   *   payment, so retrying after an order whose payment never went through still works.
+   */
+  static async claimCouponUse(tx: any, coupon: Coupon, userId: string) {
+    const locked = await tx.coupon.updateMany({
+      where: { id: coupon.id, status: 'ACTIVE' },
+      data: { updatedAt: new Date() },
+    });
+    if (locked.count === 0) throw new Error('Invalid or inactive coupon');
+    if (coupon.usageLimit !== null) {
+      const used = await tx.couponRedemption.count({ where: { couponId: coupon.id } });
+      if (used >= coupon.usageLimit) throw new Error('Coupon usage limit reached');
+    }
+    if (coupon.perUserLimit != null) {
+      const usedByUser = await tx.couponRedemption.count({
+        where: {
+          couponId: coupon.id,
+          userId,
+          order: { payments: { some: { status: { in: ['PENDING_VERIFICATION', 'VERIFIED'] } } } },
+        },
+      });
+      if (usedByUser >= coupon.perUserLimit) throw new Error('You have already used this coupon');
+    }
   }
 
   static async submitPayment(userId: string, orderId: string, utr: string, receiptReference: string, idempotencyKey: string, receiptPdfBase64?: string) {

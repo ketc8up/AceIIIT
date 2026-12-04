@@ -295,6 +295,17 @@
       }).join('');
     }
 
+    // "3 / 10 used · 1 per student · until 31/12/2026", or "2 used" when unlimited.
+    function couponLimitsText(c) {
+      const used = c._count && typeof c._count.redemptions === 'number' ? c._count.redemptions : null;
+      const parts = [];
+      if (c.usageLimit != null) parts.push(`${used == null ? '?' : used} / ${c.usageLimit} used`);
+      else if (used != null) parts.push(`${used} used`);
+      if (c.perUserLimit != null) parts.push(`${c.perUserLimit} per student`);
+      if (c.endDate) parts.push(`until ${new Date(c.endDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}`);
+      return parts.join(' · ') || 'None';
+    }
+
     function renderCoupons() {
       const tbody = document.getElementById('coupons-tbody');
       tbody.innerHTML = allCoupons.map(c => {
@@ -304,6 +315,7 @@
           <td style="font-weight:700;">${esc(c.code)}</td>
           <td>${esc(discountText)}</td>
           <td class="mono">${esc(c.productRestriction || 'None')}</td>
+          <td>${esc(couponLimitsText(c))}</td>
           <td><span class="badge ${active ? 'badge-verified' : 'badge-cancelled'}">${esc(c.status)}</span></td>
           <td style="color:var(--text-muted);">${esc(new Date(c.createdAt).toLocaleDateString('en-IN'))}</td>
           <td class="actions-cell"><div class="action-group">${active ? `<button class="btn-sm btn-reject" data-action="delete-coupon" data-id="${esc(c.id)}">Delete</button>` : ''}</div></td>
@@ -322,7 +334,11 @@
           code: document.getElementById('coupon-code').value,
           discountType: document.getElementById('coupon-type').value,
           discountValue: document.getElementById('coupon-value').value,
-          productRestriction: document.getElementById('coupon-restriction').value
+          productRestriction: document.getElementById('coupon-restriction').value,
+          // Optional; empty means no limit / no end date.
+          usageLimit: document.getElementById('coupon-usage-limit').value,
+          perUserLimit: document.getElementById('coupon-per-user-limit').value,
+          endDate: document.getElementById('coupon-end-date').value
         };
 
         const res = await fetch('/api/admin/coupons', {

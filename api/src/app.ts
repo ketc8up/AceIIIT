@@ -45,6 +45,9 @@ app.use(['/api/admin', '/api/auth'], (req, res, next) => {
   next();
 });
 app.use('/api/receipts/upload', rateLimit({ ...limiterOptions, limit: 10 }));
+// Public coupon lookup (checkout "Apply"): stops guessing codes. Per IP and per instance;
+// generous because students on one campus network can share an IP.
+app.use('/api/coupons', rateLimit({ ...limiterOptions, limit: config.COUPON_LOOKUP_LIMIT_PER_MIN }));
 app.use('/api/internal', rateLimit({ ...limiterOptions, limit: 120 }));
 
 app.use('/api', routes);

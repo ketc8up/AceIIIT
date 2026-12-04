@@ -352,7 +352,7 @@ router.get('/admin/dashboard', authenticateToken, requireAdmin, async (req: Auth
         include: { order: { include: { user: { select: safeUserSelect } } } },
       }),
       prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: DASHBOARD_LIST_LIMIT, select: safeUserSelect }),
-      prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } }),
+      prisma.coupon.findMany({ orderBy: { createdAt: 'desc' }, include: { _count: { select: { redemptions: true } } } }),
       prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 50, include: { actor: { select: safeUserSelect } } }),
       prisma.product.findMany({ where: { status: 'ACTIVE' } }),
       prisma.payment.count({ where: { status: 'PENDING_VERIFICATION' } }),
@@ -477,11 +477,31 @@ router.get('/admin/coupons', authenticateToken, requireAdmin, async (req: AuthRe
   }
 });
 
+function optionalLimit(label: string) {
+  return z
+    .preprocess(
+      (v) => (v === '' || v === null ? undefined : v),
+      z.coerce.number(`${label} must be a number`).int(`${label} must be a whole number`).min(1, `${label} must be at least 1`).max(1_000_000, `${label} is too large`).optional()
+    )
+    .transform((v) => v ?? null);
+}
+
 const couponSchema = z.object({
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/, 'Code must be 3–32 letters, numbers, - or _'),
   discountType: z.enum(['PERCENTAGE', 'FLAT'], 'Discount type must be PERCENTAGE or FLAT'),
   discountValue: z.coerce.number().int('Discount must be a whole number').min(1, 'Discount must be at least 1'),
   productRestriction: z.string().trim().max(64).nullish().transform((v) => v || null),
+  // Optional limits; empty or missing means no limit (the same as before).
+  usageLimit: optionalLimit('Total uses'),
+  perUserLimit: optionalLimit('Uses per student'),
+  // Last valid day (YYYY-MM-DD), inclusive, in India time.
+  endDate: z
+    .preprocess(
+      (v) => (v === '' || v === null ? undefined : v),
+      z.string('End date must be a date like 2026-12-31').regex(/^\d{4}-\d{2}-\d{2}$/, 'End date must be a date like 2026-12-31').optional()
+    )
+    .transform((v) => (v ? new Date(`${v}T23:59:59.999+05:30`) : null))
+    .refine((d) => d === null || (!Number.isNaN(d.getTime()) && d.getTime() > Date.now()), 'End date must be a valid date, today or later'),
 }).refine((c) => c.discountType !== 'PERCENTAGE' || c.discountValue <= 100, {
   message: 'A percentage discount cannot be more than 100%',
   path: ['discountValue'],

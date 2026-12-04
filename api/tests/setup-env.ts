@@ -8,6 +8,7 @@ process.env.INTERNAL_API_SECRET = crypto.randomBytes(32).toString('base64url');
 process.env.JWT_EXPIRES_IN = '1h';
 process.env.AUTH_RATE_LIMIT_PER_MIN = process.env.AUTH_RATE_LIMIT_PER_MIN || '1000';
 process.env.ADMIN_LOGIN_LIMIT_PER_15MIN = process.env.ADMIN_LOGIN_LIMIT_PER_15MIN || '1000';
+process.env.COUPON_LOOKUP_LIMIT_PER_MIN = process.env.COUPON_LOOKUP_LIMIT_PER_MIN || '1000';
 
 // The API's config calls dotenv, which would load the real Resend key from api/.env.
 // dotenv never overrides a variable that is already set, so pin a dummy key here:
