@@ -395,7 +395,7 @@ document.getElementById("applyCoupon").addEventListener("click", async function 
       discount = Math.min(coup.value, eligibleSubtotal);
     }
     const label = coup.type === "PERCENTAGE" ? `${coup.value}% off` : `₹${coup.value} off`;
-    status.innerHTML = `✓ "${code}" applied — ${label} <a href="javascript:void(0)" onclick="window.removeCoupon()" style="color: #ef4444; margin-left: 10px; text-decoration: underline; font-size: 0.9em;">Remove</a>`;
+    status.innerHTML = `✓ "${code}" applied — ${label} <a href="#" data-remove-coupon style="color: #ef4444; margin-left: 10px; text-decoration: underline; font-size: 0.9em;">Remove</a>`;
     status.className = "co-coupon-status success";
   } catch (err) {
     discount = 0;
@@ -404,6 +404,15 @@ document.getElementById("applyCoupon").addEventListener("click", async function 
     status.className = "co-coupon-status error";
   }
   renderSummary();
+});
+
+// "Remove" link inside the coupon status (wired here, not inline, so the page CSP
+// can forbid inline script).
+document.getElementById("coupon-status").addEventListener("click", function (e) {
+  const link = e.target.closest("[data-remove-coupon]");
+  if (!link) return;
+  e.preventDefault();
+  window.removeCoupon();
 });
 
 window.removeCoupon = function() {
@@ -537,6 +546,11 @@ async function readUtrFromScreenshot(file) {
   let worker = null;
   try {
     worker = await Tesseract.createWorker("eng", 1, {
+      // Self-hosted copies of what tesseract.js 5.1.1 loads from jsDelivr by default:
+      // its worker, tesseract.js-core 5.1.1 (lstm builds) and eng 4.0.0_best_int data.
+      workerPath: "/js/vendor/tesseract/5.1.1/worker.min.js",
+      corePath: "/js/vendor/tesseract-core/5.1.1",
+      langPath: "/js/vendor/tesseract-data/eng/4.0.0_best_int",
       logger: m => {
         if (run === ocrRun && m.status === "recognizing text") {
           ocrCard.scan.textContent = `Scanning the image… ${Math.round(m.progress * 100)}%`;
@@ -1074,7 +1088,7 @@ function loadHtml2pdf() {
   if (!html2pdfReady) {
     html2pdfReady = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+      script.src = "/js/vendor/html2pdf/0.10.1/html2pdf.bundle.min.js";
       script.onload = resolve;
       script.onerror = () => { html2pdfReady = null; reject(new Error("Failed to load PDF library")); };
       document.head.appendChild(script);
@@ -1201,6 +1215,11 @@ window.generateReceiptPDF = async function() {
     if (btn) btn.innerHTML = "Download Receipt";
   }
 };
+
+const downloadReceiptBtn = document.getElementById("btn-download-receipt");
+if (downloadReceiptBtn) {
+  downloadReceiptBtn.addEventListener("click", () => window.generateReceiptPDF());
+}
 
 window.generateReceiptBase64 = async function(data) {
   try {
