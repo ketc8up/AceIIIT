@@ -18,7 +18,12 @@ app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false 
 
 // The frontend is served from this same origin; cross-origin callers must be allowlisted.
 app.use(cors({ origin: config.CORS_ORIGINS.length > 0 ? config.CORS_ORIGINS : false }));
-app.use(express.json({ limit: '20mb' }));
+// JSON body size. Every API call sends a few KB except the payment submit, which carries
+// the PDF receipt the checkout builds in the browser (measured 170-345 KB as base64), so
+// only that route gets 2 MB. Receipt screenshots are multipart (multer, 5 MB), not JSON.
+// The first parser to read a body wins; the global one then skips it.
+app.use('/api/payments', express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '100kb' }));
 
 const limiterOptions = {
   windowMs: 60 * 1000,

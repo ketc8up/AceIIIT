@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { config } from '../config';
+import { parseReceiptPdf } from './receipt-pdf';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_SUPPORT = config.EMAIL_FROM_SUPPORT;
@@ -63,14 +64,13 @@ export class EmailService {
       `;
 
       const attachments = [];
-      if (receiptPdfBase64) {
-        // Reliably strip any data URI prefix
-        const base64Data = receiptPdfBase64.includes('base64,') 
-          ? receiptPdfBase64.split('base64,')[1] 
-          : receiptPdfBase64;
+      // Only a real PDF of sane size is attached; the file name is always set here.
+      const receiptPdf = parseReceiptPdf(receiptPdfBase64);
+      if (receiptPdfBase64 && !receiptPdf) console.warn(`Receipt PDF for #${orderNumber} was not a valid PDF; sent without attachment`);
+      if (receiptPdf) {
         attachments.push({
           filename: `AceIIIT_Receipt_${orderNumber}.pdf`,
-          content: Buffer.from(base64Data, 'base64')
+          content: receiptPdf
         });
       }
 
