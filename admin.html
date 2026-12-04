@@ -520,6 +520,12 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
             <select id="coupon-restriction" style="padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
               <option value="">No Course Restriction (Applies to all)</option>
             </select>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+              <input type="number" id="coupon-usage-limit" min="1" step="1" placeholder="Total uses (optional)" title="Leave empty for unlimited" style="flex:1; min-width:150px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
+              <input type="number" id="coupon-per-user-limit" min="1" step="1" placeholder="Uses per student (optional)" title="Leave empty for unlimited. Counts orders with a submitted or verified payment." style="flex:1; min-width:150px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
+              <label for="coupon-end-date" style="color:var(--text-muted); font-size:0.9em;">Valid until (optional)</label>
+              <input type="date" id="coupon-end-date" title="Last day the coupon works (India time). Leave empty for no end date." style="padding:10px; border:1px solid var(--border); border-radius:var(--radius-md);">
+            </div>
             <button type="submit" class="btn" id="create-coupon-btn">Create Coupon</button>
           </form>
         </div>
@@ -538,6 +544,7 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
                   <th>Code</th>
                   <th>Discount</th>
                   <th>Restriction</th>
+                  <th>Limits</th>
                   <th>Status</th>
                   <th>Created</th>
                   <th>Actions</th>

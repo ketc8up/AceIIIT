@@ -135,6 +135,7 @@ model Coupon {
   startDate          DateTime?
   endDate            DateTime?
   usageLimit         Int?
+  perUserLimit       Int?     // max paid-or-pending orders per student; null = unlimited
   productRestriction String?  
   
   redemptions        CouponRedemption[]

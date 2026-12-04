@@ -149,6 +149,14 @@ export const fakePrisma: any = {
     },
   },
   order: {
+    create: async ({ data, include }: any) => {
+      const { items, ...rest } = data;
+      const row = { id: id(), createdAt: now(), updatedAt: now(), discount: 0, currency: 'INR', ...rest };
+      db.orders.push(row);
+      const created = (items?.create || []).map((it: Row) => ({ id: id(), orderId: row.id, ...it }));
+      db.orderItems.push(...created);
+      return include?.items ? { ...row, items: created.map((i: Row) => ({ ...i })) } : { ...row };
+    },
     findMany: async ({ where, include }: any = {}) =>
       db.orders
         .filter((o) => matches(o, where))
@@ -256,7 +264,16 @@ export const fakePrisma: any = {
     },
   },
   coupon: {
-    findMany: async () => db.coupons.map((c) => ({ ...c })),
+    findMany: async ({ include }: any = {}) =>
+      db.coupons.map((c) => ({
+        ...c,
+        ...(include?._count ? { _count: { redemptions: db.redemptions.filter((r) => r.couponId === c.id).length } } : {}),
+      })),
+    updateMany: async ({ where, data }: any) => {
+      const rows = db.coupons.filter((r) => matches(r, where));
+      rows.forEach((r) => applyData(r, data));
+      return { count: rows.length };
+    },
     findUnique: async ({ where }: any) => {
       const c = db.coupons.find((r) => matches(r, where));
       return c ? { ...c } : null;
@@ -281,7 +298,25 @@ export const fakePrisma: any = {
     },
   },
   couponRedemption: {
-    count: async ({ where }: any = {}) => db.redemptions.filter((r) => matches(r, where)).length,
+    // Supports the relation filter used for per-student limits:
+    // { order: { payments: { some: { status: { in: [...] } } } } }
+    count: async ({ where = {} }: any = {}) => {
+      const { order, ...plain } = where;
+      return db.redemptions.filter((r) => {
+        if (!matches(r, plain)) return false;
+        const statuses = order?.payments?.some?.status?.in;
+        if (!statuses) return true;
+        return db.payments.some((p) => p.orderId === r.orderId && statuses.includes(p.status));
+      }).length;
+    },
+    create: async ({ data }: any) => {
+      if (db.redemptions.some((r) => r.couponId === data.couponId && r.userId === data.userId && r.orderId === data.orderId)) {
+        throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
+      }
+      const row = { id: id(), createdAt: now(), ...data };
+      db.redemptions.push(row);
+      return { ...row };
+    },
   },
   setting: {
     findUnique: async ({ where }: any) => {
@@ -311,9 +346,40 @@ export const fakePrisma: any = {
       return { ...row };
     },
   },
-  $transaction: async (fn: (tx: any) => any) => fn(fakePrisma),
+  // Interactive transactions. Like Postgres, an UPDATE of a coupon row inside a
+  // transaction locks that row until the transaction ends (used by the coupon limits).
+  // Writes are not rolled back on error.
+  $transaction: async (fn: (tx: any) => any) => {
+    const held: (() => void)[] = [];
+    const tx = {
+      ...fakePrisma,
+      coupon: {
+        ...fakePrisma.coupon,
+        updateMany: async (args: any) => {
+          for (const c of db.coupons.filter((r) => matches(r, { id: args.where?.id }))) await lockRow(`coupon:${c.id}`, held);
+          return fakePrisma.coupon.updateMany(args);
+        },
+      },
+    };
+    try {
+      return await fn(tx);
+    } finally {
+      held.forEach((release) => release());
+    }
+  },
   $disconnect: async () => {},
 };
+
+const rowLocks = new Map<string, Promise<void>>();
+async function lockRow(key: string, held: (() => void)[]) {
+  while (rowLocks.has(key)) await rowLocks.get(key);
+  let release!: () => void;
+  rowLocks.set(key, new Promise<void>((resolve) => (release = resolve)));
+  held.push(() => {
+    rowLocks.delete(key);
+    release();
+  });
+}
 
 export function addUser(data: Partial<Row> & { email: string }): Row {
   const row = {
