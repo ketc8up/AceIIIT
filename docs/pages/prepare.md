@@ -1,5 +1,5 @@
 ---
-title: UGEE Preparation Plan: Study Plans, Skills and Revision | AceIIIT
+title: UGEE 2027 Preparation Plan: Study Plans, Skills, Revision | AceIIIT
 description: Your UGEE preparation plan in one place: 90, 60 and 30 day study plans for SUPR and REAP, question selection, time management, weak topics and revision.
 eyebrow: Preparation Hub
 h1: Your UGEE preparation plan, step by step

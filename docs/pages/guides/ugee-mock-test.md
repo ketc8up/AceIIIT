@@ -1,6 +1,6 @@
 ---
-title: UGEE Mock Test: Free SUPR and REAP Practice | AceIIIT
-description: UGEE mock test guide: why mocks matter, what makes a mock UGEE-like, official IIITH mock vs AceIIIT mocks, and how to read your analysis. 2 free on signup.
+title: UGEE Mock Test 2027: Free SUPR and REAP Practice | AceIIIT
+description: UGEE 2027 mock test guide: why mocks matter, what makes a mock UGEE-like, IIITH's official mock vs AceIIIT mocks, and reading your analysis.
 eyebrow: UGEE Mock Tests
 h1: UGEE Mock Tests That Work Like the Real Exam
 accent: Like the Real Exam

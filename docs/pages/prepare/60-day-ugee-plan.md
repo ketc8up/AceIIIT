@@ -1,8 +1,8 @@
 ---
-title: UGEE 60 Day Plan: SUPR and REAP Schedule and What to Cut | AceIIIT
+title: UGEE 2027 60 Day Plan: SUPR and REAP Schedule, What to Cut | AceIIIT
 description: A UGEE 60 day plan in three 20-day phases: a day-block table for SUPR and REAP, the mock schedule, and exactly what to cut when two months is all you have.
 eyebrow: UGEE Study Plan
-h1: The UGEE 60 day plan, and what to cut
+h1: The UGEE 2027 60 day plan, and what to cut
 accent: what to cut
 sub: Use days 1 to 20 to rebuild Priority 1 chapters, days 21 to 40 for mixed timed practice, and days 41 to 60 for full mocks and revision. Cut depth in Priority 2 chapters, never REAP or mock analysis.
 parent: Prepare | /prepare

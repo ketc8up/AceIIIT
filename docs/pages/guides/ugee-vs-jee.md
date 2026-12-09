@@ -1,5 +1,5 @@
 ---
-title: UGEE vs JEE: Format, Overlap and Which Suits You | AceIIIT
+title: UGEE vs JEE 2027: Format, Overlap and Which Suits You | AceIIIT
 description: UGEE vs JEE compared: exam format, how much JEE preparation carries over to SUPR and REAP, taking both, and how to split your time between them.
 eyebrow: UGEE vs JEE
 h1: UGEE vs JEE: Which Exam Suits You?

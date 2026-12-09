@@ -1,5 +1,5 @@
 ---
-title: UGEE Physics Preparation: Priority Chapters and Strategy | AceIIIT
+title: UGEE 2027 Physics Preparation: Priority Chapters | AceIIIT
 description: UGEE physics preparation for SUPR and REAP: Priority 1 and 2 chapters, how to study each chapter for intuition, the books that help, and costly mistakes.
 eyebrow: UGEE Physics
 h1: UGEE Physics Preparation for SUPR and REAP

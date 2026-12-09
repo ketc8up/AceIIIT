@@ -1,8 +1,8 @@
 ---
-title: UGEE Preparation Guides: Exam, Subjects, Interview | AceIIIT
+title: UGEE 2027 Preparation Guides: Exam, Subjects, Interview | AceIIIT
 description: UGEE preparation guides in one place: eligibility, dates, syllabus, exam pattern, subject guides, study plans, mock tests and the IIIT Hyderabad interview.
 eyebrow: Guides
-h1: UGEE Preparation Guides
+h1: UGEE 2027 Preparation Guides
 accent: Preparation Guides
 sub: Every AceIIIT guide to the IIIT Hyderabad UGEE, from eligibility and exam pattern to subject strategy, mock tests and the interview. Start with the complete guide if you are new.
 parent: Home | /

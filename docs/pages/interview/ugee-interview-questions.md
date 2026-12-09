@@ -1,5 +1,5 @@
 ---
-title: UGEE Interview Questions: Maths, Physics, Projects | AceIIIT
+title: UGEE Interview Questions 2027: Maths, Physics, Projects | AceIIIT
 description: UGEE interview questions to practise in Maths, Physics, Programming, Projects and thinking problems, with what interviewers look for and how to answer.
 eyebrow: UGEE Interview
 h1: UGEE Interview Questions and How to Answer Them

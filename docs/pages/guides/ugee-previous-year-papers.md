@@ -1,6 +1,6 @@
 ---
-title: UGEE Previous Year Papers: How to Use Them | AceIIIT
-description: UGEE previous year papers: where to find the official SUPR and REAP sample papers, how to use memory-based papers, and what changed from 2025 to 2026.
+title: UGEE Previous Year Papers for 2027 Preparation | AceIIIT
+description: UGEE previous year papers for 2027 preparation: the official SUPR and REAP sample papers, how to use memory-based papers, and what changed from 2025 to 2026.
 eyebrow: UGEE Previous Year Papers
 h1: UGEE Previous Year Papers and How to Use Them
 accent: How to Use Them
