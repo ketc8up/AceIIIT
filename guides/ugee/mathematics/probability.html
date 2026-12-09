@@ -10,8 +10,123 @@
   <link href="/css/components.css" rel="stylesheet">
   <link href="/css/footer.css" rel="stylesheet">
   <link href="/css/page.css" rel="stylesheet">
-  <title>ACEIIIT | Probability for UGEE</title>
-  <meta name="description" content="Probability for UGEE: sample spaces, conditional probability, Bayes&#x27; theorem and expected value — plus the common mistakes that cost marks.">
+  <title>Probability for UGEE: P&amp;C, Venn Diagrams and Practice | AceIIIT</title>
+  <meta name="description" content="Probability for UGEE: core concepts, Venn diagrams, language-based traps, P&amp;C, the inclusion-exclusion mistake and worked practice problems with full solutions.">
+  <link rel="canonical" href="https://www.aceiiit.in/guides/ugee/mathematics/probability">
+  <meta name="author" content="Uman Debnath, Priyanshu Sekhar De">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="AceIIIT">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Probability for UGEE: P&amp;C, Venn Diagrams and Practice | AceIIIT">
+  <meta property="og:description" content="Probability for UGEE: core concepts, Venn diagrams, language-based traps, P&amp;C, the inclusion-exclusion mistake and worked practice problems with full solutions.">
+  <meta property="og:url" content="https://www.aceiiit.in/guides/ugee/mathematics/probability">
+  <meta property="article:modified_time" content="2026-12-09">
+  <meta property="og:image" content="https://www.aceiiit.in/assets/og/aceiiit-og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="twitter:title" content="Probability for UGEE: P&amp;C, Venn Diagrams and Practice | AceIIIT">
+  <meta name="twitter:description" content="Probability for UGEE: core concepts, Venn diagrams, language-based traps, P&amp;C, the inclusion-exclusion mistake and worked practice problems with full solutions.">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Probability for UGEE: Concepts, Traps and Worked Problems",
+      "description": "Probability for UGEE: core concepts, Venn diagrams, language-based traps, P&C, the inclusion-exclusion mistake and worked practice problems with full solutions.",
+      "url": "https://www.aceiiit.in/guides/ugee/mathematics/probability",
+      "mainEntityOfPage": "https://www.aceiiit.in/guides/ugee/mathematics/probability",
+      "inLanguage": "en-IN",
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Uman Debnath",
+          "description": "Mentor at AceIIIT. IIIT Hyderabad CS Dual Degree, UGEE AIR 2.",
+          "image": "https://www.aceiiit.in/assets/images/uman.jpg",
+          "url": "https://www.aceiiit.in/about",
+          "alumniOf": {
+            "@type": "CollegeOrUniversity",
+            "name": "IIIT Hyderabad"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Priyanshu Sekhar De",
+          "description": "Mentor at AceIIIT. IIIT Hyderabad CS Dual Degree, UGEE AIR 176.",
+          "image": "https://www.aceiiit.in/assets/images/priyanshu.jpg",
+          "url": "https://www.aceiiit.in/about",
+          "alumniOf": {
+            "@type": "CollegeOrUniversity",
+            "name": "IIIT Hyderabad"
+          }
+        }
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "AceIIIT",
+        "url": "https://www.aceiiit.in/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.aceiiit.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mathematics",
+          "item": "https://www.aceiiit.in/guides/ugee/mathematics"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "UGEE Mathematics",
+          "item": "https://www.aceiiit.in/guides/ugee/mathematics/probability"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How important is probability for UGEE?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Very. Probability and Statistics and Set Theory are in our Priority 1 list, P&C is in Priority 2, and the 2026 REAP paper, as reported, had 12 to 14 maths questions with considerable emphasis on Probability."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the inclusion-exclusion principle?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It counts the union of overlapping sets by adding individual counts, subtracting pairwise overlaps, adding triple overlaps and so on. For two sets, n(A or B) = n(A) + n(B) - n(A and B). Use it whenever the cases you are counting can occur together."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I guess in UGEE when I am unsure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "With 25% negative marking and five options, a blind guess has an expected score of zero. If you can confidently eliminate at least one option, the expected score of an attempt becomes positive. Elimination, not guessing, is the strategy."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
   <header class="site-header">
@@ -38,21 +153,134 @@
     </div>
   </header>
 
-  <main class="page-main">
+  <main class="page-main pg-article-page">
+    <div class="pg-progress" aria-hidden="true"><span></span></div>
     <div class="page-container wide">
 
-      <div class="pg-hero">
-        <p class="pg-hero-eyebrow">Mathematics</p>
-        <h1>Probability for UGEE</h1>
+      <header class="pg-hero pg-hero--article">
+        <nav class="pg-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/ugee/mathematics">Mathematics</a><span aria-hidden="true">/</span><span aria-current="page">UGEE Mathematics</span></nav>
+        <p class="pg-hero-eyebrow">UGEE Mathematics</p>
+        <h1>Probability for UGEE: Concepts, Traps and <em>Worked Problems</em></h1>
+        <p class="pg-hero-sub">Probability was a major focus of UGEE maths in recent papers, as reported. Master the sample space, the exact wording of each question and the inclusion-exclusion principle, and practise on problems where the obvious method overcounts.</p>
+        <div class="pg-byline"><span class="pg-byline-avatars"><img src="/assets/images/uman.jpg" alt="Uman Debnath" width="40" height="40" loading="lazy"><img src="/assets/images/priyanshu.jpg" alt="Priyanshu Sekhar De" width="40" height="40" loading="lazy"></span><div class="pg-byline-text"><span>By <a href="/about">Uman Debnath</a> <span class="pg-byline-cred">UGEE AIR 2</span> and <a href="/about">Priyanshu Sekhar De</a> <span class="pg-byline-cred">UGEE AIR 176</span></span><span class="pg-byline-meta">IIIT Hyderabad CS Dual Degree · Updated <time datetime="2026-12-09">9 December 2026</time> · 8 min read</span></div></div>
+      </header>
+      <div class="pg-layout">
+        <details class="pg-toc"><summary>On this page</summary><ol><li><a href="#why-probability-matters-so-much-in-ugee">Why probability matters so much in UGEE</a></li><li><a href="#core-concepts-to-own">Core concepts to own</a></li><li><a href="#sets-venn-diagrams-and-language-based-problems">Sets, Venn diagrams and language-based problems</a></li><li><a href="#permutations-combinations-and-the-inclusion-exclusion-mistake">Permutations, combinations and the inclusion-exclusion mistake</a></li><li><a href="#conditional-probability-bayes-and-expected-value">Conditional probability, Bayes and expected value</a></li><li><a href="#common-probability-mistakes-and-how-to-practise">Common probability mistakes and how to practise</a></li><li><a href="#frequently-asked-questions">Frequently asked questions</a></li></ol></details>
+        <article class="pg-article">
+<h2 id="why-probability-matters-so-much-in-ugee">Why probability matters so much in UGEE</h2>
+<p>Probability shows up across our UGEE maths priorities. Probability and Statistics and Set Theory (Venn diagrams and language-based problems) are Priority 1, and Permutations and Combinations is Priority 2. Based on the 2025 and 2026 paper analyses, Probability, P&amp;C and Algebra received significant attention in SUPR. In REAP, the reported analysis of the 2026 paper counted 12 to 14 maths questions, with considerable emphasis on Probability.</p>
+<p>Probability is also where wording decides everything. "At least one", "exactly one" and "given that" each change the sample space, so a single misread word produces a confident wrong answer. Learning to read probability questions precisely is part of the same skill REAP tests everywhere.</p>
+<p>The worked problems below are our own, not taken from any UGEE paper. Try each one before reading the solution.</p>
+<h2 id="core-concepts-to-own">Core concepts to own</h2>
+<ul class="pg-leads">
+<li><strong>Sample space:</strong> list or count every equally likely outcome before anything else. Most errors start with the wrong sample space.</li>
+<li><strong>Complement:</strong> P(at least one) = 1 - P(none). Whenever you see "at least", consider the complement first.</li>
+<li><strong>Addition rule:</strong> P(A or B) = P(A) + P(B) - P(A and B). The subtraction is the inclusion-exclusion principle in its simplest form.</li>
+<li><strong>Conditional probability:</strong> P(A given B) = P(A and B) / P(B). The condition shrinks the sample space to B.</li>
+<li><strong>Independence:</strong> A and B are independent if P(A and B) = P(A) × P(B). This is not the same as mutually exclusive: two events with non-zero probabilities that cannot happen together are never independent.</li>
+</ul>
+<h2 id="sets-venn-diagrams-and-language-based-problems">Sets, Venn diagrams and language-based problems</h2>
+<p>Set theory is Priority 1 because many probability questions are counting questions in disguise. Draw the Venn diagram and fill it from the innermost region outward.</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 1:</strong> In a class of 60 students, 35 are in the physics club, 28 are in the chemistry club and 10 are in both. How many are in neither club, and how many are in exactly one?</p>
+</aside>
+<p>Start from the overlap. Physics only: 35 - 10 = 25. Chemistry only: 28 - 10 = 18. At least one club: 25 + 18 + 10 = 53, which matches 35 + 28 - 10. So <strong>7 students</strong> are in neither, and <strong>43</strong> are in exactly one (25 + 18).</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 2:</strong> A family has two children. (a) Given that at least one is a boy, what is the probability that both are boys? (b) Given that the elder child is a boy, what is the probability that both are boys? Assume each child is equally likely to be a boy or a girl, independently.</p>
+</aside>
+<p>The sample space is BB, BG, GB, GG, written elder first. (a) "At least one boy" leaves BB, BG, GB, so the probability is <strong>1/3</strong>. (b) "The elder is a boy" leaves BB and BG, so the probability is <strong>1/2</strong>. The two conditions sound alike but remove different outcomes.</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 3:</strong> A fair die is thrown four times. What is the probability of getting at least one six?</p>
+</aside>
+<p>Use the complement. P(no six in four throws) = (5/6)⁴ = 625/1296. So P(at least one six) = 1 - 625/1296 = <strong>671/1296</strong>, a little more than one half. Adding 1/6 four times to get 2/3 is wrong, because it counts outcomes with two or more sixes more than once.</p>
+<h2 id="permutations-combinations-and-the-inclusion-exclusion-mistake">Permutations, combinations and the inclusion-exclusion mistake</h2>
+<p>P&amp;C is where overcounting does the most damage. The fix is to ask, for every method: could the same arrangement be counted twice?</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 4:</strong> A committee of 3 is chosen from 4 boys and 3 girls. In how many ways can it include at least one girl?</p>
+</aside>
+<p>Complement: all committees minus those with no girls, C(7, 3) - C(4, 3) = 35 - 4 = <strong>31</strong>. Check directly: one girl, 3 × C(4, 2) = 18; two girls, C(3, 2) × 4 = 12; three girls, 1. Total 18 + 12 + 1 = 31. The tempting method, "pick one girl first (3 ways), then any 2 of the remaining 6 (15 ways)", gives 45. It overcounts every committee with two or three girls, because each one can be built starting from different girls.</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 5:</strong> Five letters are placed at random into five envelopes, one per envelope, each envelope addressed for one letter. In how many arrangements does at least one letter go into its own envelope, but not all five?</p>
+</aside>
+<p>This is the mistake-notebook example from our <a href="/prepare/revision-strategy">revision strategy</a>. A common first attempt: fix one letter in its own envelope (4! = 24 ways for the rest), multiply by 5 letters to get 120, then subtract the one arrangement where all five are correct, giving 119. That is wrong. The events "letter i is correct" overlap, because several letters can be correct at once, so 5 × 4! counts those arrangements several times.</p>
+<p>Let Aᵢ be the event that letter i is in its own envelope. By inclusion-exclusion, the number of arrangements with at least one correct letter is:</p>
+<div class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sum of n(Aᵢ): one letter fixed</td>
+<td>C(5, 1) × 4! = 120</td>
+</tr>
+<tr>
+<td>Subtract pairs fixed</td>
+<td>C(5, 2) × 3! = 60</td>
+</tr>
+<tr>
+<td>Add triples fixed</td>
+<td>C(5, 3) × 2! = 20</td>
+</tr>
+<tr>
+<td>Subtract four fixed</td>
+<td>C(5, 4) × 1! = 5</td>
+</tr>
+<tr>
+<td>Add all five fixed</td>
+<td>C(5, 5) × 0! = 1</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>120 - 60 + 20 - 5 + 1 = 76</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check: the number of arrangements with no letter in its own envelope (derangements of 5) is 44, and 120 - 44 = 76. Removing the single arrangement where all five are correct gives <strong>75</strong>. (Exactly four correct is impossible: if four letters are right, the fifth must be too.)</p>
+<aside class="pg-callout pg-callout--takeaway">
+<p><strong>Key takeaway:</strong> When events can happen together, adding their counts overcounts. Before you add, ask whether the cases are mutually exclusive. If they are not, use inclusion-exclusion or the complement.</p>
+</aside>
+<h2 id="conditional-probability-bayes-and-expected-value">Conditional probability, Bayes and expected value</h2>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 6:</strong> 1 in 100 chips from a factory is faulty. A tester flags 99% of faulty chips, and also wrongly flags 5% of good chips. A chip is flagged. What is the probability that it is actually faulty?</p>
+</aside>
+<p>By Bayes' theorem, P(faulty given flagged) = (0.01 × 0.99) / (0.01 × 0.99 + 0.99 × 0.05) = 0.0099 / (0.0099 + 0.0495) = 0.0099 / 0.0594 = <strong>1/6</strong>. Although the tester is accurate on faulty chips, good chips are so much more common that most flagged chips are good.</p>
+<aside class="pg-callout pg-callout--note">
+<p><strong>Practice problem 7:</strong> In SUPR, a correct answer scores +1 and a wrong answer -0.25. The 2026 SUPR paper, as reported, had five options per question. What is the expected score of a blind guess? What if you can confidently eliminate one option, or two?</p>
+</aside>
+<p>Blind guess: (1/5)(1) + (4/5)(-0.25) = 0.2 - 0.2 = <strong>0</strong>. Eliminate one option: (1/4)(1) + (3/4)(-0.25) = 0.25 - 0.1875 = <strong>0.0625</strong>. Eliminate two: (1/3)(1) + (2/3)(-0.25) = 1/3 - 1/6 = <strong>1/6</strong>. IIITH applies the same 25% negative marking in both sections, so in any five-option question a blind guess averages zero. Elimination is what makes an attempt worth it on average.</p>
+<p>Probability rewards practice on timed, mixed questions. Our <a href="https://mock.aceiiit.in/?utm_source=aceiiit.in&amp;utm_medium=guide&amp;utm_campaign=guides-ugee-mathematics-probability&amp;utm_content=link-1">free UGEE mock</a> covers SUPR and REAP with detailed solutions, and its topic analysis shows whether probability is a strength or a gap for you.</p>
+<aside class="pg-inline-cta"><div><p class="pg-inline-cta-label">Free mock tests</p><p class="pg-inline-cta-title">Take 2 free UGEE mock tests.</p><p>Sign up on the AceIIIT mock portal and get 2 full SUPR + REAP mocks free, with solutions and performance analysis.</p></div><a class="btn btn-primary" href="https://mock.aceiiit.in/?utm_source=aceiiit.in&amp;utm_medium=guide&amp;utm_campaign=guides-ugee-mathematics-probability&amp;utm_content=inline-1">Take a free mock <span class="btn-arrow">&rarr;</span></a></aside>
+
+<h2 id="common-probability-mistakes-and-how-to-practise">Common probability mistakes and how to practise</h2>
+<ul class="pg-leads">
+<li><strong>Incorrect sample space:</strong> treating outcomes as equally likely when they are not, or forgetting that order matters. Write the sample space out for small cases.</li>
+<li><strong>Confusing independence with conditional probability:</strong> "given that" changes the sample space. Independence is a property you check, not one you assume.</li>
+<li><strong>Double counting:</strong> adding overlapping cases, as in problems 4 and 5. Ask whether the cases can happen together.</li>
+<li><strong>Ignoring complementary events:</strong> "at least one" is almost always easier through "none".</li>
+</ul>
+<p>Practise in a progression: concept, worked example, timed question, mixed question, using harder JEE Main and easy-to-medium JEE Advanced problems for REAP level. The <a href="/guides/ugee/mathematics">mathematics subject guide</a> covers the rest of the priority list.</p>
+<h2 id="frequently-asked-questions">Frequently asked questions</h2><div class="pg-faq">
+<h3 id="how-important-is-probability-for-ugee">How important is probability for UGEE?</h3>
+<p>Very. Probability and Statistics and Set Theory are in our Priority 1 list, P&amp;C is in Priority 2, and the 2026 REAP paper, as reported, had 12 to 14 maths questions with considerable emphasis on Probability.</p>
+<h3 id="what-is-the-inclusion-exclusion-principle">What is the inclusion-exclusion principle?</h3>
+<p>It counts the union of overlapping sets by adding individual counts, subtracting pairwise overlaps, adding triple overlaps and so on. For two sets, n(A or B) = n(A) + n(B) - n(A and B). Use it whenever the cases you are counting can occur together.</p>
+<h3 id="should-i-guess-in-ugee-when-i-am-unsure">Should I guess in UGEE when I am unsure?</h3>
+<p>With 25% negative marking and five options, a blind guess has an expected score of zero. If you can confidently eliminate at least one option, the expected score of an attempt becomes positive. Elimination, not guessing, is the strategy.</p></div>
+        </article>
       </div>
-      <section class="pg-section">
-        <h2>Core Concepts</h2>
-        <ul><li>Sample space</li><li>Events</li><li>Conditional probability</li><li>Independence</li><li>Bayes' theorem</li><li>Random variables</li><li>Expected value</li></ul>
-        <h2>Common Mistakes</h2>
-        <ul><li>Incorrect sample space</li><li>Confusing independence and conditional probability</li><li>Double counting</li><li>Ignoring complementary events</li></ul>
-        <h2>Practice</h2>
-        <p>Concept → Example → Timed question → Mixed question.</p>
+      <section class="pg-related" aria-label="Related guides">
+        <p class="pg-related-label">Keep reading</p>
+        <div class="pg-related-grid"><a class="pg-related-card" href="/guides/ugee/mathematics"><span>Mathematics for UGEE</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></a><a class="pg-related-card" href="/guides/ugee/mathematics/calculus"><span>Calculus for UGEE</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></a><a class="pg-related-card" href="/guides/ugee/reap"><span>UGEE REAP Preparation</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></a><a class="pg-related-card" href="/prepare/revision-strategy"><span>UGEE Revision Strategy</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></a></div>
       </section>
+      <div class="pg-cta">
+        <p class="pg-cta-label">Free mock tests</p>
+        <h2>Take 2 free UGEE mock tests.</h2>
+        <p>Sign up on the AceIIIT mock portal and get 2 full SUPR + REAP mocks free, with solutions and performance analysis.</p>
+        <a href="https://mock.aceiiit.in/?utm_source=aceiiit.in&amp;utm_medium=guide&amp;utm_campaign=guides-ugee-mathematics-probability&amp;utm_content=page-cta">Take a free mock &rarr;</a>
+      </div>
 
     </div>
   </main>
@@ -69,7 +297,7 @@
         </a>
         <p class="footer-tagline">Prepare for the exam that actually matters. Complete resources and mock tests for UGEE.</p>
         <div class="footer-socials">
-          <a href="#" class="social-link" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.5 12 3.5 12 3.5s-7.505 0-9.377.55a3.016 3.016 0 0 0-2.122 2.136C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.55 9.376.55 9.376.55s7.505 0 9.377-.55a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+          <a href="https://www.youtube.com/@aceiiit" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.5 12 3.5 12 3.5s-7.505 0-9.377.55a3.016 3.016 0 0 0-2.122 2.136C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.55 9.376.55 9.376.55s7.505 0 9.377-.55a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
           <a href="#" class="social-link" aria-label="Discord"><svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
           <a href="https://www.instagram.com/aceiiit" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.07 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
           <a href="https://linkedin.com/company/aceiiit" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
@@ -126,5 +354,6 @@
     </div>
 </footer>
   <script src="/js/nav.js" defer></script>
+  <script src="/js/article.js" defer></script>
 </body>
 </html>
