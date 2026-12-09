@@ -25,6 +25,8 @@ UGEE 2027 dates are not announced yet. Using the 2026 cycle as a reference, when
 
 ## The three phases at a glance
 
+[[figure:gantt|Three equal blocks of 20 days. Each one shifts more time from concepts to full mocks.|days|60|Foundation:1-20:concepts|Practice:21-40:timed sets|Simulation:41-60:full mocks]]
+
 | Phase | Days | Focus | Time split |
 |---|---|---|---|
 | Foundation | 1 to 20 | Priority 1 chapters for SUPR, conceptual depth for REAP, baseline mock | Close to the study plan's "beginning preparation" column: concept-heavy |
