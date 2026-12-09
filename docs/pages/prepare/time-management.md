@@ -19,6 +19,8 @@ Time management also starts long before the exam. How you split your study day d
 
 UGEE is a three-hour exam with two sections. Our [exam pattern guide](/guides/ugee-exam-pattern) has the full structure, but the timing is what matters here.
 
+[[figure:durations|Your three hours. REAP gets twice the time of SUPR, so it deserves twice the practice under a timer.]]
+
 | Section | Time | Questions | Average per question | Marking |
 |---|---:|---:|---:|---|
 | SUPR (Subject Proficiency) | 60 minutes | 40 | about 1.5 minutes | +1 / -0.25 |

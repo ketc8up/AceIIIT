@@ -1063,30 +1063,106 @@
   color: var(--gray);
   margin-bottom: 1rem;
 }
-.pg-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; }
+.pg-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
 .pg-related-card {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem;
-  min-height: 110px;
-  padding: 1.25rem;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid rgba(20, 17, 15, 0.08);
   border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.02rem;
-  line-height: 1.35;
   color: var(--ink);
   text-decoration: none;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
-.pg-related-arrow { color: var(--wine); font-size: 1.2rem; transition: transform 0.25s ease; }
+.pg-related-art { display: block; border-bottom: 1px solid rgba(20, 17, 15, 0.07); overflow: hidden; }
+.ace-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.pg-related-art .ace-cover { transition: transform 0.4s ease; }
+.pg-related-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  padding: 1rem 2.75rem 1.15rem 1.15rem;
+}
+.pg-related-meta {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-strong);
+}
+.pg-related-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+.pg-related-arrow { position: absolute; right: 1.1rem; bottom: 1.05rem; color: var(--wine); font-size: 1.2rem; transition: transform 0.25s ease; }
 @media (hover: hover) {
   .pg-related-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); border-color: rgba(143, 45, 31, 0.35); }
   .pg-related-card:hover .pg-related-arrow { transform: translateX(4px); }
+  .pg-related-card:hover .ace-cover { transform: scale(1.03) rotate(-0.4deg); }
 }
+
+/* Hero cover art */
+.pg-hero--art {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+  gap: 3rem;
+  align-items: center;
+}
+.pg-hero-art {
+  position: relative;
+  transform: rotate(1.5deg);
+}
+.pg-hero-art .ace-cover {
+  border: 1px solid rgba(20, 17, 15, 0.12);
+  border-radius: 6px;
+  box-shadow: 8px 10px 0 rgba(20, 17, 15, 0.07), var(--shadow-sm);
+}
+.pg-hero-art::before {
+  /* strip of tape, as on the brand's pinned notes */
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 1;
+  width: 92px;
+  height: 24px;
+  transform: translateX(-50%) rotate(-4deg);
+  background: rgba(197, 160, 40, 0.35);
+  border: 1px solid rgba(168, 132, 17, 0.25);
+}
+@media (max-width: 1023.98px) {
+  .pg-hero--art { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .pg-hero-art { max-width: 440px; }
+}
+
+/* Hub cards with art */
+.pg-article--hub .pg-leads > li.has-art { padding-top: 0; overflow: hidden; border-top-width: 1px; }
+.pg-lead-art { display: block; margin: 0 -1.4rem 1.1rem; border-bottom: 1px solid rgba(20, 17, 15, 0.07); }
+
+/* Sketch figures inside articles */
+.pg-figure { margin: 2.25rem 0 2.5rem; }
+.pg-figure-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(20, 17, 15, 0.1);
+  border-radius: var(--radius-sm);
+  box-shadow: 6px 8px 0 rgba(20, 17, 15, 0.05);
+}
+.pg-figure figcaption {
+  margin-top: 0.75rem;
+  font-family: 'Caveat', cursive;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.pg-figure figcaption::before { content: "\2191  "; color: var(--wine); }
 .pg-article-page .pg-cta { margin-top: 3rem; }
 .pg-cta-label {
   font-family: 'Space Mono', monospace;
@@ -1131,7 +1207,7 @@
   .pg-article .pg-steps > li { padding-left: 3.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pg-related-card, .pg-related-arrow, .pg-article--hub .pg-leads > li { transition: none; }
+  .pg-related-card, .pg-related-arrow, .pg-article--hub .pg-leads > li, .pg-related-art .ace-cover { transition: none; }
 }
 
 /* Links inside articles (articles are not inside .pg-section) */

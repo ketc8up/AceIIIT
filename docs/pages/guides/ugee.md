@@ -47,6 +47,8 @@ Our [UGEE eligibility guide](/guides/ugee-eligibility) covers what this rule mea
 
 Based on recent papers as reported by candidates, the two sections look like this. IIITH itself confirms the timing and states: "There will be negative marking of 25% in both the sections."
 
+[[figure:durations|Three hours, two papers, 25% negative marking in both. Draw this on the first page of your notebook.]]
+
 | | SUPR | REAP |
 |---|---|---|
 | Duration | 60 minutes | 120 minutes |

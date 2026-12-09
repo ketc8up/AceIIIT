@@ -27,6 +27,8 @@ Before the schedule, five rules that apply to every day of it.
 
 ## The day-block plan
 
+[[figure:gantt|The 30 days as blocks. Most of the month goes to repair and simulation, not new chapters.|days|30|Diagnose:1-3|Repair:4-10|Check:11-12|Integrate:13-18|Simulate:19-25|Final week:26-28|Day before:29|Exam day:30]]
+
 | Days | Goal | What to do |
 |---|---|---|
 | 1 | Diagnose | Take a full SUPR and REAP mock under exam conditions, in one sitting. |

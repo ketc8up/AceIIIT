@@ -37,6 +37,8 @@ Three gaps in this timeline are worth noticing. The application window was about
 
 > **Tip:** In 2026 the closing date was extended from 31 March to 5 April. Extensions are not guaranteed. Plan to apply well before the first deadline.
 
+[[figure:steps|The 2026 cycle at a glance. The two circled stages are the ones that decide your seat.|Apply 11 Feb|Admit card 21 Apr|Exam 2 May*|Result 11 May|Interview 4-6 Jun*|Round 1 11 Jun]]
+
 ## What to do in each window
 
 If 2027 follows a similar shape, here is how we would use each phase. The months are approximate because the 2027 dates are not out.

@@ -27,10 +27,7 @@ So you may need a different balance in each section. If you come from JEE prepar
 
 Put your mock performance in one of these four boxes, separately for SUPR and REAP.
 
-| | High speed | Low speed |
-|---|---|---|
-| **High accuracy** | Strong execution. Keep it, and push difficulty. | Improve efficiency. You know it but take too long. |
-| **Low accuracy** | Slow down and improve fundamentals. Speed is causing errors. | Rebuild concepts. The knowledge is not there yet. |
+[[figure:quadrant|Find your box separately for SUPR and REAP. Each box has a different fix.|Speed|Accuracy|Improve efficiency;You know it but take too long.|Strong execution;Keep it, and push difficulty.|Rebuild concepts;The knowledge is not there yet.|Slow down;Speed is causing errors.]]
 
 Each box needs a different fix, which is why measuring both matters.
 
