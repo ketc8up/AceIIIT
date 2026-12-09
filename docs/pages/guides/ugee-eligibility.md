@@ -6,7 +6,7 @@ h1: UGEE Eligibility: Who Can Apply?
 accent: Who Can Apply?
 sub: IIITH's official rule is short: you must have passed Class 12 or equivalent with Maths, Physics and Chemistry within a set window of years. For 2026 that window was 2023 to June 2026; the 2027 window has not been published yet.
 parent: Guides | /guides
-related: UGEE 2027 Complete Guide | /guides/ugee ; UGEE Admission Process | /guides/ugee-admission-process ; UGEE Important Dates | /guides/ugee-important-dates ; UGEE Syllabus and Important Chapters | /guides/ugee-syllabus
+related: UGEE 2027 Complete Guide | /guides/ugee ; UGEE Admission Process | /guides/ugee-admission-process ; UGEE 2027 Important Dates | /guides/ugee-important-dates ; UGEE Syllabus and Important Chapters | /guides/ugee-syllabus
 cta: mock
 layout: article
 ---

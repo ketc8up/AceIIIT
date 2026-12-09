@@ -1,5 +1,5 @@
 ---
-title: UGEE Chemistry Preparation: Chapters, NCERT and REAP | AceIIIT
+title: UGEE 2027 Chemistry Preparation: Chapters, NCERT, REAP | AceIIIT
 description: UGEE chemistry preparation: chapters to prioritise, why NCERT comes first, how REAP frames passage-driven questions, and a plan for all three branches.
 eyebrow: UGEE Chemistry
 h1: UGEE Chemistry Preparation: What to Study and How

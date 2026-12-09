@@ -1,12 +1,12 @@
 ---
-title: IIIT Hyderabad Admission Through UGEE: Full Process | AceIIIT
-description: IIIT Hyderabad admission through UGEE, step by step: application, SUPR and REAP, shortlisting, the on-campus interview, final offer and seat allocation rounds.
+title: UGEE 2027 Admission Process: IIIT Hyderabad Step by Step | AceIIIT
+description: IIIT Hyderabad admission through UGEE 2027, step by step: registration, SUPR and REAP, shortlisting, the on-campus interview, final offer and seat rounds.
 eyebrow: UGEE Admission Process
-h1: IIIT Hyderabad Admission Through UGEE
+h1: UGEE 2027: IIIT Hyderabad Admission Through UGEE
 accent: Through UGEE
 sub: You apply online, sit UGEE, get filtered on SUPR and ranked on REAP for an interview shortlist, and then the interview alone decides the final offer. Seats are allotted over several rounds after that.
 parent: Guides | /guides
-related: UGEE 2027 Complete Guide | /guides/ugee ; UGEE Interview Guide | /interview/ugee-interview ; UGEE Exam Pattern and Cutoffs | /guides/ugee-exam-pattern ; UGEE Important Dates | /guides/ugee-important-dates
+related: UGEE 2027 Complete Guide | /guides/ugee ; UGEE Interview Guide | /interview/ugee-interview ; UGEE Exam Pattern and Cutoffs | /guides/ugee-exam-pattern ; UGEE 2027 Important Dates | /guides/ugee-important-dates
 cta: interview
 layout: article
 ---

@@ -770,7 +770,7 @@ Revision That Actually Works:
 
 # Revision That Actually Works
 
-**SEO Title:** UGEE Revision Strategy: Recall, Mistake Notebook & Best Books | AceIIIT
+**SEO Title:** UGEE 2027 Revision Strategy: Recall, Mistake Notebook, Books | AceIIIT
 
 **Meta Description:** A UGEE revision strategy that works: active recall over re-reading, a 6-step revision cycle, subject-wise books and a mistake notebook format.
 

@@ -1,8 +1,8 @@
 ---
-title: How to Prepare for UGEE: A Clear Starting Point | AceIIIT
-description: How to prepare for UGEE in five steps: understand SUPR and REAP, map the syllabus, practise the right questions, take mocks early, then pick a plan.
+title: How to Prepare for UGEE 2027: A Clear Starting Point | AceIIIT
+description: How to prepare for UGEE 2027 in five steps: understand SUPR and REAP, map the syllabus, practise the right questions, take mocks early, then pick a plan.
 eyebrow: UGEE Preparation
-h1: How to prepare for UGEE
+h1: How to prepare for UGEE 2027
 accent: prepare for UGEE
 sub: Prepare SUPR and REAP as two separate tracks on the same Class 11 and 12 PCM base: cover the syllabus in priority order, practise JEE Main questions for SUPR and unfamiliar scenarios for REAP, start mocks early and analyse every one.
 parent: Guides | /guides

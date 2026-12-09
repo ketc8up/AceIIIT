@@ -1,5 +1,5 @@
 ---
-title: UGEE Last 30 Days Strategy: Day-by-Day Final Month Plan | AceIIIT
+title: UGEE 2027 Last 30 Days: Day-by-Day Final Month Plan | AceIIIT
 description: A UGEE last 30 days strategy: a day-block table to diagnose, repair, integrate and simulate, plus what to do in the final week, the day before and on exam day.
 eyebrow: UGEE Final Month
 h1: Your UGEE last 30 days strategy

@@ -1,5 +1,5 @@
 ---
-title: UGEE Interview Preparation: Questions, Mocks, Projects | AceIIIT
+title: UGEE 2027 Interview Preparation: Questions, Mocks, Projects | AceIIIT
 description: UGEE interview preparation in one place: what the interview tests, practice questions, technical follow-ups, problem solving, projects and mock interviews.
 eyebrow: Interview Hub
 h1: UGEE Interview Preparation: Where the Conversation Begins

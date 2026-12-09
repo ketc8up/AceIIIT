@@ -1,8 +1,8 @@
 ---
-title: UGEE 90 Day Plan: Week-by-Week SUPR and REAP Schedule | AceIIIT
+title: UGEE 2027 90 Day Plan: Week-by-Week SUPR and REAP Schedule | AceIIIT
 description: A UGEE 90 day plan you can start tomorrow: a 13-week table with separate SUPR and REAP tracks, daily time splits, a mock schedule and final-week revision.
 eyebrow: UGEE Study Plan
-h1: The UGEE 90 day plan, week by week
+h1: The UGEE 2027 90 day plan, week by week
 accent: week by week
 sub: Spend weeks 1 to 4 building Priority 1 chapters, weeks 5 to 9 covering the rest with timed practice, and weeks 10 to 13 on full mocks, analysis and revision, with SUPR and REAP running as two tracks throughout.
 parent: Prepare | /prepare

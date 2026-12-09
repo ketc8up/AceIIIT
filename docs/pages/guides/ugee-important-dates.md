@@ -1,19 +1,31 @@
 ---
-title: UGEE 2027 Exam Date and Important Dates | AceIIIT
-description: UGEE 2027 exam date is not announced yet. See the official 2026 timeline as a reference, what to do in each window, and how to track IIIT Hyderabad's updates.
+title: IIITH UGEE 2027 Registration Date, Exam Schedule & Important Dates
+description: Check IIITH UGEE 2027 registration dates, application schedule, exam date, admit card and interview updates. Get the latest verified information.
 eyebrow: UGEE Important Dates
-h1: UGEE 2027 Exam Date and Important Dates
+h1: IIIT Hyderabad UGEE 2027: Registration Date & Important Dates
 accent: Important Dates
-sub: IIIT Hyderabad has not announced the UGEE 2027 dates yet. Until it does, the official 2026 timeline (applications in February, exam on 2 May, interviews in early June) is the best reference for planning.
+sub: IIIT Hyderabad has not announced the UGEE 2027 registration or exam dates yet. Until it does, the official 2026 timeline (registration in February, exam on 2 May, interviews in early June) is the best reference for planning.
 parent: Guides | /guides
 related: UGEE 2027 Complete Guide | /guides/ugee ; UGEE Admission Process | /guides/ugee-admission-process ; UGEE Eligibility | /guides/ugee-eligibility ; 90-Day UGEE Plan | /prepare/90-day-ugee-plan
 cta: mock
 layout: article
 ---
 
-## Has the UGEE 2027 exam date been announced?
+## Has the UGEE 2027 registration date been announced?
 
-No. As of 9 December 2026, IIIT Hyderabad has not published the UGEE 2027 exam date or application dates. Any site quoting exact 2027 dates before the official announcement is guessing.
+No. As of 9 December 2026, IIIT Hyderabad has not published the UGEE 2027 registration dates, exam date or admit card date. Any site quoting exact 2027 dates before the official announcement is guessing. We update this page as soon as the [official UGEE page](https://ugadmissions.iiit.ac.in/ugee/) changes.
+
+### UGEE 2027 important dates: current status
+
+| UGEE 2027 event | Status (checked 9 December 2026) | Same event in 2026 (official) |
+|---|---|---|
+| Registration opens | Not announced | 11 February 2026 |
+| Last date to apply | Not announced | 31 March 2026, extended to 5 April 2026 |
+| Admit card | Not announced | 21 April 2026 |
+| UGEE 2027 exam date | Not announced | 2 May 2026, 9:00 AM to 12:00 noon |
+| Result | Not announced | 11 May 2026 |
+| Interviews (on campus) | Not announced | 4 to 6 June 2026 |
+| Seat allocation rounds | Not announced | 11 June to 18 July 2026 (four rounds) |
 
 What you can do is plan around the last official cycle. The 2026 dates below come from [IIITH's UGEE page](https://ugadmissions.iiit.ac.in/ugee/) and its admissions process page. Use them to understand the shape of the year, not as a promise for 2027.
 
@@ -88,6 +100,10 @@ The date has not been announced yet. In 2026 the exam was held on 2 May 2026 fro
 ### When does UGEE 2027 registration begin?
 
 IIITH has not announced it. In the 2026 cycle the application portal opened on 11 February 2026 and closed on 31 March 2026, with an extension to 5 April 2026.
+
+### When will the UGEE 2027 admit card be released?
+
+IIITH has not announced it. In 2026 admit cards were released on 21 April 2026, about eleven days before the 2 May exam, and posted on the official UGEE page.
 
 ### When are UGEE results announced?
 

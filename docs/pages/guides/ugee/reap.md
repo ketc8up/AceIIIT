@@ -1,5 +1,5 @@
 ---
-title: UGEE REAP Preparation: How Research Aptitude Is Tested | AceIIIT
+title: UGEE 2027 REAP Preparation: How Research Aptitude Is Tested | AceIIIT
 description: UGEE REAP preparation explained: what Research Aptitude tests, how the 2026 paper used applied PCM, a four-step method for decoys, and how to practise.
 eyebrow: UGEE REAP
 h1: UGEE REAP Preparation: How to Think Like the Paper

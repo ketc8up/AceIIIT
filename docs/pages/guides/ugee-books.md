@@ -1,8 +1,8 @@
 ---
-title: Best Books for UGEE: Subject-Wise List for SUPR and REAP | AceIIIT
+title: Best Books for UGEE 2027: Subject-Wise SUPR and REAP List | AceIIIT
 description: Best books for UGEE, subject-wise: NCERT, Resnick Halliday, Physics Galaxy and JEE PYQs, and how to use each one for SUPR and REAP preparation.
 eyebrow: UGEE Books
-h1: Best Books for UGEE Preparation
+h1: Best Books for UGEE 2027 Preparation
 accent: Best Books
 sub: You do not need a 30-book stack. NCERT, one strong Physics reference, JEE Main and JEE Advanced previous-year questions and a few well-chosen extras cover both SUPR and REAP, if you use them the right way.
 parent: Guides | /guides

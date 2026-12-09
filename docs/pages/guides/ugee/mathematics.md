@@ -1,5 +1,5 @@
 ---
-title: UGEE Maths Preparation: Priority Chapters and REAP Level | AceIIIT
+title: UGEE 2027 Maths Preparation: Priority Chapters, REAP Level | AceIIIT
 description: UGEE maths preparation: Priority 1 and 2 chapters including eigenvalues, why probability matters in REAP, the level to practise at, and common mistakes.
 eyebrow: UGEE Mathematics
 h1: UGEE Maths Preparation for SUPR and REAP
