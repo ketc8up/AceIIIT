@@ -31,6 +31,10 @@ Body conventions (plain markdown plus):
   - **Lead** rest     a list where every item starts in bold renders as cards
   1. **Step** rest    an ordered list where every item starts in bold renders as numbered steps
   ## Frequently asked questions   with ### questions underneath becomes FAQ schema
+  [[figure:kind|caption|arg|...]]  sketch diagram from covers.FIGURES (durations, gantt, split, quadrant, steps)
+
+Cover art: every page in covers.MOTIFS gets a sketch illustration in its hero, on cards that link to it,
+and as its share image (assets/og/pages/<slug>.jpg, made by scripts/make_og_covers.py).
 """
 import html
 import json
@@ -40,6 +44,8 @@ from pathlib import Path
 
 import markdown
 
+import covers
+
 ROOT = Path(__file__).resolve().parent
 BIG_DOC = ROOT / "docs" / "ugee-seo-content.md"
 PAGES_DIR = ROOT / "docs" / "pages"
@@ -47,6 +53,9 @@ SITE = "https://www.aceiiit.in"
 MOCK = "https://mock.aceiiit.in/?utm_source=aceiiit.in&utm_medium=guide"
 UPDATED = "2026-12-09"
 UPDATED_TEXT = "9 December 2026"
+MINUTES = {}  # site path -> read time, filled before pages are written
+SECTION_NAMES = {"guides": "Guide", "prepare": "Prepare", "interview": "Interview", "analyse": "Analyse"}
+OG_DIR = ROOT / "assets" / "og" / "pages"
 
 AUTHORS = [
     {"name": "Uman Debnath", "credential": "UGEE AIR 2", "img": "/assets/images/uman.jpg",
@@ -264,6 +273,12 @@ def to_html(body, slug):
         return "\n\n" + cta_card(m.group(1), slug, n[0]) + "\n\n"
 
     body = re.sub(r"^\[\[cta:(\w+)\]\]\s*$", cta, body, flags=re.M)
+
+    def fig(m):
+        parts = [x.strip() for x in m.group(1).split("|")]
+        return "\n\n" + covers.figure(parts[0], esc(parts[1]) if len(parts) > 1 else "", parts[2:]) + "\n\n"
+
+    body = re.sub(r"^\[\[figure:(.+?)\]\]\s*$", fig, body, flags=re.M)
     # Lists need a blank line before them in markdown.
     lines, out = body.split("\n"), []
     for line in lines:
@@ -297,6 +312,9 @@ def to_html(body, slug):
         tag, inner = m.group(1), m.group(2)
         items = re.findall(r"<li>(.*?)</li>", inner, re.S)
         if items and all(re.match(r"\s*(<p>)?\s*<strong>", i) for i in items):
+            # Card titles read as headings: drop the trailing colon of the bold lead.
+            inner = re.sub(r"(<li>\s*(?:<p>)?\s*<strong>[^<]*?):(</strong>)(\s*)([a-z])?",
+                           lambda m: m.group(1) + m.group(2) + m.group(3) + (m.group(4) or "").upper(), inner)
             return '<{} class="{}">{}</{}>'.format(tag, "pg-steps" if tag == "ol" else "pg-leads", inner, tag)
         return m.group(0)
 
@@ -362,7 +380,7 @@ def schema(page, src, faqs):
     crumb_name = page["eyebrow"] or src["h1"]
     graph = [
         {"@type": "Article", "headline": src["h1"], "description": src["description"], "url": url,
-         "mainEntityOfPage": url, "inLanguage": "en-IN", "datePublished": UPDATED, "dateModified": UPDATED,
+         "mainEntityOfPage": url, "image": og_image(page), "inLanguage": "en-IN", "datePublished": UPDATED, "dateModified": UPDATED,
          "author": [{"@type": "Person", "name": a["name"], "description": a["desc"], "image": SITE + a["img"],
                      "url": SITE + "/about", "alumniOf": {"@type": "CollegeOrUniversity", "name": "IIIT Hyderabad"}}
                     for a in AUTHORS],
@@ -401,9 +419,11 @@ def head_tags(page, src, faqs):
         '  <meta property="og:description" content="' + d + '">',
         '  <meta property="og:url" content="' + url + '">',
         '  <meta property="article:modified_time" content="' + UPDATED + '">',
-        '  <meta property="og:image" content="' + SITE + '/assets/og/aceiiit-og.png">',
+        '  <meta property="og:image" content="' + og_image(page) + '">',
         '  <meta property="og:image:width" content="1200">',
         '  <meta property="og:image:height" content="630">',
+        '  <meta property="og:image:alt" content="' + t + '">',
+        '  <meta name="robots" content="max-image-preview:large">',
         '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="apple-touch-icon" href="/apple-touch-icon.png">',
         '  <link rel="manifest" href="/site.webmanifest">',
@@ -413,9 +433,40 @@ def head_tags(page, src, faqs):
     ])
 
 
+def related_card(title, url):
+    path = url.split("#")[0].rstrip("/") or "/"
+    art = '<span class="pg-related-art">' + covers.cover(path) + "</span>" if covers.has_cover(path) else ""
+    section = SECTION_NAMES.get(path.strip("/").split("/")[0], "Guide")
+    meta = section + (" · {} min read".format(MINUTES[path]) if path in MINUTES else "")
+    return ('<a class="pg-related-card{}" href="{}">{}<span class="pg-related-body"><span class="pg-related-meta">{}</span>'
+            '<span class="pg-related-title">{}</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></span></a>').format(
+        " has-art" if art else "", esc(url), art, esc(meta), esc(title))
+
+
+def hub_card_art(article_html):
+    """Hub pages: each lead card that links to a page gets that page's cover on top."""
+    def add(m):
+        href = m.group(2)
+        path = href.split("#")[0].rstrip("/")
+        if not covers.has_cover(path):
+            return m.group(0)
+        return '<li class="has-art"><a class="pg-lead-art" href="{}" tabindex="-1" aria-hidden="true">{}</a>{}'.format(
+            href, covers.cover(path), m.group(1))
+    return re.sub(r'<li>((?:<p>)?<strong><a href="(/[^"]+)")', add, article_html)
+
+
+def og_image(page):
+    slug = page["path"].strip("/").replace("/", "-")
+    if (OG_DIR / (slug + ".jpg")).exists():
+        return SITE + "/assets/og/pages/" + slug + ".jpg"
+    return SITE + "/assets/og/aceiiit-og.png"
+
+
 def render_main(page, src):
     slug = page["path"].strip("/").replace("/", "-")
     article, toc = to_html(src["body"], slug)
+    if src["layout"] == "hub":
+        article = hub_card_art(article)
     faqs = faq_items(article)
     article = mark_faq(article)
     minutes = max(1, math.ceil(word_count(article) / 200))
@@ -425,11 +476,14 @@ def render_main(page, src):
         esc(page["parent"][1]), esc(page["parent"][0]))
     crumbs = ('<nav class="pg-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>'
               '{}<span aria-current="page">{}</span></nav>').format(middle, esc(page["eyebrow"] or src["h1"]))
-    hero = ('      <header class="pg-hero pg-hero--article">\n        {}\n'
-            '        <p class="pg-hero-eyebrow">{}</p>\n        <h1>{}</h1>\n{}        {}\n      </header>\n').format(
-        crumbs, esc(page["eyebrow"]), h1_html(src["h1"], page["accent"]),
+    art = ""
+    if covers.has_cover(page["path"]):
+        art = '        <div class="pg-hero-art">' + covers.cover(page["path"], "Illustration: " + src["h1"]) + "</div>\n"
+    hero = ('      <header class="pg-hero pg-hero--article{}">\n        <div class="pg-hero-text">\n        {}\n'
+            '        <p class="pg-hero-eyebrow">{}</p>\n        <h1>{}</h1>\n{}        {}\n        </div>\n{}      </header>\n').format(
+        " pg-hero--art" if art else "", crumbs, esc(page["eyebrow"]), h1_html(src["h1"], page["accent"]),
         '        <p class="pg-hero-sub">' + esc(src["sub"]) + "</p>\n" if src["sub"] else "",
-        "" if hub else byline(minutes))
+        "" if hub else byline(minutes), art)
 
     toc_items = [(i, n) for i, n in toc if not hub]
     toc_html = ""
@@ -440,16 +494,15 @@ def render_main(page, src):
     related = ""
     if page["related"]:
         related = ('      <section class="pg-related" aria-label="Related guides">\n        <p class="pg-related-label">Keep reading</p>\n'
-                   '        <div class="pg-related-grid">' + "".join(
-                       '<a class="pg-related-card" href="{}"><span>{}</span><span class="pg-related-arrow" aria-hidden="true">&rarr;</span></a>'.format(
-                           esc(u), esc(t)) for t, u in page["related"]) + "</div>\n      </section>\n")
+                   '        <div class="pg-related-grid">' + "".join(related_card(t, u) for t, u in page["related"]) +
+                   "</div>\n      </section>\n")
     c = CTAS[page["cta"]]
     href = c["href"] if c["href"] != "MOCK" else "{}&utm_campaign={}&utm_content=page-cta".format(MOCK, slug)
     final = ('      <div class="pg-cta">\n        <p class="pg-cta-label">{}</p>\n        <h2>{}</h2>\n        <p>{}</p>\n'
              '        <a href="{}">{} &rarr;</a>\n      </div>\n').format(esc(c["label"]), esc(c["title"]), esc(c["text"]), esc(href), esc(c["button"]))
 
     layout_cls = "pg-layout pg-layout--hub" if hub or not toc_html else "pg-layout"
-    main = ('  <main class="page-main pg-article-page">\n    <div class="pg-progress" aria-hidden="true"><span></span></div>\n'
+    main = ('  <main class="page-main pg-article-page">\n    ' + covers.DEFS + '\n    <div class="pg-progress" aria-hidden="true"><span></span></div>\n'
             '    <div class="page-container wide">\n\n' + hero +
             '      <div class="' + layout_cls + '">\n        ' + toc_html + '\n        <article class="pg-article' + (" pg-article--hub" if hub else "") + '">\n'
             + article + "\n        </article>\n      </div>\n" + related + final + "\n    </div>\n  </main>")
@@ -472,7 +525,7 @@ def write_page(page, src):
     hs, he = text.index("<head>"), text.index("</head>")
     head = re.sub(r"\s*<script type=\"application/ld\+json\">.*?</script>", "", text[hs:he], flags=re.S)
     kept = "\n".join(l for l in head.split("\n")[1:] if l.strip() and not re.search(
-        r"<title>|name=\"description\"|rel=\"canonical\"|property=\"og:|name=\"twitter:|name=\"author\"|property=\"article:|rel=\"apple-touch-icon\"|rel=\"manifest\"", l))
+        r"<title>|name=\"description\"|rel=\"canonical\"|property=\"og:|name=\"twitter:|name=\"author\"|property=\"article:|rel=\"apple-touch-icon\"|rel=\"manifest\"|name=\"robots\"", l))
     text = text[:hs] + "<head>\n" + kept + "\n" + head_tags(page, src, faqs) + "\n" + text[he:]
     text = re.sub(r"  <main class=\"page-main[^\"]*\">.*?</main>", lambda _: main, text, count=1, flags=re.S)
     if "/js/article.js" not in text:
@@ -595,8 +648,20 @@ def write_sitemap(built):
     print("built sitemap.xml", len(urls), "urls")
 
 
+def all_sources():
+    doc = BIG_DOC.read_text(encoding="utf-8")
+    out = [(page, big_doc_source(page, doc)) for page in BIG_DOC_PAGES]
+    for md_path in sorted(PAGES_DIR.rglob("*.md")) if PAGES_DIR.exists() else []:
+        out.append(page_file_source(md_path))
+    for page, src in out:
+        if src["layout"] != "hub":
+            MINUTES[page["path"]] = max(1, math.ceil(word_count(to_html(src["body"], "x")[0]) / 200))
+    return out
+
+
 def main():
     import sys
+    sources = all_sources()
     # --only docs/pages/a.md docs/pages/b.md   builds just those pages (no big doc, no sitemap).
     if "--only" in sys.argv:
         for arg in sys.argv[sys.argv.index("--only") + 1:]:
@@ -605,12 +670,7 @@ def main():
             write_page(page, src)
         return
     built = set()
-    doc = BIG_DOC.read_text(encoding="utf-8")
-    for page in BIG_DOC_PAGES:
-        write_page(page, big_doc_source(page, doc))
-        built.add(page["path"])
-    for md_path in sorted(PAGES_DIR.rglob("*.md")) if PAGES_DIR.exists() else []:
-        page, src = page_file_source(md_path)
+    for page, src in sources:
         ensure_page_file(page)
         write_page(page, src)
         built.add(page["path"])

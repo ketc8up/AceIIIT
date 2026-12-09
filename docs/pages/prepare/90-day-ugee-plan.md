@@ -39,6 +39,10 @@ The plan has three phases. Your daily time split moves from the study plan's "be
 
 In weeks 5 to 9 (Strengthen), sit roughly halfway between the two columns. Mock time does not need to happen every day: a full UGEE mock takes three hours, so bank the mock share across the week and take it in one sitting, usually on a Saturday.
 
+[[figure:split|How a study day shifts from the Build weeks to the Simulate weeks. Mock time grows four times.|Concept,Practice,Mocks,Analysis,Revision|Build:45,35,5,5,10|Simulate:25,30,20,10,15]]
+
+[[figure:gantt|The 13 weeks in three phases.|weeks|13|Build:1-4|Strengthen:5-9|Simulate:10-13]]
+
 ## Week-by-week table: weeks 1 to 13
 
 The chapter order follows our Priority 1 and Priority 2 lists. Move a chapter earlier if your baseline mock shows it is weak.
