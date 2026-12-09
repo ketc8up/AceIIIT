@@ -2,7 +2,7 @@
 
 SEO title: UGEE Preparation Strategy 2027: SUPR & REAP Study Plan | AceIIIT
 
-Meta description: How to prepare for UGEE 2027: a stage-wise SUPR and REAP study plan with books, practice, mock tests, revision and a weekly timetable, from former UGEE aspirants.
+Meta description: How to prepare for UGEE 2027: a stage-wise SUPR and REAP study plan with books, practice, mocks, revision and a weekly timetable.
 
 URL: https://www.aceiiit.in/prepare/study-plan
 
@@ -463,7 +463,7 @@ A structured breakdown of the subjects and topics you need to prepare for UGEE.
 
 **SEO Title:** IIITH UGEE Syllabus 2027: SUPR, REAP & Important Chapters | AceIIIT
 
-**Meta Description:** IIITH UGEE syllabus 2027 explained: SUPR and REAP, the full Class 11–12 PCM chapter list, Priority 1 and 2 chapters, question difficulty and how REAP is really tested.
+**Meta Description:** IIITH UGEE syllabus 2027: SUPR and REAP explained, the full Class 11-12 PCM chapter list, priority chapters and how REAP is really tested.
 
 **URL:** `https://www.aceiiit.in/guides/ugee-syllabus` (keep the existing URL; it is already indexed)
 
@@ -772,7 +772,7 @@ Revision That Actually Works:
 
 **SEO Title:** UGEE Revision Strategy: Recall, Mistake Notebook & Best Books | AceIIIT
 
-**Meta Description:** A UGEE revision strategy that works: active recall over re-reading, a 6-step revision cycle, what to revise, subject-wise books, and a mistake notebook format with an example.
+**Meta Description:** A UGEE revision strategy that works: active recall over re-reading, a 6-step revision cycle, subject-wise books and a mistake notebook format.
 
 **URL:** `https://www.aceiiit.in/prepare/revision-strategy`
 
@@ -908,7 +908,7 @@ EXAM PATTERN AND CUTOFFS:
 
 **SEO Title:** UGEE Exam Pattern 2027: SUPR & REAP Marking, Time, Cutoffs | AceIIIT
 
-**Meta Description:** UGEE exam pattern explained: SUPR (60 min, 40 Qs) and REAP (120 min, 50 Qs), negative marking, time per question, 2025 vs 2026 changes and past-year SUPR and REAP cutoffs.
+**Meta Description:** UGEE exam pattern 2027: SUPR (60 min, 40 Qs) and REAP (120 min, 50 Qs), negative marking, time per question, 2026 changes and past cutoffs.
 
 **URL:** `https://www.aceiiit.in/guides/ugee-exam-pattern`
 
