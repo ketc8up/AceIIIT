@@ -1,0 +1,53 @@
+name: UGEE 2027 dates watch
+
+# Once a day, check IIIT Hyderabad's official UGEE page. When 2027 content appears,
+# open one issue so the dates pages can be updated from the official source.
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 09:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check official page
+        id: check
+        run: |
+          set +e
+          python3 scripts/check_ugee_official.py > result.txt
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat result.txt
+      - name: Open issue if 2027 content is live
+        if: steps.check.outputs.code == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="UGEE 2027 dates published on the official page"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "Issue already open"
+            exit 0
+          fi
+          {
+            echo "The official UGEE page (https://ugadmissions.iiit.ac.in/ugee/) now mentions 2027."
+            echo
+            echo '```'
+            cat result.txt
+            echo '```'
+            echo
+            echo "Update from the official page only, then run python3 build_guides.py:"
+            echo "- docs/pages/guides/ugee-important-dates.md (status table, FAQ, hero line)"
+            echo "- docs/pages/guides/ugee.md, ugee-eligibility.md, ugee-admission-process.md"
+            echo "- docs/ugee-seo-content.md (exam pattern page)"
+            echo "- docs/pages/guides/iiit-hyderabad-dual-degree-branches.md (seats)"
+          } > body.md
+          gh issue create --title "$title" --body-file body.md
+      - name: Fail visibly if the page could not be read
+        if: steps.check.outputs.code == '1'
+        run: exit 1
