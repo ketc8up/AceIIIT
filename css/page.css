@@ -586,3 +586,102 @@
   box-shadow: 0 6px 18px rgba(180, 35, 24, 0.3);
   transform: translateY(-1px);
 }
+
+/* ==========================================================================
+   LONG-FORM GUIDE ARTICLES (pages built by build_guides.py)
+   ========================================================================== */
+.pg-byline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.pg-byline-avatars { display: inline-flex; }
+.pg-byline-avatars img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--paper);
+}
+.pg-byline-avatars img + img { margin-left: -10px; }
+.pg-hero .pg-byline a:not(.btn) { color: var(--ink); font-weight: 700; }
+
+.pg-article h2:not(:first-child) { margin-top: 4.5rem; }
+.pg-article h4 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 1.75rem 0 0.5rem;
+}
+.pg-article ul,
+.pg-article ol {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  padding-left: 1.5rem;
+  margin: 0 0 1.5rem;
+}
+.pg-article li { margin-bottom: 0.5rem; }
+.pg-article strong { color: var(--ink); }
+.pg-article .pg-section-label { margin: 1.75rem 0 0.5rem; }
+
+.pg-article .table-wrap {
+  margin: 1.5rem 0 2rem;
+  background: var(--surface);
+  border: 1px solid rgba(20, 17, 15, 0.08);
+  border-radius: var(--radius-sm);
+}
+.pg-article table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.pg-article th,
+.pg-article td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  color: var(--ink-soft);
+  border-bottom: 1px solid rgba(20, 17, 15, 0.06);
+}
+.pg-article th {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+.pg-article tr:last-child td { border-bottom: none; }
+
+.pg-article .pg-question { margin: 1.5rem 0 2rem; }
+.pg-article .pg-question p { margin-bottom: 0.6rem; font-size: 1.05rem; line-height: 1.7; }
+
+.pg-formula {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4.5vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--wine);
+  text-align: center;
+  padding: 2rem 1rem;
+  margin: 2rem 0;
+  border-top: 1px solid rgba(20, 17, 15, 0.08);
+  border-bottom: 1px solid rgba(20, 17, 15, 0.08);
+}
+.pg-article hr {
+  height: 1px;
+  border: none;
+  background: rgba(20, 17, 15, 0.06);
+  margin: 4rem 0;
+}
