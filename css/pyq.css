@@ -114,7 +114,8 @@ ul.pyq-facts { margin-top: 0; }
 .pyq-q-passage { margin: 0 0 0.75rem; padding: 0.85rem 1rem; background: var(--surface-soft); border-left: 3px solid var(--gold); border-radius: var(--radius-xs); font-size: 1rem; line-height: 1.7; color: var(--ink-soft); }
 .pyq-q-text { margin: 0 0 0.75rem; font-size: 1.08rem; line-height: 1.7; color: var(--ink); }
 .pyq-q-fig { margin: 0.5rem 0 1rem; }
-.pyq-q-fig img { display: block; max-width: min(100%, 520px); height: auto; border: 1px solid rgba(20, 17, 15, 0.1); border-radius: 8px; background: #fff; }
+.pyq-q-fig img { display: block; width: auto; height: auto; max-width: min(100%, 560px); max-height: min(60vh, 460px); object-fit: contain; border: 1px solid rgba(20, 17, 15, 0.1); border-radius: 8px; background: #fff; }
+.pyq-q-fig a { display: inline-block; max-width: 100%; cursor: zoom-in; }
 .pyq-q-fig figcaption { margin-top: 0.35rem; font-size: 0.82rem; color: var(--gray); }
 .pyq-opts { margin: 0 0 0.75rem; padding-left: 1.75rem; display: grid; gap: 0.35rem; font-size: 1rem; line-height: 1.6; color: var(--ink-soft); }
 .pyq-opts li::marker { color: var(--wine); font-weight: 700; }
@@ -574,7 +575,20 @@ ul.pyq-facts { margin-top: 0; }
 .pyq-portal .integrity-disclosure li { margin: 4px 0; }
 .pyq-portal .option-letter { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 26px; height: 26px; margin-right: 10px; border-radius: 50%; border: 1.5px solid currentColor; font-weight: 700; font-size: 0.85rem; opacity: 0.8; }
 .pyq-portal .option-card.is-selected .option-letter { background: #c89f29; border-color: #c89f29; color: #fff; opacity: 1; }
-.pyq-portal .question-figure { max-width: 100%; height: auto; }
+/* Question figures fit the screen: never wider than the column, never taller than about half
+   the screen, never enlarged past their own size, shape kept. Click (or Enter) for full size. */
+.pyq-portal .question-figure { width: auto; height: auto; max-width: min(100%, 640px); max-height: min(48vh, 440px); object-fit: contain; }
+.pyq-portal .question-figure-button > .question-figure { max-width: 100%; }
+.pyq-portal .question-figure-button { position: relative; display: block; width: fit-content; max-width: min(100%, 640px); justify-self: start; align-self: start; cursor: zoom-in; }
+.pyq-portal .question-figure-button .question-figure { margin: 0; }
+.pyq-portal .question-figure-button:focus-visible { outline: 3px solid #c89f29; outline-offset: 3px; }
+.pyq-portal .question-figure-hint { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(20, 17, 15, 0.72); color: #fff; font-size: 12px; line-height: 1.6; pointer-events: none; }
+.pyq-portal .figure-zoom { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; padding: 48px 16px 16px; background: rgba(20, 17, 15, 0.88); cursor: zoom-out; }
+.pyq-portal .figure-zoom-img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background: #fff; border-radius: 6px; }
+.pyq-portal .figure-zoom-close { position: fixed; top: 10px; right: 12px; min-width: 44px; min-height: 36px; padding: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 8px; background: rgba(0, 0, 0, 0.4); color: #fff; font: 600 14px/1 inherit; cursor: pointer; }
+@media (max-width: 640px) {
+  .pyq-portal .question-figure { max-height: 40vh; }
+}
 @media (min-width: 1024px) {
   .pyq-portal .exam-questionbody.has-passage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   .pyq-portal .exam-questionbody.has-passage .exam-passage { max-height: 70vh; overflow-y: auto; margin: 0; }
@@ -1031,7 +1045,7 @@ html.pyq-lock, html.pyq-lock body { overflow: hidden; }
   .pyq-print .pyq-opts { font-size: 10.5pt; color: #000; }
   .pyq-print .pyq-tag { background: none; color: #000; border: 0.75pt solid #000; }
   .pyq-print .pyq-q-passage { background: none; border-left: 1.5pt solid #000; color: #000; }
-  .pyq-print .pyq-q-fig img { max-height: 70mm; border: 0.5pt solid #999; }
+  .pyq-print .pyq-q-fig img { width: auto; max-width: 100%; max-height: 70mm; object-fit: contain; border: 0.5pt solid #999; }
   .pyq-print-grid { break-inside: auto; }
   .pyq-print-grid tr, .pyq-print-sol { break-inside: avoid; }
   .pyq-print-grid th, .pyq-print-grid td { border: 0.75pt solid #000; padding: 1pt 4pt; }
@@ -1102,3 +1116,6 @@ html.pyq-lock, html.pyq-lock body { overflow: hidden; }
 .pyq-portal .analysis-solution > *,
 .pyq-portal .option-card > .rich-text,
 .pyq-portal .exam-option > .rich-text { min-width: 0; }
+@media print {
+  .pyq-portal .question-figure-hint { display: none !important; }
+}

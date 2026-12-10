@@ -203,7 +203,8 @@ function questionItem(q: ReturnType<typeof orderedQuestions>[number]): string {
     '<div class="pyq-q-meta"><span class="pyq-tag">Q' + q.number + '</span>' + meta.map((m) => '<span>' + esc(m) + '</span>').join(' ') + '</div>' +
     (q.passage ? textBlock(q.passage, 'pyq-q-passage') : '') +
     textBlock(q.prompt, 'pyq-q-text') +
-    q.imageUrls.map((u, i) => '<figure class="pyq-q-fig"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '" loading="lazy"></figure>').join('') +
+    // Fitted by CSS; the link opens the image at full size.
+    q.imageUrls.map((u, i) => '<figure class="pyq-q-fig"><a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="Figure ' + (i + 1) + ' for question ' + q.number + ', open full size"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '" loading="lazy"></a></figure>').join('') +
     '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + inlineText(o) + '</li>').join('') + '</ol>' +
     '<details class="pyq-sol"><summary>Answer and solution</summary>' +
     '<p class="pyq-answer"><strong>Answer: ' + LETTERS[q.answer] + '</strong></p>' +
@@ -496,7 +497,7 @@ export function renderPrint(p: Paper): string {
     '@bottom-right{content:counter(page);font:7.5pt "Space Mono",monospace;color:#555}}' +
     '.pyq-print-footer{margin:24px 0;font:9px/1.4 "Space Mono",monospace;text-align:center;color:#555}' +
     '.pyq-print .pyq-qlist>.pyq-q{min-width:0}.pyq-print .katex{font-size:1.08em}.pyq-print .katex-display{overflow-x:auto;overflow-y:hidden;margin:.5em 0;padding:2px 0}' +
-    '.pyq-print .pyq-q-fig{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-q-fig img{max-width:100%;height:auto}' +
+    '.pyq-print .pyq-q-fig{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-q-fig img{width:auto;max-width:100%;height:auto;max-height:70mm;object-fit:contain}' +
     '.pyq-print .pyq-opts li{break-inside:avoid}.pyq-print .pyq-q-text,.pyq-print .pyq-sol-text,.pyq-print .pyq-opts{overflow-wrap:anywhere}' +
     '@media screen{.pyq-print-bar{display:flex}}' +
     '@media print{.pyq-print-bar,.pyq-print-footer{display:none}.pyq-print .katex-display{overflow:visible;break-inside:avoid;page-break-inside:avoid}' +

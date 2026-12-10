@@ -193,8 +193,38 @@
   function figs(q, cls) {
     if (!q.imageUrls.length) return null;
     return h('div', { class: cls || 'question-figure-stack' }, q.imageUrls.map(function (u, i) {
-      return h('img', { class: 'question-figure', src: u, alt: 'Figure ' + (i + 1) + ' for question ' + q.number, loading: 'lazy' });
+      var alt = 'Figure ' + (i + 1) + ' for question ' + q.number;
+      // Shown fitted to the screen; a click opens it at full size.
+      var btn = h('button', { type: 'button', class: 'question-figure-button', 'aria-label': alt + ': open full size' }, [
+        h('img', { class: 'question-figure', src: u, alt: alt, loading: 'lazy' }),
+        h('span', { class: 'question-figure-hint', 'aria-hidden': 'true' }, 'Enlarge')
+      ]);
+      btn.addEventListener('click', function () { zoomFigure(u, alt, btn); });
+      return btn;
     }));
+  }
+  // Full-size view of one figure. Inside .pyq-portal so it shows in full screen and keeps
+  // the watermark above it. Esc, the Close button or a click anywhere closes it.
+  function zoomFigure(src, alt, opener) {
+    var root = document.querySelector('.pyq-portal') || document.body;
+    var close = h('button', { type: 'button', class: 'figure-zoom-close' }, 'Close');
+    var box = h('div', { class: 'figure-zoom', role: 'dialog', 'aria-modal': 'true', 'aria-label': alt }, [
+      h('img', { class: 'figure-zoom-img', src: src, alt: alt }), close
+    ]);
+    function done() {
+      if (!box.parentNode) return;
+      box.parentNode.removeChild(box);
+      document.removeEventListener('keydown', onKey, true);
+      if (opener && opener.isConnected) opener.focus();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); }
+      else if (e.key === 'Tab') { e.preventDefault(); close.focus(); }
+    }
+    box.addEventListener('click', done);
+    document.addEventListener('keydown', onKey, true);
+    root.appendChild(box);
+    close.focus();
   }
   // The portal's dialog icons, drawn with createElementNS.
   var ICONS = {
