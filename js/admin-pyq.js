@@ -1291,6 +1291,45 @@
   }
   const problemQuestions = () => new Set(allProblems().map(p => p.q));
 
+  // ── Address: where the admin is, so a refresh comes back there ─────────
+  // #pyq (paper list) or #pyq/<paper id>/<question number>. Replaced, not pushed,
+  // so the browser's Back button is not filled with every question visited.
+
+  function setRoute() {
+    if (!navItem.classList.contains('active')) return;
+    let route = '#pyq';
+    if (state.view === 'editor' && state.paper) {
+      route += '/' + encodeURIComponent(state.paper.id);
+      const i = state.questions.indexOf(current());
+      if (i >= 0) route += '/' + (i + 1);
+    }
+    if (location.hash !== route) history.replaceState(null, '', route);
+  }
+
+  function readRoute() {
+    const parts = location.hash.slice(1).split('/');
+    if (parts[0] !== 'pyq' || !parts[1]) return null;
+    let paperId = '';
+    try { paperId = decodeURIComponent(parts[1]); } catch (e) { return null; }
+    return { paperId, n: parseInt(parts[2], 10) || 1 };
+  }
+
+  let routing = false;
+  async function openFromRoute(route) {
+    if (routing) return;
+    routing = true;
+    try {
+      loadPapers();
+      await openEditor(route.paperId);
+      const q = state.view === 'editor' && state.paper && state.paper.id === route.paperId
+        ? state.questions[route.n - 1] : null;
+      if (q && q._key !== state.currentKey) selectQuestion(q);
+      else setRoute(); // also turns a deleted paper's address back into #pyq
+    } finally {
+      routing = false;
+    }
+  }
+
   // ── Editor: open and leave ────────────────────────────────────────────
 
   async function openEditor(id, btn) {
@@ -1327,6 +1366,7 @@
     state.currentKey = state.questions.length ? state.questions[0]._key : null;
     state.view = 'editor';
     renderEditor();
+    setRoute();
     const main = document.querySelector('.main-content');
     if (main) main.scrollTop = 0;
     const target = byId('pyq-ed-title');
@@ -1353,6 +1393,7 @@
     state.questions = [];
     state.listLoaded = false;
     renderList();
+    setRoute();
     const h2 = byId('pyq-list-h');
     if (h2) h2.focus();
     loadPapers('pyq-list-h');
@@ -1612,6 +1653,7 @@
     renderPane();
     renderToolbar();
     refreshChip();
+    setRoute();
     if (focusPane) {
       const head = byId('pyq-q-h');
       if (head) head.focus();
@@ -2675,6 +2717,7 @@
       state.questions = [];
       state.papers = state.papers.filter(x => x.id !== p.id);
       renderList();
+      setRoute();
       toast(`Deleted "${p.title}".`);
       const head = byId('pyq-list-h');
       if (head) head.focus();
@@ -2699,7 +2742,10 @@
 
   // Load the list when the tab is opened (admin.js switches the panel itself).
   navItem.addEventListener('click', () => {
-    if (state.view === 'list') loadPapers();
+    const route = state.view === 'list' ? readRoute() : null;
+    if (route) openFromRoute(route);
+    else if (state.view === 'list') loadPapers();
+    else setRoute();
   });
 
   // Leaving the page with unsaved edits asks first (they are also kept in this browser).
@@ -2732,7 +2778,8 @@
         root.textContent = '';
         toastEl.hidden = true;
       } else if (viewEl.classList.contains('active')) {
-        loadPapers();
+        const route = readRoute();
+        if (route) openFromRoute(route); else loadPapers();
       }
     }).observe(authScreen, { attributes: true, attributeFilter: ['style'] });
   }

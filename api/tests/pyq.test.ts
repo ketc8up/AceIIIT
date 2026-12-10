@@ -241,7 +241,34 @@ describeDb('PYQ builder and pages', () => {
   it('serves a print view that is noindexed and canonical to the paper', async () => {
     const print = await request(app()).get('/pyq/ugee-2099-test-paper/print').expect(200);
     expect(print.headers['x-robots-tag']).toBe('noindex, follow');
-    expect(print.text).toContain('Answer key and solutions');
+    // Booklet order: cover, one band per section, answer sheet, key, solutions, next steps.
+    const order = ['pb-cover', 'pb-sec-1', 'pb-sec-2', 'pb-omr', 'pb-key', 'pb-sols', 'pb-next'].map((m) => print.text.indexOf(m));
+    expect(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1]))).toBe(true);
+    expect(print.text).toContain('Not an official IIIT Hyderabad paper');
+    expect(print.text).toContain('Section 1</p><h2 id="pb-sec-1">SUPR</h2><p class="pb-band-facts">2 questions · 60 minutes · +1 / −0.25');
+    expect(print.text).toContain('<link href="/css/pyq-print.css" rel="stylesheet">');
+    expect(print.text).not.toMatch(/<script>|\son[a-z]+=/); // CSP: no inline script or handler
+    // Every link is absolute and tagged for the PDF; each question links to itself in practice mode.
+    const hrefs = [...print.text.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+    const utm = 'utm_source=pyq_pdf&utm_medium=pdf&utm_campaign=ugee-2099-test-paper';
+    for (const h of hrefs.filter((x) => x !== '/pyq/ugee-2099-test-paper' && !x.startsWith('mailto:'))) {
+      expect(h).toMatch(/^https:\/\/www\.aceiiit\.in\//);
+      expect(h).toContain(utm);
+    }
+    expect(hrefs).toContain('https://www.aceiiit.in/pyq/ugee-2099-test-paper?' + utm + '&utm_content=q2#practice-2');
+    expect(hrefs).toContain('https://www.aceiiit.in/pyq/ugee-2099-test-paper?' + utm + '&utm_content=sol2#practice-2');
+    expect(hrefs).toContain('https://www.aceiiit.in/pyq/ugee-2099-test-paper?' + utm + '&utm_content=cover-exam#exam');
+    expect(hrefs).toContain('https://www.aceiiit.in/?course=mock&' + utm + '&utm_content=next-mock-series-plans#packages');
+    expect(print.text).toContain('Practise Q1 online');
+    expect(print.text).toContain('See this explained online');
+  });
+
+  it('lays out options in the PDF by their printed width', () => {
+    const { optionColumns } = require('../src/pyq/render');
+    expect(optionColumns(['1', '2', '3', '4'])).toBe(4);
+    expect(optionColumns(['$\\frac{n}{n+1} + 3$', 'Lowering the pressure', 'x', 'y'])).toBe(2);
+    expect(optionColumns(['A long option that explains a whole idea in one sentence of text', 'b'])).toBe(1);
+    expect(optionColumns(['$$\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}$$', '1'])).toBe(1);
   });
 
   it('reorders, unpublishes and deletes; a deleted paper answers 410', async () => {

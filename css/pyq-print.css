@@ -1,0 +1,348 @@
+/* ==========================================================================
+   PYQ PDF booklet (www.aceiiit.in/pyq/<slug>/print), rendered by renderPrint in
+   api/src/pyq/render.ts. On screen: a booklet preview under a sticky toolbar, readable
+   from a 360px phone to a desktop. In print: an A4 exam booklet, mostly black ink with
+   thin rules and the site's wine and gold as accents only.
+
+   Sizes inside the booklet are in em of .pb-doc, so a formula's width relative to its
+   column is the same on screen and on paper. js/pyq/print.js adds html.pb-measure for a
+   moment to lay the page out at the A4 column width (180mm at 10pt) and shrink display
+   maths that would not fit. Phone-only rules skip html.pb-measure for that reason.
+   ========================================================================== */
+.pb-body {
+  --pb-ink: #14110f;
+  --pb-soft: #4f463d;
+  --pb-mute: #6d6257;
+  --pb-cream: #f3ecdf;
+  --pb-paper: #fffaf0;
+  --pb-wine: #8f2d1f;
+  --pb-red: #c4282c;
+  --pb-gold: #c5a028;
+  --pb-gold-strong: #a88411;
+  --pb-line: rgba(20, 17, 15, 0.16);
+  --pb-serif: 'DM Serif Display', Georgia, serif;
+  --pb-sans: Manrope, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pb-mono: 'Space Mono', ui-monospace, Menlo, monospace;
+  margin: 0;
+  background: var(--pb-cream);
+  color: var(--pb-ink);
+  font-family: var(--pb-sans);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.pb-body *, .pb-body *::before, .pb-body *::after { box-sizing: border-box; }
+.pb-body [hidden] { display: none !important; }
+
+/* ---------- toolbar (screen only) ---------- */
+.pb-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--pb-ink);
+  color: var(--pb-paper);
+  border-bottom: 3px solid var(--pb-gold);
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+}
+.pb-bar-in { max-width: 860px; margin: 0 auto; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.pb-bar-back { color: var(--pb-paper); font: 600 14px/1.3 var(--pb-sans); text-decoration: none; white-space: nowrap; padding: 10px 0; }
+.pb-bar-back:hover { color: var(--pb-gold); }
+.pb-bar-main { flex: 1 1 320px; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; justify-content: flex-end; }
+.pb-bar-help { flex: 1 1 240px; margin: 0; font: 13px/1.45 var(--pb-sans); color: rgba(255, 250, 240, 0.82); }
+.pb-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--pb-gold);
+  color: var(--pb-ink);
+  font: 700 15px/1.2 var(--pb-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pb-btn:hover { background: #dcae44; }
+.pb-btn:focus-visible, .pb-bar a:focus-visible, .pb-copy input:focus-visible { outline: 3px solid var(--pb-paper); outline-offset: 2px; }
+.pb-inapp { flex: 1 1 100%; }
+.pb-inapp p { margin: 0 0 8px; font: 14px/1.45 var(--pb-sans); }
+.pb-copy { display: flex; gap: 8px; }
+.pb-copy input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 250, 240, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 250, 240, 0.08);
+  color: var(--pb-paper);
+  font: 13px var(--pb-mono);
+}
+.pb-foot { display: none; }
+
+/* ---------- booklet preview ---------- */
+.pb-doc { display: block; max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; font-size: 16px; line-height: 1.5; }
+.pb-sheet {
+  background: #fff;
+  border: 1px solid var(--pb-line);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(20, 17, 15, 0.06), 0 8px 24px rgba(20, 17, 15, 0.06);
+  padding: clamp(18px, 5vw, 52px);
+  margin: 0 0 20px;
+}
+.pb-doc a { color: var(--pb-wine); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.pb-doc h1, .pb-doc h2, .pb-doc h3 { font-weight: 400; margin: 0; }
+.pb-p { margin: 0 0 0.45em; }
+.pb-label { margin: 0 0 0.2em; font: 700 0.68em/1.3 var(--pb-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pb-wine); }
+.pb-url { margin: 0.15em 0 0; font: 0.75em/1.4 var(--pb-mono); color: var(--pb-mute); overflow-wrap: anywhere; }
+.pb-url a { color: inherit; }
+.pb-disclaimer { margin: 1.6em 0 0; padding-top: 0.8em; border-top: 1px solid var(--pb-line); font-size: 0.78em; line-height: 1.5; color: var(--pb-mute); }
+.pb-note { font-size: 0.85em; color: var(--pb-soft); margin: 0.8em 0 0; }
+.pb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Cover */
+.pb-brand { display: flex; align-items: center; justify-content: space-between; gap: 0.7em; margin: -0.6em 0 2em -0.6em; }
+.pb-brand img { width: 7.5em; height: 7.5em; }
+.pb-brand-sub { margin: 0; text-align: right; font: 700 0.68em/1.7 var(--pb-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--pb-gold-strong); }
+.pb-eyebrow { margin: 0 0 0.4em; font: 700 0.75em/1.4 var(--pb-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--pb-wine); }
+.pb-cover h1 { font: 2.6em/1.05 var(--pb-serif); margin-bottom: 0.3em; overflow-wrap: anywhere; }
+.pb-cover-meta { margin: 0 0 1.4em; font: 0.85em/1.5 var(--pb-mono); color: var(--pb-soft); }
+.pb-table { width: 100%; border-collapse: collapse; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+.pb-table th, .pb-table td { padding: 0.45em 0.6em; border-bottom: 1px solid var(--pb-line); text-align: left; vertical-align: top; }
+.pb-table thead th { font: 700 0.78em/1.3 var(--pb-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pb-soft); border-bottom: 1.5px solid var(--pb-ink); }
+.pb-table thead small { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.pb-table tfoot th, .pb-table tfoot td { border-top: 1.5px solid var(--pb-ink); border-bottom: 0; font-weight: 700; }
+.pb-sec-table { margin-bottom: 1.6em; }
+.pb-sec-table tbody th { white-space: nowrap; }
+.pb-cover-cols { display: grid; grid-template-columns: minmax(0, 1fr) 15em; gap: 1.2em 2em; align-items: start; }
+.pb-howto h2 { font: 1.3em/1.2 var(--pb-serif); margin-bottom: 0.4em; }
+.pb-howto ol { margin: 0; padding-left: 1.3em; font-size: 0.9em; }
+.pb-howto li { margin-bottom: 0.35em; }
+.pb-online { border: 1px solid var(--pb-line); border-top: 3px solid var(--pb-gold); padding: 1em; font-size: 0.88em; }
+.pb-online p { margin: 0 0 0.6em; }
+.pb-cta { font-weight: 700; }
+.pb-qr { width: 7.2em; height: 7.2em; }
+.pb-qr svg { display: block; width: 100%; height: 100%; }
+.pb-qr-cap { font: 0.78em/1.4 var(--pb-mono); color: var(--pb-mute); margin-top: 0.4em !important; }
+
+/* Section band */
+.pb-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.8em;
+  padding: 0.55em 0 0.5em;
+  margin: 0 0 0.8em;
+  border-top: 2px solid var(--pb-ink);
+  border-bottom: 1px solid var(--pb-ink);
+}
+.pb-band-kicker { margin: 0; font: 700 0.72em/1.3 var(--pb-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--pb-wine); }
+.pb-band h2 { font: 1.45em/1.15 var(--pb-serif); }
+.pb-band-facts { margin: 0 0 0 auto; font: 0.78em/1.4 var(--pb-mono); color: var(--pb-soft); }
+
+/* Questions */
+.pb-q {
+  display: grid;
+  grid-template-columns: 2.1em minmax(0, 1fr);
+  column-gap: 0.5em;
+  padding: 0.75em 0 0.8em;
+  border-bottom: 1px solid var(--pb-line);
+}
+.pb-q-num { grid-row: 1 / span 2; font: 1.3em/1.15 var(--pb-serif); }
+.pb-q-num::after { content: '.'; }
+.pb-q-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.8em; margin-bottom: 0.3em; }
+.pb-tag { font: 0.68em/1.4 var(--pb-mono); padding: 0.05em 0.45em; border: 1px solid var(--pb-line); border-radius: 3px; color: var(--pb-soft); white-space: nowrap; }
+.pb-doc .pb-q-link { margin-left: auto; font: 0.7em/1.4 var(--pb-mono); color: var(--pb-mute); text-decoration-color: rgba(20, 17, 15, 0.35); white-space: nowrap; }
+.pb-q-body { min-width: 0; overflow-wrap: anywhere; }
+.pb-passage { margin: 0 0 0.6em; padding: 0.5em 0 0.5em 0.8em; border-left: 2px solid var(--pb-gold); color: var(--pb-soft); font-size: 0.94em; }
+.pb-passage-shared { margin: 0.9em 0 0.2em; }
+.pb-figs { display: flex; flex-wrap: wrap; gap: 0.6em 1em; margin: 0.3em 0 0.5em; }
+.pb-fig { margin: 0; max-width: 100%; }
+.pb-fig img { display: block; width: auto; height: auto; max-width: 100%; max-height: 300px; object-fit: contain; border: 1px solid var(--pb-line); }
+.pb-opts { list-style: none; margin: 0.35em 0 0; padding: 0; display: grid; gap: 0.3em 1.4em; }
+.pb-cols-1 { grid-template-columns: minmax(0, 1fr); }
+.pb-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pb-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pb-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pb-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pb-opts li { display: flex; gap: 0.45em; min-width: 0; }
+.pb-opt-l { flex: none; font: 700 0.85em/1.75 var(--pb-mono); }
+.pb-opt-t { min-width: 0; flex: 1 1 auto; }
+
+/* KaTeX: a formula never splits mid-symbol; wide display maths scrolls on screen and is
+   shrunk to the column for print by js/pyq/print.js. */
+.pb-doc .katex { font-size: 1.1em; overflow-wrap: normal; word-break: normal; }
+.pb-doc .katex-display { margin: 0.4em 0; padding: 2px 0; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.pb-doc .katex-display > .katex { white-space: nowrap; }
+.pb-doc .katex-error { color: var(--pb-red); font-family: var(--pb-mono); }
+/* Display maths inside an option sits next to its letter, not centred across the page. */
+.pb-opt-t .katex-display { margin: 0.1em 0; text-align: left; }
+.pb-opt-t .katex-display > .katex { text-align: left; }
+
+/* Answer sheet */
+.pb-fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.2em; margin: 0.6em 0 1.2em; }
+.pb-fields span { display: block; padding-top: 1.8em; border-bottom: 1px solid var(--pb-ink); font: 0.7em/1 var(--pb-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pb-soft); }
+.pb-omr-sec { margin-bottom: 1.1em; }
+.pb-omr-sec h3 { font: 700 0.72em/1.3 var(--pb-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pb-wine); margin-bottom: 0.4em; }
+.pb-omr-grid { list-style: none; margin: 0; padding: 0; columns: 3; column-gap: 2em; column-rule: 1px solid var(--pb-line); }
+.pb-omr-grid li { display: flex; align-items: center; gap: 1.6mm; padding: 1.1mm 0; break-inside: avoid; }
+.pb-omr-n { width: 2em; text-align: right; margin-right: 0.3em; font: 700 0.8em/1 var(--pb-mono); }
+.pb-bub {
+  flex: none;
+  width: 5.6mm;
+  height: 5.6mm;
+  border: 1px solid var(--pb-ink);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 7pt/1 var(--pb-mono);
+  color: #8a7f74;
+}
+.pb-bub.is-none { border-color: transparent; }
+.pb-score { margin-top: 0.4em; }
+.pb-score td { width: 15%; height: 2.3em; border-left: 1px solid var(--pb-line); }
+.pb-score th small { font: 0.85em var(--pb-mono); color: var(--pb-mute); }
+
+/* Answer key */
+.pb-key-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2em; align-items: start; }
+.pb-key-table td { padding-top: 0.3em; padding-bottom: 0.3em; }
+.pb-key-ans { font: 700 1em var(--pb-mono); }
+
+/* Solutions */
+.pb-sols-sec { font: 700 0.72em/1.3 var(--pb-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pb-wine); margin: 1em 0 0; }
+.pb-sol { padding: 0.75em 0 0.6em; border-bottom: 1px solid var(--pb-line); }
+.pb-sol-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; margin-bottom: 0.3em; }
+.pb-sol-q { font: 1.2em/1.2 var(--pb-serif); }
+.pb-sol-ans { font: 700 0.82em/1.4 var(--pb-mono); }
+.pb-sol-opt { font-size: 0.9em; color: var(--pb-soft); min-width: 0; }
+.pb-sol-topic { flex-basis: 100%; margin: 0; font: 0.7em/1.4 var(--pb-mono); color: var(--pb-mute); }
+.pb-part { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 0.6em; margin-top: 0.3em; }
+.pb-part .pb-label { color: var(--pb-soft); padding-top: 0.35em; }
+.pb-part[data-part='explanation'] .pb-label { color: var(--pb-wine); }
+.pb-part-text { min-width: 0; font-size: 0.94em; overflow-wrap: anywhere; }
+
+/* What to do next */
+.pb-next-list { list-style: none; counter-reset: pbn; margin: 0.4em 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 2em; }
+.pb-next-list li { counter-increment: pbn; padding: 0.7em 0 0 2em; border-top: 1px solid var(--pb-line); position: relative; }
+.pb-next-list li::before { content: counter(pbn); position: absolute; left: 0; top: 0.45em; font: 1.4em/1 var(--pb-serif); color: var(--pb-gold-strong); }
+.pb-next-title { font-weight: 800; font-size: 1.02em; }
+.pb-next-list p { margin: 0.25em 0 0; font-size: 0.88em; color: var(--pb-soft); }
+.pb-next-list .pb-url { font-size: 0.72em; }
+.pb-more { margin: 1.4em 0 0; font-size: 0.88em; }
+.pb-next-foot { display: flex; gap: 1.2em; align-items: center; margin-top: 1.6em; padding: 1em; border: 1px solid var(--pb-line); border-top: 3px solid var(--pb-gold); font-size: 0.9em; }
+.pb-next-foot p { margin: 0 0 0.4em; }
+
+/* ---------- tablet and phone (never while measuring for print) ---------- */
+@media screen and (max-width: 760px) {
+  html:not(.pb-measure) .pb-cover-cols { grid-template-columns: minmax(0, 1fr); }
+  html:not(.pb-measure) .pb-online { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1em; }
+  html:not(.pb-measure) .pb-online .pb-qr { grid-row: 1 / span 4; }
+  html:not(.pb-measure) .pb-next-list { grid-template-columns: minmax(0, 1fr); }
+  html:not(.pb-measure) .pb-omr-grid { columns: 2; }
+  html:not(.pb-measure) .pb-key-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (max-width: 560px) {
+  /* A tall sticky bar would cover a third of a phone screen: it scrolls away instead. */
+  .pb-bar { position: static; }
+  .pb-bar-main { justify-content: flex-start; }
+  .pb-bar-main .pb-btn { flex: 1 1 100%; }
+  html:not(.pb-measure) .pb-doc { padding: 12px 8px 32px; font-size: 15.5px; }
+  html:not(.pb-measure) .pb-sheet { padding: 20px 16px; }
+  html:not(.pb-measure) .pb-cover h1 { font-size: 2.1em; }
+  html:not(.pb-measure) .pb-band-facts { margin-left: 0; flex-basis: 100%; }
+  html:not(.pb-measure) .pb-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  html:not(.pb-measure) .pb-cols-5, html:not(.pb-measure) .pb-cols-4, html:not(.pb-measure) .pb-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not(.pb-measure) .pb-q-link { margin-left: 0; }
+  html:not(.pb-measure) .pb-online { display: block; }
+  html:not(.pb-measure) .pb-part { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html:not(.pb-measure) .pb-fields { grid-template-columns: minmax(0, 1fr); gap: 0.4em; }
+  html:not(.pb-measure) .pb-omr-grid li { gap: 1.2mm; }
+  html:not(.pb-measure) .pb-next-foot { flex-direction: column; align-items: flex-start; }
+  html:not(.pb-measure) .pb-table { font-size: 0.8em; }
+}
+@media screen and (max-width: 380px) {
+  html:not(.pb-measure) .pb-omr-grid { columns: 1; }
+}
+
+/* The A4 text column at print size, for print.js to measure display maths against. */
+html.pb-measure .pb-doc { width: 180mm; max-width: none; padding: 0; font-size: 10pt; }
+html.pb-measure .pb-sheet { padding: 0; border: 0; margin: 0; }
+
+/* ---------- A4 print ---------- */
+@page {
+  size: A4;
+  margin: 14mm 15mm 10mm;
+  @top-left { content: ''; font: 7.5pt/1.3 'Space Mono', monospace; color: #444; vertical-align: bottom; padding-bottom: 2.5mm; }
+  @top-right { content: 'AceIIIT · UGEE PYQ Practice'; font: 7.5pt/1.3 'Space Mono', monospace; color: #444; vertical-align: bottom; padding-bottom: 2.5mm; }
+  @bottom-right { content: 'Page ' counter(page) ' of ' counter(pages); font: 7.5pt/1.3 'Space Mono', monospace; color: #000; vertical-align: top; padding-top: 0.8mm; }
+}
+@page :first {
+  @top-left { content: none; }
+  @top-right { content: none; }
+}
+
+@media print {
+  .pb-body { background: #fff; color: #000; }
+  .pb-bar { display: none !important; }
+  .pb-doc { max-width: none; margin: 0; padding: 0 0 9mm; font-size: 10pt; line-height: 1.42; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .pb-sheet { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+  .pb-newpage { break-before: page; page-break-before: always; }
+  .pb-doc a { color: #000; text-decoration-thickness: 0.5pt; }
+  .pb-doc a.pb-cta, .pb-doc .pb-next-title, .pb-doc .pb-more a { color: var(--pb-wine); }
+  .pb-doc .pb-q-link { color: #555; text-decoration-color: #999; }
+  .pb-label, .pb-band-kicker, .pb-eyebrow, .pb-omr-sec h3, .pb-sols-sec { color: var(--pb-wine); }
+  .pb-line, .pb-q, .pb-sol, .pb-table th, .pb-table td { border-color: #bbb; }
+  .pb-table thead th, .pb-band { border-color: #000; }
+  .pb-online, .pb-next-foot { border-color: #bbb; border-top-color: var(--pb-gold); }
+  .pb-passage { color: #222; border-left-color: var(--pb-gold-strong); }
+  .pb-soft, .pb-cover-meta, .pb-band-facts, .pb-sol-opt, .pb-next-list p, .pb-note { color: #222; }
+  .pb-url, .pb-disclaimer, .pb-qr-cap, .pb-sol-topic, .pb-tag { color: #444; }
+  .pb-scroll { overflow: visible; }
+
+  /* Cover fills page 1 without spilling. */
+  .pb-cover { display: flex; flex-direction: column; min-height: 248mm; }
+  .pb-cover h1 { font-size: 32pt; }
+  .pb-eyebrow { margin-top: 22mm; }
+  .pb-sec-table { margin-bottom: 12mm; }
+  .pb-cover .pb-disclaimer { margin-top: auto; }
+  .pb-cover-cols { grid-template-columns: minmax(0, 1fr) 52mm; }
+
+  /* Questions flow several to a page; only a question (or a shared passage with its first
+     question) stays whole. */
+  .pb-q { break-inside: avoid; page-break-inside: avoid; padding: 2.2mm 0 2.6mm; border-bottom-width: 0.4pt; }
+  .pb-passage-shared { break-after: avoid; page-break-after: avoid; }
+  .pb-band { break-after: avoid; page-break-after: avoid; border-top-width: 1.5pt; border-bottom-width: 0.5pt; }
+  .pb-fig img { max-height: 70mm; border-width: 0.5pt; }
+  .pb-figs, .pb-fig, .pb-opts li, .pb-doc .katex-display { break-inside: avoid; page-break-inside: avoid; }
+  .pb-doc .katex-display { overflow: visible; }
+  .pb-table th, .pb-table td { border-bottom-width: 0.4pt; }
+  .pb-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .pb-omr-grid li { break-inside: avoid; }
+  .pb-bub { border-width: 0.8pt; }
+  .pb-sol { break-inside: auto; border-bottom-width: 0.4pt; }
+  .pb-sol-head, .pb-sols-sec { break-after: avoid; page-break-after: avoid; }
+  .pb-part { break-inside: avoid; page-break-inside: avoid; }
+  .pb-next-list li, .pb-next-foot { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* Running footer link on every printed page (Chrome, Edge, Firefox repeat a fixed element on
+   each page). Only where block box-decoration-break works, so the cloned bottom padding of
+   .pb-doc keeps text clear of it; other browsers skip it rather than print over a question. */
+@supports (box-decoration-break: clone) {
+  @media print {
+    .pb-foot {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      justify-content: space-between;
+      gap: 4mm;
+      padding-top: 1mm;
+      border-top: 0.5pt solid #000;
+      background: #fff;
+      font: 7.5pt/1.3 'Space Mono', monospace;
+      color: #444;
+      white-space: nowrap;
+    }
+    .pb-foot a { color: #000; text-decoration: underline; text-decoration-thickness: 0.5pt; }
+  }
+}

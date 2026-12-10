@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import katex from 'katex';
 import { MATH_RE, mathParts } from './import';
 import { HUB_COVER, MOCK_CTA_ART, RELATED_HTML, SHELL } from './shell.generated';
-import { paperData, orderedQuestions, sectionsOf } from './service';
+import { paperData, orderedQuestions, sectionsOf, type Section } from './service';
 
 /** Server-rendered HTML for /pyq pages. Every value from the database is escaped here. */
 
@@ -146,9 +146,9 @@ const breadcrumbLd = (items: Array<[string, string]>) => ({
   itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })),
 });
 
+const AFFILIATION = 'AceIIIT is an independent, student-run platform. It is not affiliated with or endorsed by IIIT Hyderabad.';
 const DISCLAIMER =
-  'AceIIIT is an independent, student-run platform. It is not affiliated with or endorsed by IIIT Hyderabad. ' +
-  'Memory-based papers are reconstructed from candidates\' recollections and rewritten in our own words.';
+  AFFILIATION + ' Memory-based papers are reconstructed from candidates\' recollections and rewritten in our own words.';
 
 // Built by build_guides.py from the same cards the guides use (cover art, reading time).
 const relatedCards = () => RELATED_HTML;
@@ -203,7 +203,8 @@ function questionItem(q: ReturnType<typeof orderedQuestions>[number]): string {
     '<div class="pyq-q-meta"><span class="pyq-tag">Q' + q.number + '</span>' + meta.map((m) => '<span>' + esc(m) + '</span>').join(' ') + '</div>' +
     (q.passage ? textBlock(q.passage, 'pyq-q-passage') : '') +
     textBlock(q.prompt, 'pyq-q-text') +
-    q.imageUrls.map((u, i) => '<figure class="pyq-q-fig"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '" loading="lazy"></figure>').join('') +
+    // Fitted by CSS; the link opens the image at full size.
+    q.imageUrls.map((u, i) => '<figure class="pyq-q-fig"><a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="Figure ' + (i + 1) + ' for question ' + q.number + ', open full size"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '" loading="lazy"></a></figure>').join('') +
     '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + inlineText(o) + '</li>').join('') + '</ol>' +
     '<details class="pyq-sol"><summary>Answer and solution</summary>' +
     '<p class="pyq-answer"><strong>Answer: ' + LETTERS[q.answer] + '</strong></p>' +
@@ -443,79 +444,274 @@ export function renderHub(papers: Summary[], signup: string): string {
 
 // ---------------------------------------------------------------------- print
 
+/*
+ * /pyq/<slug>/print: an A4 exam booklet (cover, questions by section, answer sheet, answer
+ * key, solutions, "what to do next") that the browser saves as a PDF. Every link is absolute
+ * with the PDF's utm tags, so it still works from a downloaded file. On screen it is a
+ * booklet preview under a toolbar (css/pyq-print.css, js/pyq/print.js).
+ */
+
+type PrintQuestion = ReturnType<typeof orderedQuestions>[number];
+
+const MINUS = '\u2212';
+const signed = (n: number) => (n > 0 ? '+' : n < 0 ? MINUS : '') + String(Math.abs(n));
+const markPair = (q: { marks: number; negativeMarks: number }) => signed(q.marks) + ' / ' + signed(q.negativeMarks);
+
+/** Absolute link for the PDF, tagged utm_source=pyq_pdf (query kept, hash last). */
+export function pdfLink(slug: string, path: string, content: string, hash = ''): string {
+  const [base, query] = path.split('?');
+  const utm =
+    'utm_source=pyq_pdf&utm_medium=pdf&utm_campaign=' + encodeURIComponent(slug) + '&utm_content=' + encodeURIComponent(content);
+  return SITE + base + '?' + (query ? query + '&' : '') + utm + hash;
+}
+
+/** A CSS string for @page content: no quote, backslash, newline or "<" can escape it. */
+const cssString = (v: string) => '"' + v.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/</g, '\\3c ') + '"';
+
+/** How wide an option prints: rough visible length (TeX commands count as one character). */
+function optionShape(o: string): { len: number; display: boolean } {
+  const re = new RegExp(MATH_RE.source, 'g');
+  let len = 0;
+  let last = 0;
+  let display = o.trim().includes('\n');
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(o))) {
+    const part = mathParts(m);
+    display = display || part.display;
+    len += m.index - last + part.tex.replace(/\\d?frac/g, 'xxx').replace(/\\[a-zA-Z]+/g, 'x').replace(/[{}^_\s]/g, '').length;
+    last = m.index + m[0].length;
+  }
+  return { len: len + o.length - last, display };
+}
+
+/** Options grid: one row for tiny answers, two columns for short ones, one for long or display maths. */
+export function optionColumns(options: string[]): number {
+  const shapes = options.map(optionShape);
+  if (shapes.some((s) => s.display)) return 1;
+  const longest = Math.max(...shapes.map((s) => s.len));
+  if (longest <= 8) return options.length <= 5 ? options.length : 3;
+  return longest <= 40 ? 2 : 1;
+}
+
+type PrintSection = Section & { index: number; list: PrintQuestion[]; marking: string; maxMarks: number };
+
+function printSections(p: Paper, qs: PrintQuestion[]): PrintSection[] {
+  return sectionsOf(p)
+    .map((s) => ({ ...s, list: qs.filter((q) => q.section === s.key) }))
+    .filter((s) => s.list.length)
+    .map((s, i) => ({
+      ...s,
+      index: i + 1,
+      marking: [...new Set(s.list.map(markPair))].join(', '),
+      maxMarks: s.list.reduce((t, q) => t + q.marks, 0),
+    }));
+}
+
+const range = (list: PrintQuestion[]) =>
+  list.length > 1 ? 'Q' + list[0].number + '&ndash;' + list[list.length - 1].number : 'Q' + list[0].number;
+
+function printQuestion(q: PrintQuestion, slug: string, withPassage: boolean): string {
+  const cols = optionColumns(q.options);
+  return (
+    '<article class="pb-q" id="q' + q.number + '">' +
+    '<span class="pb-q-num">' + q.number + '</span>' +
+    '<div class="pb-q-meta"><span class="pb-tag">' + esc(markPair(q)) + '</span>' +
+    '<a class="pb-q-link" href="' + esc(pdfLink(slug, '/pyq/' + slug, 'q' + q.number, '#practice-' + q.number)) + '">Practise Q' +
+    q.number + ' online &rarr;</a></div>' +
+    '<div class="pb-q-body">' +
+    (withPassage && q.passage ? '<div class="pb-passage">' + textBlock(q.passage, 'pb-p') + '</div>' : '') +
+    textBlock(q.prompt, 'pb-p') +
+    (q.imageUrls.length
+      ? '<div class="pb-figs">' +
+        q.imageUrls.map((u, i) => '<figure class="pb-fig"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '"></figure>').join('') +
+        '</div>'
+      : '') +
+    '<ol class="pb-opts pb-cols-' + cols + '">' +
+    q.options.map((o, i) => '<li><span class="pb-opt-l">(' + LETTERS[i] + ')</span><span class="pb-opt-t">' + inlineText(o) + '</span></li>').join('') +
+    '</ol></div></article>'
+  );
+}
+
+/** A section's questions; a passage shared by consecutive questions prints once, before them. */
+function printQuestions(list: PrintQuestion[], slug: string): string {
+  let out = '';
+  for (let i = 0; i < list.length; ) {
+    const passage = list[i].passage.trim();
+    let j = i + 1;
+    if (passage) while (j < list.length && list[j].passage.trim() === passage) j++;
+    if (j - i > 1) {
+      const group = list.slice(i, j);
+      out +=
+        '<div class="pb-group"><div class="pb-passage pb-passage-shared"><p class="pb-label">Questions ' + group[0].number + '&ndash;' +
+        group[group.length - 1].number + ' are based on this passage</p>' + textBlock(passage, 'pb-p') + '</div>' +
+        group.map((q) => printQuestion(q, slug, false)).join('') + '</div>';
+    } else out += printQuestion(list[i], slug, true);
+    i = j;
+  }
+  return out;
+}
+
+const band = (kicker: string, title: string, facts: string, id: string) =>
+  '<header class="pb-band"><p class="pb-band-kicker">' + kicker + '</p><h2 id="' + id + '">' + title + '</h2>' +
+  (facts ? '<p class="pb-band-facts">' + facts + '</p>' : '') + '</header>';
+
+const SOL_PARTS: Array<[keyof PrintQuestion, string]> = [
+  ['hint', 'Hint'],
+  ['approach', 'Approach'],
+  ['explanation', 'Solution'],
+  ['trap', 'The trap'],
+  ['fasterMethod', 'Faster method'],
+];
+
 export function renderPrint(p: Paper): string {
   const data = paperData(p, false);
-  const url = SITE + '/pyq/' + p.slug;
-  const secs = sectionsOf(p);
+  const slug = p.slug;
+  const path = '/pyq/' + slug;
+  const url = SITE + path;
   const qs = data.questions;
-  const footer = 'Memory-based practice paper by AceIIIT · aceiiit.in/pyq · not an official IIIT Hyderabad paper';
-  const paperItems = qs
-    .map((q) =>
-      '<li class="pyq-q"><div class="pyq-q-meta"><span class="pyq-tag">Q' + q.number + '</span><span>' + esc(q.section) + '</span> <span>+' +
-      esc(q.marks) + ' / ' + esc(q.negativeMarks) + '</span></div>' +
-      (q.passage ? textBlock(q.passage, 'pyq-q-passage') : '') + textBlock(q.prompt, 'pyq-q-text') +
-      q.imageUrls.map((u) => '<figure class="pyq-q-fig"><img src="' + esc(u) + '" alt=""></figure>').join('') +
-      '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + inlineText(o) + '</li>').join('') + '</ol></li>')
+  const secs = printSections(p, qs);
+  const link = (content: string, hash = '', to = path) => esc(pdfLink(slug, to, content, hash));
+  const minutes = secs.reduce((t, s) => t + s.minutes, 0);
+  const maxMarks = secs.reduce((t, s) => t + s.maxMarks, 0);
+  const maxOptions = Math.max(4, ...qs.map((q) => q.options.length));
+  const shortUrl = 'aceiiit.in/pyq/' + esc(slug);
+
+  const cover =
+    '<section class="pb-sheet pb-cover" aria-labelledby="pb-title">' +
+    '<div class="pb-brand"><img src="/assets/favicon-round.svg" alt="AceIIIT" width="1024" height="1024">' +
+    '<p class="pb-brand-sub">UGEE PYQ Practice<br>www.aceiiit.in/pyq</p></div>' +
+    '<p class="pb-eyebrow">Memory-based practice paper' + (p.year ? ' · ' + p.year : '') + '</p>' +
+    '<h1 id="pb-title">' + esc(p.title) + '</h1>' +
+    '<p class="pb-cover-meta">' + [plural(qs.length, 'question'), minutes ? minutes + ' minutes' : '', maxMarks ? maxMarks + ' marks' : ''].filter(Boolean).join(' · ') + '</p>' +
+    '<div class="pb-scroll"><table class="pb-table pb-sec-table"><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Minutes</th>' +
+    '<th scope="col">Marks per question<br><small>right / wrong</small></th><th scope="col">Maximum marks</th></tr></thead><tbody>' +
+    secs.map((s) => '<tr><th scope="row">' + s.index + '. ' + esc(s.name) + '</th><td>' + s.list.length + '</td><td>' + s.minutes + '</td><td>' + esc(s.marking) + '</td><td>' + s.maxMarks + '</td></tr>').join('') +
+    '</tbody><tfoot><tr><th scope="row">Total</th><td>' + qs.length + '</td><td>' + minutes + '</td><td>Blank: 0</td><td>' + maxMarks + '</td></tr></tfoot></table></div>' +
+    '<div class="pb-cover-cols"><div class="pb-howto"><h2>How to use this booklet</h2><ol>' +
+    '<li>Solve on paper, one section at a time: ' + secs.map((s) => esc(s.name) + ' in ' + s.minutes + ' minutes').join(', then ') + '. Start a timer before each section.</li>' +
+    '<li>Mark each answer on the answer sheet after the questions. A wrong answer costs marks; a blank costs nothing.</li>' +
+    '<li>Score yourself with the answer key: ' + secs.map((s) => esc(s.name) + ' ' + esc(s.marking)).join(', ') + ' (right / wrong).</li>' +
+    '<li>Read the solution to every question you got wrong or guessed: hint, approach, full solution and the trap.</li>' +
+    '<li>Every question has a link to practise it online, with hints. Click or tap it in the PDF.</li></ol></div>' +
+    '<div class="pb-online"><div class="pb-qr" data-qr="' + esc(pdfLink(slug, path, 'qr-cover')) + '" role="img" aria-label="QR code for ' + shortUrl + '"></div>' +
+    '<p class="pb-qr-cap">Scan to open this paper online</p>' +
+    '<p><a class="pb-cta" href="' + link('cover-exam', '#exam') + '">Sit this paper online with a timer and instant result &rarr;</a></p>' +
+    '<p><a class="pb-cta" href="' + link('cover-practice', '#practice') + '">Practise question by question with hints &rarr;</a></p>' +
+    '<p class="pb-url"><a href="' + link('cover-url') + '">' + shortUrl + '</a></p></div></div>' +
+    '<p class="pb-disclaimer">' + esc(data.memoryNote) + ' ' + esc(AFFILIATION) + '</p>' +
+    '</section>';
+
+  const sections = secs
+    .map((s) =>
+      '<section class="pb-sheet pb-section pb-newpage" aria-labelledby="pb-sec-' + s.index + '">' +
+      band('Section ' + s.index, esc(s.name), plural(s.list.length, 'question') + ' · ' + s.minutes + ' minutes · ' + esc(s.marking), 'pb-sec-' + s.index) +
+      printQuestions(s.list, slug) + '</section>')
     .join('');
-  const grid =
-    '<table class="pyq-print-grid"><thead><tr><th>Q</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead><tbody>' +
-    qs.map((q) => '<tr><td>' + q.number + '</td>' + 'ABCDEF'.split('').map((l, i) => '<td>' + (i < q.options.length ? '○' : '') + '</td>').join('') + '</tr>').join('') +
+
+  const bubbles = (q: PrintQuestion) =>
+    LETTERS.slice(0, maxOptions).split('').map((l, i) => (i < q.options.length ? '<span class="pb-bub">' + l + '</span>' : '<span class="pb-bub is-none"></span>')).join('');
+  const sameMarking = secs.every((s) => !s.marking.includes(','));
+  const omr =
+    '<section class="pb-sheet pb-omr pb-newpage" aria-labelledby="pb-omr">' +
+    band('Answer sheet', 'Mark your answers', 'Fill one circle per question', 'pb-omr') +
+    '<div class="pb-fields"><span>Name</span><span>Date</span><span>Time taken</span></div>' +
+    secs
+      .map((s) =>
+        '<div class="pb-omr-sec"><h3>Section ' + s.index + ' · ' + esc(s.name) + ' · ' + range(s.list) + '</h3><ol class="pb-omr-grid">' +
+        s.list.map((q) => '<li><span class="pb-omr-n">' + q.number + '</span>' + bubbles(q) + '</li>').join('') + '</ol></div>')
+      .join('') +
+    '<div class="pb-scroll"><table class="pb-table pb-score"><thead><tr><th scope="col">Section</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Score</th></tr></thead><tbody>' +
+    secs.map((s) => '<tr><th scope="row">' + esc(s.name) + ' <small>' + esc(s.marking) + '</small></th><td></td><td></td><td></td><td></td></tr>').join('') +
+    '</tbody><tfoot><tr><th scope="row">Total</th><td></td><td></td><td></td><td></td></tr></tfoot></table></div>' +
+    '<p class="pb-note">' + (sameMarking ? 'Score for a section = right &times; marks for a right answer, minus wrong &times; marks lost for a wrong one.' : 'Add the marks shown on each question: right answers gain, wrong answers lose.') + ' Check your answers with the key on the next page.</p>' +
+    '</section>';
+
+  const half = Math.ceil(qs.length / 2);
+  const keyTable = (list: PrintQuestion[]) =>
+    '<table class="pb-table pb-key-table"><thead><tr><th scope="col">Q</th><th scope="col">Section</th><th scope="col">Answer</th><th scope="col">Topic</th></tr></thead><tbody>' +
+    list.map((q) => '<tr><td>' + q.number + '</td><td>' + esc(q.section) + '</td><td class="pb-key-ans">' + LETTERS[q.answer] + '</td><td>' + esc(q.topic) + '</td></tr>').join('') +
     '</tbody></table>';
   const key =
-    '<table class="pyq-key-table"><thead><tr><th>Q</th><th>Section</th><th>Answer</th><th>Topic</th></tr></thead><tbody>' +
-    qs.map((q) => '<tr><td>' + q.number + '</td><td>' + esc(q.section) + '</td><td>' + LETTERS[q.answer] + '</td><td>' + esc(q.topic) + '</td></tr>').join('') +
-    '</tbody></table>' +
-    qs
-      .map((q) =>
-        '<div class="pyq-print-sol"><h3>Q' + q.number + ' · Answer ' + LETTERS[q.answer] + '</h3>' +
-        (
-          [
-            ['hint', 'Hint', q.hint],
-            ['approach', 'Approach', q.approach],
-            ['explanation', 'Solution', q.explanation],
-            ['trap', 'The trap', q.trap],
-            ['fasterMethod', 'Faster method', q.fasterMethod],
-          ] as Array<[string, string, string]>
-        )
-          .filter(([, , v]) => v)
-          .map(([k, label, v]) => '<div class="pyq-sol-part" data-part="' + k + '"><p class="pyq-sol-label">' + label + '</p>' + textBlock(v, 'pyq-sol-text') + '</div>')
-          .join('') +
-        '</div>')
-      .join('');
+    '<section class="pb-sheet pb-key pb-newpage" aria-labelledby="pb-key">' +
+    band('Answer key', 'Answer key', plural(qs.length, 'question'), 'pb-key') +
+    '<div class="pb-key-cols">' + keyTable(qs.slice(0, half)) + (qs.length > half ? keyTable(qs.slice(half)) : '') + '</div></section>';
+
+  const solutions =
+    '<section class="pb-sheet pb-sols pb-newpage" aria-labelledby="pb-sols">' +
+    band('Solutions', 'Solutions', 'Hint, approach, solution, trap and faster method', 'pb-sols') +
+    secs
+      .map((s) =>
+        '<h3 class="pb-sols-sec">Section ' + s.index + ' · ' + esc(s.name) + '</h3>' +
+        s.list
+          .map((q) =>
+            '<article class="pb-sol" id="s' + q.number + '"><div class="pb-sol-head"><span class="pb-sol-q">Q' + q.number + '</span>' +
+            '<span class="pb-sol-ans">Answer (' + LETTERS[q.answer] + ')</span><span class="pb-sol-opt">' + inlineText(q.options[q.answer] ?? '') + '</span>' +
+            '<a class="pb-q-link" href="' + link('sol' + q.number, '#practice-' + q.number) + '">See this explained online &rarr;</a>' +
+            '<p class="pb-sol-topic">' + esc(q.topic) + '</p></div>' +
+            SOL_PARTS.filter(([k]) => String(q[k] ?? '').trim())
+              .map(([k, label]) => '<div class="pb-part" data-part="' + k + '"><p class="pb-label">' + label + '</p><div class="pb-part-text">' + textBlock(String(q[k]), 'pb-p') + '</div></div>')
+              .join('') +
+            '</article>')
+          .join(''))
+      .join('') +
+    '</section>';
+
+  const next: Array<[string, string, string, string]> = [
+    ['Sit this paper online', 'The same questions in an exam screen built like UGEE: section timers, a question palette and mark for review. Your result by section and topic comes at the end. Free, no login.', pdfLink(slug, path, 'next-exam', '#exam'), shortUrl],
+    ['Practise question by question', 'Try each question, then open the hint, the approach, the full solution and the trap. Works on a phone.', pdfLink(slug, path, 'next-practice', '#practice'), shortUrl],
+    ['More UGEE papers', 'Other memory-based UGEE papers with answers and full solutions, each in the exam screen, in practice mode and as a PDF.', pdfLink(slug, '/pyq', 'next-hub'), 'aceiiit.in/pyq'],
+    ['UGEE mock tests', 'Full SUPR + REAP mocks on the AceIIIT mock portal, with rank, percentile and detailed analysis. 2 full mocks are free when you sign up.', pdfLink(slug, '/guides/ugee-mock-test', 'next-mocks'), 'aceiiit.in/guides/ugee-mock-test'],
+    ['UGEE guides', 'Free guides to the exam pattern, the syllabus, cut-offs and how to prepare.', pdfLink(slug, '/guides', 'next-guides'), 'aceiiit.in/guides'],
+  ];
+  const guideLinks: Array<[string, string]> = [
+    ['Exam pattern', '/guides/ugee-exam-pattern'],
+    ['Syllabus', '/guides/ugee-syllabus'],
+    ['How to use previous year papers', '/guides/ugee-previous-year-papers'],
+    ['Mock series plans', '/?course=mock#packages'],
+  ];
+  const after =
+    '<section class="pb-sheet pb-next pb-newpage" aria-labelledby="pb-next">' +
+    band('Next steps', 'What to do next', '', 'pb-next') +
+    '<ol class="pb-next-list">' +
+    next.map(([t, d, href, shown]) => '<li><a class="pb-next-title" href="' + esc(href) + '">' + t + ' &rarr;</a><p>' + d + '</p><p class="pb-url">' + shown + '</p></li>').join('') +
+    '</ol>' +
+    '<p class="pb-more">Also useful: ' +
+    guideLinks
+      .map(([t, to]) => {
+        const [pathPart, hash] = to.split('#');
+        return '<a href="' + esc(pdfLink(slug, pathPart, 'next-' + t.toLowerCase().replace(/[^a-z]+/g, '-'), hash ? '#' + hash : '')) + '">' + t + '</a>';
+      })
+      .join(' · ') + '</p>' +
+    '<div class="pb-next-foot"><div class="pb-qr" data-qr="' + esc(pdfLink(slug, path, 'qr-back')) + '" role="img" aria-label="QR code for ' + shortUrl + '"></div>' +
+    '<div><p><strong>Scan to open this paper online</strong>, or go to <a href="' + link('back-url') + '">' + shortUrl + '</a>.</p>' +
+    '<p>Spotted an error or have a question? Email <a href="mailto:support@aceiiit.in?subject=' + esc(encodeURIComponent('PYQ PDF: ' + slug)) + '">support@aceiiit.in</a> with the question number.</p></div></div>' +
+    '<p class="pb-disclaimer">' + esc(DISCLAIMER) + '</p>' +
+    '</section>';
+
+  // Running header from page 2 and "Page X of Y" sit in the page margin (@page margin boxes,
+  // Chrome and Edge). The footer link is a fixed element: Chrome repeats it on every page, and
+  // main's cloned bottom padding keeps the text clear of it (css/pyq-print.css).
+  const pageCss =
+    '@page{@top-left{content:' + cssString(p.title) + '}}@page :first{@top-left{content:none}}';
+
   return (
     '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">' +
-    '<title>' + esc(p.title) + ' (print) | AceIIIT</title>' +
+    '<title>' + esc(p.title) + ' (PDF booklet) | AceIIIT</title>' +
     '<meta name="robots" content="noindex, follow"><link rel="canonical" href="' + esc(url) + '">' +
-    '<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Manrope:wght@400;600;700&family=Space+Mono&display=swap" rel="stylesheet">' +
-    '<link href="/css/design-system.css" rel="stylesheet"><link href="/css/pyq.css" rel="stylesheet">' + KATEX_CSS +
-    // The footer and page numbers sit in the page margin (never over a formula). Maths,
-    // figures and each question stay whole on one page; js/pyq/print.js shrinks a display
-    // formula that is wider than the A4 text column.
-    '<style>@page{size:A4;margin:16mm 14mm 18mm;' +
-    '@bottom-center{content:"' + footer + '";font:7.5pt/1.4 "Space Mono",monospace;color:#555}' +
-    '@bottom-right{content:counter(page);font:7.5pt "Space Mono",monospace;color:#555}}' +
-    '.pyq-print-footer{margin:24px 0;font:9px/1.4 "Space Mono",monospace;text-align:center;color:#555}' +
-    '.pyq-print .pyq-qlist>.pyq-q{min-width:0}.pyq-print .katex{font-size:1.08em}.pyq-print .katex-display{overflow-x:auto;overflow-y:hidden;margin:.5em 0;padding:2px 0}' +
-    '.pyq-print .pyq-q-fig{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-q-fig img{max-width:100%;height:auto}' +
-    '.pyq-print .pyq-opts li{break-inside:avoid}.pyq-print .pyq-q-text,.pyq-print .pyq-sol-text,.pyq-print .pyq-opts{overflow-wrap:anywhere}' +
-    '@media screen{.pyq-print-bar{display:flex}}' +
-    '@media print{.pyq-print-bar,.pyq-print-footer{display:none}.pyq-print .katex-display{overflow:visible;break-inside:avoid;page-break-inside:avoid}' +
-    '.pyq-print .pyq-q{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-opts{break-before:avoid}}' +
-    '.pyq-print-bar{gap:12px;justify-content:center;padding:12px;background:#14110f}.pyq-print-bar button,.pyq-print-bar a{font:600 14px Manrope,sans-serif;padding:8px 14px;border-radius:6px;border:0;cursor:pointer;background:#c5a028;color:#14110f;text-decoration:none}' +
-    '.pyq-print-qr svg{width:96px;height:96px}</style></head><body>' +
-    '<div class="pyq-print-bar"><button type="button" data-pyq-print>Save as PDF / Print</button><a href="/pyq/' + esc(p.slug) + '">Back to the paper</a></div>' +
-    '<main class="pyq-print">' +
-    '<section class="pyq-print-cover"><p class="pyq-print-brand">AceIIIT · UGEE PYQ Practice</p><h1>' + esc(p.title) + '</h1>' +
-    '<ul>' + secs.map((s) => '<li>' + esc(s.name) + ': ' + qs.filter((q) => q.section === s.key).length + ' questions, ' + s.minutes + ' minutes</li>').join('') + '</ul>' +
-    '<p>' + esc(data.memoryNote) + '</p>' +
-    '<p>Marking as in UGEE: SUPR +1 / -0.25, REAP +2 / -0.5 per question. Use the answer grid at the end, then check with the answer key.</p>' +
-    '<div class="pyq-print-qr" data-qr="' + esc(url + '?utm_source=pdf&utm_medium=pyq&utm_campaign=' + encodeURIComponent(p.slug)) + '"></div>' +
-    '<p>Sit this paper in the AceIIIT exam screen with a free result: <strong>aceiiit.in/pyq/' + esc(p.slug) + '</strong></p></section>' +
-    '<section class="pyq-print-paper"><ol class="pyq-qlist">' + paperItems + '</ol><h2>Answer grid</h2>' + grid + '</section>' +
-    '<section class="pyq-print-key"><h2>Answer key and solutions</h2>' + key +
-    '<p>Get 2 full UGEE mocks free with rank, percentile and analysis: <strong>mock.aceiiit.in</strong></p></section>' +
-    '</main><div class="pyq-print-footer">' + esc(footer) + '</div>' +
-    // No inline script (CSP script-src 'self'): QR code, print button and ?print=1 live in print.js.
+    '<link rel="icon" type="image/svg+xml" href="/assets/favicon-round.svg">' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">' +
+    KATEX_CSS + '<link href="/css/pyq-print.css" rel="stylesheet"><style>' + pageCss + '</style></head><body class="pb-body">' +
+    '<header class="pb-bar"><div class="pb-bar-in">' +
+    '<a class="pb-bar-back" href="' + esc(path) + '"><span aria-hidden="true">&larr;</span> Back to the paper</a>' +
+    '<div class="pb-bar-main"><button type="button" class="pb-btn" data-pyq-print>Save as PDF / Print</button>' +
+    '<p class="pb-bar-help" data-pyq-print-help>Press Save as PDF / Print, then choose Save as PDF as the destination.</p>' +
+    '<div class="pb-inapp" data-pyq-inapp hidden><p><strong>Open this page in Chrome or Safari to save the PDF.</strong> Printing does not work inside this app.</p>' +
+    '<div class="pb-copy"><input type="text" readonly value="' + esc(url + '/print') + '" aria-label="Link to this page" data-pyq-link>' +
+    '<button type="button" class="pb-btn" data-pyq-copy>Copy link</button></div></div></div></div></header>' +
+    '<div class="pb-foot"><a href="' + link('footer') + '">AceIIIT · ' + shortUrl + '</a><span>Not an official IIIT Hyderabad paper</span></div>' +
+    '<main class="pyq-print pb-doc">' + cover + sections + omr + key + solutions + after + '</main>' +
+    // No inline script (CSP script-src 'self'): QR codes, the print button and ?print=1 live in print.js.
     '<script src="/js/vendor/qrcode.js" defer></script><script src="/js/pyq/print.js" defer></script>' +
     '</body></html>'
   );
