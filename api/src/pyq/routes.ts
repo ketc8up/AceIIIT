@@ -29,7 +29,7 @@ import {
   summaryOut,
   updatePaper,
 } from './service';
-import { importCsv } from './import';
+import { buildTemplate, checkAgainstPaper, ImportError, importFile, MAX_FILE_BYTES } from './import';
 import { renderHub, renderPaper, renderPrint, renderSitemap, renderStatusPage } from './render';
 
 // --------------------------------------------------------------------- storage
@@ -54,14 +54,17 @@ const uploadAsset = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype in ASSET_TYPES),
 });
-const uploadCsv = multer({
+// Question sheets (.xlsx or .csv), same limits as the mock portal's Studio import.
+const uploadSheet = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) => cb(null, /\.csv$/i.test(file.originalname) || file.mimetype === 'text/csv'),
+  limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 5 },
+  fileFilter: (_req, file, cb) => cb(null, /\.(xlsx|csv)$/i.test(String(file.originalname || ''))),
 });
+const SHEET_HINT = 'In Excel or Google Sheets use Save As > CSV UTF-8 or .xlsx (or start from the template).';
 
 // --------------------------------------------------------------------- helpers
-const PUBLIC_CACHE = 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400';
+// Short edge cache: publish, unpublish, delete and edits show within about a minute.
+const PUBLIC_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=30';
 const PREVIEW_MINUTES = 30;
 
 function sendError(res: Response, err: unknown) {
@@ -202,16 +205,44 @@ pyqAdminRouter.post('/papers/:id/preview', async (req, res) => {
   }
 });
 
+// Excel/CSV import: checks every row and returns it for review in the builder. Saves nothing.
 pyqAdminRouter.post('/import', (req, res) => {
-  uploadCsv.single('file')(req, res, (err: any) => {
-    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File is larger than 2 MB' : 'Upload failed' });
-    if (!req.file) return res.status(400).json({ error: 'Upload a .csv file (from Excel or Google Sheets: Save As > CSV UTF-8)' });
+  uploadSheet.single('file')(req, res, async (err: any) => {
+    if (err) {
+      return res.status(400).json({
+        error: err.code === 'LIMIT_FILE_SIZE' ? 'The file is larger than 5 MB. Split it into smaller files.' : 'Upload failed. ' + SHEET_HINT,
+      });
+    }
+    if (!req.file) return res.status(400).json({ error: 'Choose an .xlsx or .csv file. ' + SHEET_HINT });
     try {
-      res.json(importCsv(req.file.buffer.toString('utf8')));
-    } catch (e: any) {
-      res.status(400).json({ error: 'Could not read the CSV: ' + (e?.message || 'invalid file') });
+      const result = await importFile(req.file.buffer, req.file.originalname);
+      const paperId = typeof req.body?.paperId === 'string' ? req.body.paperId.trim() : '';
+      if (paperId) {
+        const paper = /^[0-9a-f-]{36}$/i.test(paperId) ? await findPaperById(paperId) : null;
+        if (paper) checkAgainstPaper(result, paper);
+        else result.notes.push('That paper was not found, so the rows were not checked against it.');
+      }
+      res.json(result);
+    } catch (e) {
+      if (e instanceof ImportError) return res.status(400).json({ error: e.message });
+      sendError(res, e);
     }
   });
+});
+
+pyqAdminRouter.get('/import-template', async (req, res) => {
+  try {
+    const file = await buildTemplate(req.query.format === 'csv' ? 'csv' : 'xlsx');
+    res.set({
+      'Content-Type': file.type,
+      'Content-Disposition': 'attachment; filename="' + file.name + '"',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(file.buffer);
+  } catch (e) {
+    sendError(res, e);
+  }
 });
 
 pyqAdminRouter.post('/upload', (req: AuthRequest, res) => {
@@ -281,10 +312,10 @@ pyqPublicRouter.get('/', async (req, res) => {
 
 async function paperRoute(req: AuthRequest, res: Response, print: boolean) {
   const slug = String(req.params.slug);
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return res.status(404).type('html').send(renderStatusPage(404, SIGNUP));
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return res.status(404).set('Cache-Control', 'no-store').type('html').send(renderStatusPage(404, SIGNUP));
   try {
     const paper = await findPaperBySlug(slug);
-    if (paper?.deletedAt) return res.status(410).set('Cache-Control', PUBLIC_CACHE).type('html').send(renderStatusPage(410, SIGNUP));
+    if (paper?.deletedAt) return res.status(410).set('Cache-Control', 'no-store').type('html').send(renderStatusPage(410, SIGNUP));
     const preview = !!paper && !print && previewAllowed(req.query.preview, paper.id);
     if (!paper || (paper.status !== 'published' && !preview)) {
       return res.status(404).set('Cache-Control', 'no-store').type('html').send(renderStatusPage(404, SIGNUP));

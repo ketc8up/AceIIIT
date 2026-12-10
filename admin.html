@@ -370,139 +370,318 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 <style>
-/* PYQ Builder (js/admin-pyq.js) */
+/* PYQ Builder (js/admin-pyq.js). Look follows the mock portal's Studio:
+   gold #c5a028 accents, green #157347 for done or correct, red #b42318 for problems. */
+#view-pyq, .pyq-overlay, .pyq-toast { --pyq-gold: #c5a028; --pyq-gold-strong: #8a6d0b; --pyq-gold-soft: #fbf6e6; --pyq-green: #157347; --pyq-green-soft: #e8f5ee; --pyq-red: #b42318; --pyq-red-soft: #fdecea; --pyq-amber: #8a5a00; --pyq-amber-soft: #fff6e0; }
 .pyq-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-#view-pyq button:focus-visible, #view-pyq input:focus-visible, #view-pyq select:focus-visible, #view-pyq textarea:focus-visible, #view-pyq a:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-/* Keep scrolled-to targets clear of the sticky header and save bar. */
-#view-pyq * { scroll-margin-top: 84px; scroll-margin-bottom: 150px; }
-#view-pyq .btn[disabled], #view-pyq .btn-sm[disabled] { opacity: 0.45; cursor: not-allowed; }
-.pyq-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 1.5rem; margin-bottom: 1.5rem; }
-.pyq-card > h2, .pyq-card-head h2 { font-weight: 600; font-size: 1.1rem; margin: 0 0 4px; }
-.pyq-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.pyq-card-head .table-desc { max-width: 640px; }
-.pyq-btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pyq-btn-light { background: #f1f5f9; color: var(--primary); }
-.pyq-btn-light:hover { background: #e2e8f0; }
-.pyq-link { color: #1d4ed8; font-weight: 600; font-size: 0.875rem; }
-.pyq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
-.pyq-grid .pyq-wide { grid-column: 1 / -1; }
-.pyq-field { display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
-.pyq-field > label, .pyq-field > .pyq-label { font-size: 0.875rem; font-weight: 600; }
-.pyq-field input[type="text"], .pyq-field input[type="number"], .pyq-field input[type="url"], .pyq-field select, .pyq-field textarea,
-.pyq-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; font-size: 0.9rem; background: #fff; color: var(--text); }
-.pyq-field textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
-.pyq-field [aria-invalid="true"] { border-color: #dc2626; background: #fef2f2; }
-.pyq-help { color: var(--text-muted); font-size: 0.78rem; margin: 0; }
-.pyq-count { color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.pyq-count.is-warn { color: #b45309; font-weight: 600; }
-.pyq-count.is-ok { color: #047857; }
-.pyq-err { color: #dc2626; font-size: 0.8rem; margin: 0; }
-.pyq-check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
-.pyq-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-.pyq-inline { display: flex; gap: 8px; align-items: center; }
-.pyq-inline > .pyq-input { flex: 1; min-width: 0; }
-.pyq-file { position: relative; overflow: hidden; }
-.pyq-file input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+#view-pyq :focus-visible, .pyq-overlay :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+#view-pyq [tabindex="-1"]:focus { outline: none; }
+#view-pyq * { scroll-margin-top: 84px; scroll-margin-bottom: 120px; }
+#view-pyq code, .pyq-overlay code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+.pyq-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 1.25rem; }
+.pyq-h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+.pyq-h3 { font-size: 1rem; font-weight: 700; margin: 0 0 0.75rem; }
+.pyq-help { color: var(--text-muted); font-size: 0.85rem; margin: 4px 0 0; line-height: 1.45; }
+.pyq-muted { color: var(--text-muted); font-weight: 400; }
+.pyq-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; word-break: break-all; }
+.pyq-optional { color: var(--text-muted); font-weight: 400; font-size: 0.85em; }
+.pyq-rich { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Buttons */
+.pyq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; box-sizing: border-box; }
+.pyq-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+.pyq-btn.is-primary { background: var(--pyq-gold); border-color: var(--pyq-gold); color: #1c1606; }
+.pyq-btn.is-primary:hover { background: #b8951f; }
+.pyq-btn.is-dark { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pyq-btn.is-dark:hover { background: #1e293b; }
+.pyq-btn.is-danger { background: var(--pyq-red); border-color: var(--pyq-red); color: #fff; }
+.pyq-btn.is-danger:hover { background: #912018; }
+.pyq-btn.is-danger-text { color: var(--pyq-red); }
+.pyq-btn.is-danger-text:hover { background: var(--pyq-red-soft); border-color: #f4b8b2; }
+.pyq-btn.is-small { min-height: 32px; padding: 0 10px; font-size: 0.82rem; }
+.pyq-btn.is-ghost { border-color: transparent; background: transparent; padding: 0 8px; }
+.pyq-btn[disabled], .pyq-icon-btn[disabled], .pyq-btn.is-disabled { opacity: 0.45; cursor: not-allowed; }
+.pyq-btn kbd { font: inherit; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.pyq-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; flex-shrink: 0; }
+.pyq-icon-btn:hover:not([disabled]) { background: #f1f5f9; }
+.pyq-icon-btn.is-plain { border-color: transparent; background: transparent; color: var(--text-muted); width: 30px; height: 30px; }
+.pyq-icon-btn.is-plain:hover { color: var(--pyq-red); background: var(--pyq-red-soft); }
+.pyq-linkbtn { background: none; border: none; padding: 0; color: #1d4ed8; text-decoration: underline; font: inherit; cursor: pointer; text-align: left; }
+.pyq-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pyq-file-btn { position: relative; overflow: hidden; }
+.pyq-file-hidden { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.pyq-file-btn { cursor: pointer; }
+.pyq-file-btn:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
+.pyq-file-btn.is-disabled { cursor: not-allowed; }
+
+/* Status chip: dot plus word, never colour alone. */
+.pyq-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1px solid; }
+.pyq-status.is-published { color: var(--pyq-green); background: var(--pyq-green-soft); border-color: #b7dfc7; }
+.pyq-status.is-draft { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+.pyq-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pyq-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-left: 6px; }
+.pyq-tag.is-ok { background: var(--pyq-green-soft); color: var(--pyq-green); }
+.pyq-tag.is-bad { background: var(--pyq-red-soft); color: var(--pyq-red); margin-left: 0; }
 
 /* Paper list */
-.pyq-table td { vertical-align: middle; }
-.pyq-table th, .pyq-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
-.pyq-table .actions-cell { min-width: 0; width: 1%; }
-.pyq-table .action-group { display: grid; grid-template-columns: auto auto; gap: 6px; }
-.pyq-table .pyq-title-cell { min-width: 150px; }
-.pyq-table .pyq-title-cell strong { display: block; font-weight: 600; }
-#view-pyq .table-header .btn { white-space: nowrap; }
-.pyq-slug { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--text-muted); word-break: break-all; }
+.pyq-list-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.pyq-papers { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.pyq-paper { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .pyq-order { display: flex; align-items: center; gap: 4px; }
-.pyq-handle { cursor: grab; color: var(--text-muted); background: none; border: 1px dashed transparent; border-radius: 6px; padding: 4px; line-height: 0; }
-.pyq-handle:hover { border-color: var(--border); color: var(--text); }
-.pyq-icon-btn { background: #f1f5f9; color: var(--primary); border: none; border-radius: 6px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-.pyq-icon-btn:hover { background: #e2e8f0; }
-.pyq-icon-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
-.pyq-dragging { opacity: 0.4; }
-.pyq-drop-before { box-shadow: inset 0 3px 0 0 #2563eb; }
-.pyq-drop-after { box-shadow: inset 0 -3px 0 0 #2563eb; }
-.badge-draft { background: #fef3c7; color: #92400e; }
-.badge-published { background: #d1fae5; color: #065f46; }
+.pyq-handle { display: inline-flex; color: #94a3b8; cursor: grab; padding: 6px 2px; touch-action: none; }
+.pyq-paper-main { flex: 1; min-width: 0; }
+.pyq-paper-title { display: block; font-size: 0.98rem; overflow-wrap: anywhere; }
+.pyq-paper-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: 0.85rem; }
+.pyq-paper.pyq-dragging { opacity: 0.5; }
+.pyq-paper.pyq-drop-before { box-shadow: inset 0 3px 0 var(--pyq-gold); }
+.pyq-paper.pyq-drop-after { box-shadow: inset 0 -3px 0 var(--pyq-gold); }
 .pyq-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
 
-/* Editor */
-.pyq-editor-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.pyq-editor-head h2 { font-family: 'Archivo', sans-serif; font-size: 1.4rem; margin: 0; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
-.pyq-sections { display: grid; gap: 0.5rem; }
-.pyq-section-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 110px 90px; gap: 0.75rem; align-items: end; }
-.pyq-changes { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--text-muted); }
-.pyq-changes li { margin-bottom: 4px; }
-.pyq-summary { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.875rem; }
-.pyq-summary ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
-.pyq-summary button { background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; text-align: left; }
-.pyq-qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-.pyq-q { border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; min-width: 0; }
-.pyq-q-body > *, .pyq-q-meta > * { min-width: 0; }
-.pyq-q.has-error { border-color: #fca5a5; }
-.pyq-q-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; }
-.pyq-q-num { font-family: 'Archivo', sans-serif; font-weight: 700; min-width: 2.2rem; }
-.pyq-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #334155; }
-.pyq-q-excerpt { flex: 1; min-width: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); background: none; border: none; text-align: left; cursor: pointer; padding: 6px 4px; font-family: inherit; }
-.pyq-q-excerpt.is-empty { color: var(--text-muted); font-style: italic; }
-.pyq-q-tools { display: flex; gap: 4px; flex-shrink: 0; }
-.pyq-q-errcount { font-size: 0.72rem; font-weight: 700; color: #b91c1c; background: #fee2e2; border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
-.pyq-q-body { border-top: 1px solid var(--border); padding: 1rem; display: grid; gap: 1rem; }
-.pyq-q-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
-.pyq-opts { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: none; min-width: 0; }
-.pyq-opts legend { font-size: 0.875rem; font-weight: 600; padding: 0; margin-bottom: 0.35rem; }
-.pyq-opt { display: grid; grid-template-columns: auto 1.6rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
-.pyq-opt-letter { font-weight: 700; font-family: 'Archivo', sans-serif; text-align: center; }
-.pyq-opt .pyq-check { font-size: 0.8rem; }
-.pyq-opt.is-correct .pyq-input { border-color: #10b981; background: #ecfdf5; }
-.pyq-imgs { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.pyq-img { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; width: 160px; display: grid; gap: 6px; }
-.pyq-img img { width: 100%; height: 96px; object-fit: contain; background: #f8fafc; border-radius: 4px; }
-.pyq-img .pyq-slug { font-size: 0.68rem; }
-.pyq-savebar { position: sticky; bottom: 0; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 -4px 12px rgba(15,23,42,0.08); padding: 0.75rem 1rem; display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
-.pyq-savebar .pyq-field { flex: 1 1 320px; }
-.pyq-savestate { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); min-width: 140px; padding-bottom: 10px; }
-.pyq-savestate.is-dirty { color: #b45309; }
-.pyq-savestate.is-error { color: #b91c1c; }
-.pyq-preview-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
-.pyq-preview-wrap td { white-space: normal; vertical-align: top; }
-/* The admin's sticky last column (row actions) does not apply to these tables. */
-.pyq-preview-wrap thead th:last-child { right: auto; box-shadow: none; }
-.pyq-preview-wrap td.pyq-clip { max-width: 360px; }
-.pyq-errtable { margin-bottom: 1rem; }
-.pyq-errtable td:first-child { width: 70px; }
+/* Dialogs */
+body.pyq-dialog-open { overflow: hidden; }
+.pyq-overlay { position: fixed; inset: 0; z-index: 1500; background: rgba(15,23,42,0.5); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 1rem; overflow-y: auto; box-sizing: border-box; }
+.pyq-dialog { background: var(--surface); border-radius: var(--radius-lg); box-shadow: 0 20px 50px rgba(0,0,0,0.25); width: 100%; max-width: 560px; display: flex; flex-direction: column; max-height: 92vh; box-sizing: border-box; }
+.pyq-dialog.is-small { max-width: 440px; }
+.pyq-dialog.is-medium { max-width: 680px; }
+.pyq-dialog.is-large { max-width: 980px; }
+.pyq-dialog:focus { outline: none; }
+.pyq-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.pyq-dialog-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.pyq-dialog-x { border-color: transparent; }
+.pyq-dialog-body { padding: 1.25rem; overflow-y: auto; flex: 1; min-height: 0; }
+.pyq-dialog-body p { margin: 0 0 0.6rem; line-height: 1.5; }
+.pyq-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0.9rem 1.25rem; border-top: 1px solid var(--border); background: #f8fafc; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.pyq-dialog-foot:empty { display: none; }
+
+/* Forms */
+.pyq-form { display: grid; gap: 1rem; }
+.pyq-field { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.pyq-field > label, .pyq-label { font-size: 0.85rem; font-weight: 600; }
+#view-pyq input[type="text"], #view-pyq input[type="number"], #view-pyq select, #view-pyq textarea,
+.pyq-overlay input[type="text"], .pyq-overlay input[type="number"], .pyq-overlay select, .pyq-overlay textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: var(--radius-md); font: inherit; font-size: 0.92rem; background: #fff; color: var(--text); }
+#view-pyq textarea, .pyq-overlay textarea { resize: vertical; line-height: 1.45; }
+#view-pyq [aria-invalid="true"], .pyq-overlay [aria-invalid="true"] { border-color: var(--pyq-red); box-shadow: 0 0 0 1px var(--pyq-red); }
+.pyq-err { color: var(--pyq-red); font-size: 0.82rem; font-weight: 600; margin: 0; }
+.pyq-err[hidden] { display: none; }
+.pyq-narrow { max-width: 160px; }
+.pyq-note { background: var(--pyq-gold-soft); border: 1px solid #ecdca4; border-radius: var(--radius-md); padding: 0.8rem 1rem; }
+.pyq-note p { margin: 4px 0 0; font-size: 0.88rem; }
+.pyq-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.pyq-check input { width: 18px; height: 18px; accent-color: var(--pyq-gold-strong); }
+.pyq-count { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
+.pyq-count.is-warn { color: var(--pyq-amber); font-weight: 600; }
+.pyq-prefix { display: flex; align-items: stretch; border: 1px solid #cbd5e1; border-radius: var(--radius-md); overflow: hidden; }
+.pyq-prefix-text { display: flex; align-items: center; padding: 0 8px; background: #f1f5f9; color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; border-right: 1px solid #cbd5e1; }
+#view-pyq .pyq-prefix input, .pyq-overlay .pyq-prefix input { border: none; border-radius: 0; min-width: 0; }
+.pyq-row2 { display: grid; grid-template-columns: 1fr 160px; gap: 1rem; }
+.pyq-collapse { border: 1px dashed #cbd5e1; border-radius: var(--radius-md); padding: 0 12px; }
+.pyq-collapse > summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 0.9rem; list-style-position: inside; }
+.pyq-collapse[open] { padding-bottom: 12px; }
+.pyq-more-body { display: grid; gap: 1rem; padding-top: 4px; }
+.pyq-sec-row { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 12px 12px; margin: 0 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pyq-sec-row legend { font-weight: 700; font-size: 0.85rem; padding: 0 4px; }
+.pyq-sec-row > .pyq-check, .pyq-sec-help { grid-column: 1 / -1; }
+.pyq-danger-zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #f4b8b2; background: var(--pyq-red-soft); border-radius: var(--radius-md); padding: 12px; }
+.pyq-danger-zone p { margin: 0; }
+
+/* New paper steps */
+.pyq-steps { list-style: none; display: flex; gap: 6px; margin: 0 0 1.25rem; padding: 0; flex-wrap: wrap; }
+.pyq-step { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; padding: 6px 12px 6px 6px; border-radius: 999px; background: #f1f5f9; }
+.pyq-step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid #cbd5e1; font-size: 0.8rem; }
+.pyq-step.is-current { background: var(--pyq-gold-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--pyq-gold); }
+.pyq-step.is-current .pyq-step-num { background: var(--pyq-gold); border-color: var(--pyq-gold); color: #1c1606; }
+.pyq-step.is-done { color: var(--pyq-green); }
+.pyq-step.is-done .pyq-step-num { background: var(--pyq-green); border-color: var(--pyq-green); color: #fff; }
+.pyq-wizard-status { color: var(--pyq-green); font-weight: 600; margin-top: 0.75rem; }
+.pyq-wizard-status:empty { display: none; }
+
+/* Import */
+.pyq-import { display: grid; gap: 1rem; }
+.pyq-import-step { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; display: grid; gap: 10px; }
+.pyq-import-step h4 { margin: 0; font-size: 0.95rem; }
+.pyq-dropzone { border: 2px dashed #cbd5e1; border-radius: var(--radius-md); padding: 12px; }
+.pyq-dropzone.is-dropping, .pyq-imgs.is-dropping { border-color: var(--pyq-gold); background: var(--pyq-gold-soft); }
+.pyq-choice { border: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.pyq-choice legend { font-weight: 600; font-size: 0.85rem; margin-bottom: 4px; }
+.pyq-choice label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.pyq-import-msg { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.pyq-import-msg:empty { display: none; }
+.pyq-import-msg.is-error { color: var(--pyq-red); }
+.pyq-import-msg.is-success { color: var(--pyq-green); }
+.pyq-imp-summary { font-weight: 700; margin: 0; }
+.pyq-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pyq-filter { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+.pyq-filter[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pyq-filter.is-error strong { color: var(--pyq-red); }
+.pyq-filter.is-warning strong { color: var(--pyq-amber); }
+.pyq-filter.is-ok strong { color: var(--pyq-green); }
+.pyq-filter[aria-pressed="true"] strong { color: inherit; }
+.pyq-fixlist { background: var(--pyq-red-soft); border: 1px solid #f4b8b2; border-radius: var(--radius-md); padding: 10px 12px; font-size: 0.88rem; }
+.pyq-fixlist p { margin: 0 0 6px; }
+.pyq-fixlist ul, .pyq-imp-notes { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
+.pyq-imp-notes { font-size: 0.85rem; color: var(--text-muted); }
+.pyq-imp-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); max-height: 55vh; overflow-y: auto; }
+.pyq-imp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.pyq-imp-table th, .pyq-imp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.pyq-imp-table thead th { position: sticky; top: 0; background: #f8fafc; z-index: 1; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+.pyq-imp-table tr.has-errors { background: #fff7f6; }
+.pyq-imp-table tr.has-warnings { background: #fffcf2; }
+.pyq-imp-table tr.is-flash { animation: pyq-flash 1.6s ease; }
+@keyframes pyq-flash { 0%, 40% { background: #fde68a; } }
+.pyq-imp-table[data-show="errors"] tbody tr:not(.has-errors),
+.pyq-imp-table[data-show="warnings"] tbody tr:not(.has-warnings),
+.pyq-imp-table[data-show="ready"] tbody tr:not(.is-ready):not(.has-warnings) { display: none; }
+.pyq-imp-q { min-width: 240px; }
+.pyq-imp-passage { color: var(--text-muted); font-style: italic; margin-bottom: 4px; }
+.pyq-imp-options, .pyq-pv-options { margin: 6px 0 0; padding-left: 1.4rem; display: grid; gap: 2px; }
+.pyq-imp-options li.is-correct, .pyq-pv-options li.is-correct { color: var(--pyq-green); font-weight: 600; }
+.pyq-imp-status { min-width: 140px; }
+.pyq-imp-problems { margin: 6px 0 0; padding-left: 1rem; font-size: 0.8rem; }
+.pyq-imp-problems.is-error { color: var(--pyq-red); }
+.pyq-imp-problems.is-warning { color: var(--pyq-amber); }
+.pyq-imp-actions:empty { display: none; }
+
+/* Editor head (one line: title, year, status, count, save chip) */
+.pyq-ed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.pyq-ed-titlebox { flex: 1; min-width: 220px; }
+.pyq-ed-title { font-size: 1.2rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.pyq-ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 4px; font-size: 0.85rem; color: var(--text-muted); }
+.pyq-ed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pyq-save-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1px solid; }
+.pyq-save-chip.is-saved { color: var(--pyq-green); background: var(--pyq-green-soft); border-color: #b7dfc7; }
+.pyq-save-chip.is-saving { color: var(--pyq-gold-strong); background: var(--pyq-gold-soft); border-color: #ecdca4; }
+.pyq-save-chip.is-unsaved { color: var(--pyq-red); background: var(--pyq-red-soft); border-color: #f4b8b2; }
+.pyq-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px 14px; margin-bottom: 12px; }
+.pyq-progress { flex: 1; min-width: 220px; display: grid; gap: 6px; }
+.pyq-progress-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.88rem; }
+.pyq-chip { padding: 1px 8px; border-radius: 999px; background: #f1f5f9; font-size: 0.78rem; font-weight: 600; color: #475569; }
+.pyq-chip.is-full { background: var(--pyq-green-soft); color: var(--pyq-green); }
+.pyq-bar { height: 6px; background: #eef2f6; border-radius: 999px; overflow: hidden; }
+.pyq-bar-fill { height: 100%; background: var(--pyq-gold); border-radius: 999px; }
+.pyq-menu { position: relative; }
+.pyq-menu > summary { list-style: none; }
+.pyq-menu > summary::-webkit-details-marker { display: none; }
+.pyq-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 10px 30px rgba(15,23,42,0.15); padding: 6px; min-width: 250px; display: grid; gap: 2px; }
+.pyq-menu-item { display: grid; gap: 2px; text-align: left; background: none; border: none; padding: 8px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+.pyq-menu-item span { font-size: 0.8rem; color: var(--text-muted); }
+.pyq-menu-item:hover, .pyq-menu-item:focus-visible { background: var(--pyq-gold-soft); }
+.pyq-restored { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--pyq-amber-soft); border: 1px solid #f1d58c; border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 12px; font-size: 0.88rem; font-weight: 600; }
+.pyq-problems { background: var(--pyq-red-soft); border: 1px solid #f4b8b2; border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 12px; color: var(--pyq-red); font-size: 0.88rem; }
+.pyq-problems[hidden] { display: none; }
+.pyq-problems ul { margin: 6px 0 0; padding-left: 1.1rem; display: grid; gap: 3px; }
+.pyq-problems .pyq-linkbtn { color: var(--pyq-red); }
+
+/* Workspace: navigator left, question right (portal studio-q-workspace) */
+.pyq-workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.pyq-nav { position: sticky; top: 76px; padding: 14px; max-height: calc(100vh - 96px); overflow-y: auto; box-sizing: border-box; }
+.pyq-pane { padding: 0; min-width: 0; }
+.pyq-pane-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pyq-pane > .pyq-pane-head { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.pyq-pane-title { font-size: 0.98rem; font-weight: 700; margin: 0; }
+.pyq-pane-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.pyq-nav-sections { margin-top: 10px; }
+.pyq-nav-label { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: #475569; margin: 12px 0 6px; }
+.pyq-nav-label span { font-weight: 600; color: var(--text-muted); }
+.pyq-nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.pyq-qbox { position: relative; height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; color: var(--text); padding: 0; }
+.pyq-qbox.is-complete { border-color: #9fd3b5; background: var(--pyq-green-soft); color: var(--pyq-green); }
+.pyq-qbox.is-incomplete { border-color: #f4b8b2; border-style: dashed; color: var(--pyq-red); }
+.pyq-qbox.is-problem { border-color: var(--pyq-red); background: var(--pyq-red-soft); color: var(--pyq-red); }
+.pyq-qbox.is-problem::after { content: '!'; position: absolute; top: -6px; right: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--pyq-red); color: #fff; font-size: 0.68rem; line-height: 15px; text-align: center; }
+.pyq-qbox.is-selected { box-shadow: 0 0 0 2px var(--pyq-gold); border-color: var(--pyq-gold); }
+.pyq-nav-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; }
+.pyq-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid; vertical-align: middle; }
+.pyq-key.is-complete { border-color: #9fd3b5; background: var(--pyq-green-soft); }
+.pyq-key.is-incomplete { border-color: #f4b8b2; border-style: dashed; }
+.pyq-key.is-problem { border-color: var(--pyq-red); background: var(--pyq-red); color: #fff; font-size: 9px; line-height: 12px; text-align: center; width: 12px; }
+.pyq-empty-pane { padding: 1.5rem 16px; }
+
+/* Question form (portal question-form-v3) */
+.pyq-qform { padding: 14px 16px 0; display: grid; gap: 14px; }
+.pyq-qmeta { display: grid; grid-template-columns: 110px minmax(140px, 1fr) 120px 90px 110px; gap: 10px; align-items: start; }
+.pyq-imgs { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; display: grid; gap: 8px; }
+.pyq-imgs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.pyq-imgs-head .pyq-help { margin: 0; }
+.pyq-img-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.pyq-img { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; background: #fff; }
+.pyq-img.is-busy { opacity: 0.7; }
+.pyq-img-thumb { width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #f8fafc; border-radius: 6px; overflow: hidden; }
+.pyq-img-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pyq-img-body { min-width: 0; display: grid; gap: 4px; }
+.pyq-img-name { margin: 0; font-size: 0.82rem; font-weight: 600; overflow-wrap: anywhere; }
+.pyq-img-body .pyq-btn-row { gap: 4px; }
+.pyq-img-body .pyq-icon-btn { width: 30px; height: 30px; }
+.pyq-img-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pyq-img-add .pyq-help { margin: 0; }
+.pyq-undo { margin: 0; font-size: 0.85rem; }
+.pyq-opts { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.pyq-opts.has-error { border-color: var(--pyq-red); }
+.pyq-opts legend { font-weight: 600; font-size: 0.85rem; padding: 0 4px; }
+.pyq-opt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pyq-opt { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; background: #fff; }
+.pyq-opt.is-correct { border-color: var(--pyq-green); background: var(--pyq-green-soft); }
+#view-pyq .pyq-opt input[type="text"] { border-color: transparent; background: transparent; padding: 7px 6px; }
+#view-pyq .pyq-opt input[type="text"]:hover, #view-pyq .pyq-opt input[type="text"]:focus { border-color: #cbd5e1; background: #fff; }
+#view-pyq .pyq-opt input[type="text"][aria-invalid="true"] { border-color: var(--pyq-red); background: #fff; }
+.pyq-letter { position: relative; flex-shrink: 0; cursor: pointer; }
+.pyq-letter input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.pyq-letter span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #cbd5e1; font-weight: 800; color: #475569; background: #fff; }
+.pyq-letter:hover span { border-color: var(--pyq-green); color: var(--pyq-green); }
+.pyq-letter input:checked + span { background: var(--pyq-green); border-color: var(--pyq-green); color: #fff; }
+.pyq-letter input:focus-visible + span { outline: 2px solid #2563eb; outline-offset: 2px; }
+.pyq-correct-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; font-weight: 700; color: var(--pyq-green); white-space: nowrap; }
+.pyq-correct-tag[hidden] { display: none; }
+.pyq-extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pyq-preview { border: 1px solid #ecdca4; border-radius: var(--radius-md); background: #fffdf6; }
+.pyq-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #ecdca4; }
+.pyq-preview-body { padding: 12px; display: grid; gap: 12px; font-size: 0.95rem; }
+.pyq-preview-body[hidden] { display: none; }
+.pyq-pv-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--pyq-gold-strong); }
+.pyq-pv-figs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pyq-pv-figs img { max-width: 100%; max-height: 220px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.pyq-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0 -16px; padding: 10px 16px; background: #fff; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); box-shadow: 0 -4px 12px rgba(15,23,42,0.04); }
+
+/* Toast */
 .pyq-toast { position: fixed; left: 50%; transform: translateX(-50%); top: 10px; z-index: 2000; pointer-events: none; width: max-content; max-width: min(480px, calc(100vw - 2rem)); box-sizing: border-box; background: #0f172a; color: #fff; padding: 0.75rem 1rem; border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,0.2); font-size: 0.9rem; }
 .pyq-toast.is-error { background: #b91c1c; }
-.pyq-toast a { pointer-events: auto; }
+.pyq-toast a { pointer-events: auto; color: #fde68a; }
+.pyq-toast[hidden] { display: none; }
 
+@media (max-width: 1100px) {
+  .pyq-workspace { grid-template-columns: minmax(0, 1fr); }
+  .pyq-nav { position: static; max-height: none; }
+  .pyq-qmeta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pyq-qmeta .pyq-topic { grid-column: span 2; }
+}
 @media (max-width: 767.98px) {
+  #view-pyq input[type="text"], #view-pyq input[type="number"], #view-pyq select, #view-pyq textarea,
+  .pyq-overlay input[type="text"], .pyq-overlay input[type="number"], .pyq-overlay select, .pyq-overlay textarea { font-size: 16px; }
   .pyq-card { padding: 1rem; }
-  .pyq-grid, .pyq-q-meta { grid-template-columns: 1fr 1fr; }
-  .pyq-grid > .pyq-field { grid-column: 1 / -1; }
-  .pyq-grid > .pyq-field.pyq-half { grid-column: auto; }
-  .pyq-section-row { grid-template-columns: 1fr 1fr; }
-  .pyq-field input, .pyq-field select, .pyq-field textarea, .pyq-input { font-size: 16px; }
-  /* Paper list: each row becomes a card instead of a sideways-scrolling table. */
-  .pyq-table, .pyq-table tbody, .pyq-table tr, .pyq-table td { display: block; }
-  .pyq-table thead { display: none; }
-  .pyq-table tr { border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; }
-  .pyq-table td { border: none; padding: 4px 0; white-space: normal; }
-  .pyq-table td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 96px; color: var(--text-muted); font-size: 0.78rem; }
-  .pyq-table .actions-cell { position: static; box-shadow: none; min-width: 0; width: auto; padding-top: 8px; }
-  .pyq-table .action-group { display: flex; }
-  .pyq-q-head { flex-wrap: wrap; }
-  .pyq-q-excerpt { flex-basis: calc(100% - 6rem); order: 0; }
-  .pyq-q-tools { width: 100%; justify-content: flex-end; }
-  .pyq-opt { grid-template-columns: auto 1.2rem minmax(0, 1fr) auto; gap: 0.35rem; }
-  .pyq-savebar { padding: 0.6rem 0.75rem; gap: 0.4rem; align-items: center; }
-  .pyq-savebar .pyq-field { order: 3; flex-basis: 100%; }
-  .pyq-savebar .btn { margin-left: auto; padding: 8px 20px; }
-  .pyq-savestate { padding-bottom: 0; min-width: 0; }
-  .pyq-section-row > :first-child { grid-column: 1 / -1; }
-  .pyq-section-row > :first-child > .pyq-label { display: none; }
-  .pyq-table .pyq-order { display: inline-flex; vertical-align: middle; }
-  .pyq-table td .pyq-check { display: inline-flex; }
-  .pyq-table .pyq-title-cell { min-width: 0; }
+  .pyq-card.pyq-pane { padding: 0; }
+  .pyq-ed-titlebox { flex-basis: 100%; }
+  #pyq-back { margin-left: -8px; }
+  .pyq-list-head { flex-direction: column; }
+  .pyq-paper { flex-wrap: wrap; gap: 8px 10px; }
+  .pyq-paper-main { flex-basis: calc(100% - 140px); }
+  .pyq-paper > .pyq-btn { margin-left: auto; }
+  .pyq-order .pyq-handle { display: none; }
+  .pyq-overlay { padding: 0; align-items: stretch; }
+  .pyq-dialog, .pyq-dialog.is-small, .pyq-dialog.is-medium, .pyq-dialog.is-large { max-width: none; max-height: none; min-height: 100%; border-radius: 0; }
+  .pyq-dialog-foot { border-radius: 0; position: sticky; bottom: 0; }
+  .pyq-dialog-head, .pyq-dialog-body, .pyq-dialog-foot { padding-left: 1rem; padding-right: 1rem; }
+  .pyq-row2 { grid-template-columns: 1fr; }
+  .pyq-sec-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pyq-ed-actions { width: 100%; }
+  .pyq-ed-actions .pyq-btn { flex: 1 1 auto; }
+  .pyq-qmeta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pyq-qmeta .pyq-topic { grid-column: 1 / -1; }
+  .pyq-opt-grid, .pyq-extra-grid { grid-template-columns: minmax(0, 1fr); }
+  .pyq-menu-list { right: auto; left: 0; }
+  .pyq-pane > .pyq-pane-head, .pyq-qform { padding-left: 12px; padding-right: 12px; }
+  .pyq-actions { margin: 0 -12px; padding: 8px 12px; }
+  .pyq-actions .pyq-btn kbd { display: none; }
+  .pyq-nav-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  .pyq-qbox { height: 42px; }
   .pyq-toast { top: 8px; width: calc(100vw - 2rem); }
 }
 </style>
