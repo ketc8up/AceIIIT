@@ -6,7 +6,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_SUPPORT = config.EMAIL_FROM_SUPPORT;
 const FROM_OTP = config.EMAIL_FROM_OTP;
 
-const wrapHtml = (content: string) => `
+const DEFAULT_FOOTER = 'This is an automated system message.';
+
+const wrapHtml = (content: string, footerHtml: string = DEFAULT_FOOTER) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -39,12 +41,44 @@ const wrapHtml = (content: string) => `
     </div>
     <div class="footer">
       &copy; ${new Date().getFullYear()} AceIIIT UGEE Prep. All rights reserved.<br>
-      This is an automated system message.
+      ${footerHtml}
     </div>
   </div>
 </body>
 </html>
 `;
+
+const escapeHtml = (v: string) =>
+  String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
+
+/** Why a lead got the follow-up. Always added; the admin cannot edit or remove it. */
+export const LEAD_FOLLOW_UP_FOOTER = 'You started checkout at aceiiit.in. We will not email you about it again.';
+
+/**
+ * The lead follow-up email from the admin's plain text. Everything is escaped (no HTML
+ * from the admin reaches the email); blank lines become paragraphs, single newlines line
+ * breaks, and links to aceiiit.in become clickable. No images, so no tracking pixel.
+ */
+export function buildLeadFollowUpEmail(body: string): { html: string; text: string } {
+  const paragraphs = body
+    .replace(/\r\n?/g, '\n')
+    .trim()
+    .split(/\n{2,}/)
+    .map((para) =>
+      escapeHtml(para)
+        .replace(/https:\/\/(?:www\.)?aceiiit\.in(?:\/[A-Za-z0-9\-._~/?#=%+,]*)?/g, (match) => {
+          const url = match.replace(/[.,?]+$/, ''); // sentence punctuation after the link
+          return `<a href="${url}">${url}</a>${match.slice(url.length)}`;
+        })
+        .replace(/\n/g, '<br>')
+    )
+    .map((para) => `<p>${para}</p>`)
+    .join('\n');
+  return {
+    html: wrapHtml(paragraphs, escapeHtml(LEAD_FOLLOW_UP_FOOTER)),
+    text: `${body.trim()}\n\n--\n${LEAD_FOLLOW_UP_FOOTER}\n`,
+  };
+}
 
 export class EmailService {
   static async sendOrderPendingEmail(email: string, name: string, orderNumber: string, amount: number, receiptPdfBase64?: string) {
@@ -203,5 +237,24 @@ export class EmailService {
     } catch (e) {
       console.error('Failed to send admin security alert', e);
     }
+  }
+
+  /**
+   * One personal follow-up to a lead (admin Leads tab). Sent from support with replies
+   * going to support. Unlike the notices above this throws on failure, so the caller can
+   * release the one-follow-up claim, and returns Resend's message id.
+   */
+  static async sendLeadFollowUpEmail(email: string, subject: string, body: string): Promise<string | null> {
+    const { html, text } = buildLeadFollowUpEmail(body);
+    const { data, error } = await resend.emails.send({
+      from: FROM_SUPPORT,
+      to: email,
+      replyTo: FROM_SUPPORT,
+      subject,
+      html,
+      text,
+    });
+    if (error) throw new Error(error.message || 'Email provider refused the message');
+    return data?.id ?? null;
   }
 }

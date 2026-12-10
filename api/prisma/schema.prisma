@@ -67,6 +67,7 @@ model User {
   mockAttempts      MockAttempt[]
   interviewBookings InterviewBooking[]
   referrals         Referral[]
+  leadFollowUp      LeadFollowUp?
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -440,4 +441,29 @@ model PyqChange {
   createdAt DateTime @default(now())
 
   @@index([paperId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Admin "Leads" tab (docs/admin/leads.md): the one personal follow-up an admin sent to
+// someone who verified their email at checkout but never paid. One row per person at
+// most (userId is unique), so nobody is contacted twice about the same checkout.
+// ---------------------------------------------------------------------------
+
+enum LeadChannel {
+  EMAIL
+  WHATSAPP
+  OTHER
+}
+
+model LeadFollowUp {
+  id             String      @id @default(uuid())
+  userId         String      @unique
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel        LeadChannel
+  note           String?
+  sentAt         DateTime    @default(now())
+  /// The admin who sent or recorded it.
+  actorId        String
+  /// Resend's id for the email, when channel is EMAIL.
+  emailMessageId String?
 }
