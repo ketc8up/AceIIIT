@@ -1222,6 +1222,8 @@
     prMistakes = {};
     if (src) analyse(src).items.forEach(function (it) { if (it.st !== 'correct') prMistakes[it.q.id] = true; });
     if (o.from || o.sec || o.topic || o.mistakes) pr.at = '';
+    // Deep link (#practice-<n>, from the PDF): no filters, so that question is in the list.
+    if (o.at && qById[o.at]) { pr.f = { sec: '', topic: '', diff: '', mist: false }; pr.at = o.at; }
     prSave();
     openOv('practice');
     renderPractice('.pr-title');
@@ -1447,6 +1449,13 @@
     window.addEventListener('pagehide', onHidden);
     window.addEventListener('popstate', function () { if (ov) { pushed = false; shut(); } });
     refreshPage();
+    // #practice-12 (the PDF's per-question links) opens practice at paper question 12.
+    var dl = /^#practice-(\d+)$/.exec(location.hash);
+    if (dl) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* keep the hash */ }
+      var dq = qs.filter(function (x) { return x.number === Number(dl[1]); })[0];
+      return openPractice(dq ? { at: dq.id } : {});
+    }
     var m = /^#pyq-(result|mistakes)-(\d+)$/.exec(location.hash), r = lsGet(runKey());
     if (m) {
       var rec = mine().filter(function (x) { return idOf(x) === m[2]; })[0];

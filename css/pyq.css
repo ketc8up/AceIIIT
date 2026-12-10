@@ -7,7 +7,7 @@
    2. Exam, result and review overlay: the AceIIIT mock portal's CSS, copied
       rule for rule and scoped under .pyq-portal (see js/pyq/SOURCE.md).
    3. PYQ-only parts of the overlay (overlay shell, practice, signup sheet).
-   4. Print layout for /pyq/<slug>/print.
+   4. KaTeX maths in paper text. (The /pyq/<slug>/print booklet: css/pyq-print.css.)
    ========================================================================== */
 .pyq-page {
   --pyq-line: rgba(20, 17, 15, 0.12);
@@ -16,7 +16,6 @@
   --pyq-mono: 'Space Mono', ui-monospace, monospace;
   --pyq-serif: 'DM Serif Display', Georgia, serif;
 }
-.pyq-print { --pyq-mono: 'Space Mono', ui-monospace, monospace; --pyq-serif: 'DM Serif Display', Georgia, serif; }
 
 /* Buttons on the paper page (the site only styles .btn-primary inside the header and .page-main). */
 .pyq-page .btn {
@@ -1004,57 +1003,14 @@ html.pyq-lock, html.pyq-lock body { overflow: hidden; }
 .pyq-x .pr-part summary::before { content: "\25B8"; display: inline-block; width: 1.2em; color: var(--gold-strong); }
 .pyq-x .pr-part[open] summary::before { content: "\25BE"; }
 .pyq-x .pr-part summary::-webkit-details-marker { display: none; }
-/* ---------- print page (/pyq/<slug>/print) ---------- */
-.pyq-print { max-width: 800px; margin: 0 auto; padding: 2rem var(--gutter, 1.25rem) 4rem; color: var(--ink); font-family: var(--font-body); }
-.pyq-print-cover { padding: 2rem 0 2.5rem; border-bottom: 2px solid var(--ink); margin-bottom: 2rem; }
-.pyq-print-cover h1 { font-family: var(--pyq-serif); font-weight: 400; font-size: 2.6rem; line-height: 1.08; margin: 0 0 1rem; }
-.pyq-print-cover p { margin: 0 0 0.6rem; line-height: 1.6; color: var(--ink-soft); }
-.pyq-print-cover table { border-collapse: collapse; margin: 1rem 0; }
-.pyq-print-cover th, .pyq-print-cover td { padding: 0.35rem 1rem 0.35rem 0; text-align: left; border-bottom: 1px solid rgba(20, 17, 15, 0.15); }
-.pyq-print-cover img { max-width: 140px; height: auto; }
-.pyq-print h2 { font-family: var(--pyq-serif); font-weight: 400; font-size: 1.8rem; margin: 2rem 0 1rem; }
-.pyq-print .pyq-qlist { gap: 0; }
-.pyq-print .pyq-q { padding: 1rem 0; border: 0; border-bottom: 1px solid rgba(20, 17, 15, 0.15); border-radius: 0; background: none; }
-.pyq-print .pyq-q-meta { margin-bottom: 0.5rem; }
-.pyq-print-grid { width: 100%; max-width: 520px; border-collapse: collapse; margin: 1rem 0; font-family: var(--pyq-mono); font-size: 0.85rem; }
-.pyq-print-grid th, .pyq-print-grid td { padding: 0.2rem 0.4rem; border: 1px solid rgba(20, 17, 15, 0.35); text-align: center; }
-.pyq-print-grid th { background: var(--surface-soft); }
-.pyq-print-brand { font-family: var(--pyq-mono); font-size: 0.78rem !important; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-strong) !important; }
-.pyq-print-cover ul { margin: 0 0 1rem; padding-left: 1.2rem; line-height: 1.7; }
-.pyq-print-qr { margin: 1rem 0 0.5rem; }
-.pyq-print-sol { padding: 0.75rem 0; border-bottom: 1px solid rgba(20, 17, 15, 0.15); }
-.pyq-print-sol h3 { margin: 0 0 0.4rem; font-family: var(--font-display); font-size: 1rem; }
-.pyq-print-sol p { margin: 0 0 0.5rem; line-height: 1.6; }
-.pyq-print-sol .pyq-sol-label { margin: 0.4rem 0 0.1rem; }
-.pyq-key-table { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; font-size: 0.92rem; }
-.pyq-key-table th, .pyq-key-table td { padding: 0.4rem 0.6rem; border: 1px solid rgba(20, 17, 15, 0.25); text-align: left; }
-.pyq-key-table th { background: var(--surface-soft); font-family: var(--pyq-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
-
+/* The print view (/pyq/<slug>/print) has its own stylesheet: css/pyq-print.css. */
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
   html, body { background: #fff !important; }
   body { color: #000; font-size: 10.5pt; }
-  .site-header, .site-footer, .pg-progress, .pyq-print-noprint, .pyq-x, .pyq-sup { display: none !important; }
-  .page-main, .pyq-print { padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }
-  .pyq-print a { color: #000; text-decoration: none; }
-  .pyq-print-cover { min-height: 0; border-bottom: 1.5pt solid #000; }
-  .pyq-print-cover h1 { font-size: 26pt; }
-  .pyq-print h2 { font-size: 16pt; margin: 0 0 8pt; break-after: avoid; }
-  .pyq-print .pyq-q { break-inside: avoid; padding: 6pt 0; border-bottom: 0.5pt solid #999; }
-  .pyq-print .pyq-q-text { font-size: 11pt; }
-  .pyq-print .pyq-opts { font-size: 10.5pt; color: #000; }
-  .pyq-print .pyq-tag { background: none; color: #000; border: 0.75pt solid #000; }
-  .pyq-print .pyq-q-passage { background: none; border-left: 1.5pt solid #000; color: #000; }
-  .pyq-print .pyq-q-fig img { width: auto; max-width: 100%; max-height: 70mm; object-fit: contain; border: 0.5pt solid #999; }
-  .pyq-print-grid { break-inside: auto; }
-  .pyq-print-grid tr, .pyq-print-sol { break-inside: avoid; }
-  .pyq-print-grid th, .pyq-print-grid td { border: 0.75pt solid #000; padding: 1pt 4pt; }
-  .pyq-print-key { break-before: page; }
-  .pyq-key-table { break-inside: auto; }
-  .pyq-key-table tr { break-inside: avoid; }
-  .pyq-key-table th { background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pyq-print-key .pyq-q { break-inside: auto; }
-  .pyq-print-key .pyq-sol-part { break-inside: avoid; color: #000; }
+  .site-header, .site-footer, .pg-progress, .pyq-x, .pyq-sup { display: none !important; }
+  .page-main { padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }
+}
 }
 
 /* Practice mode on wide screens: the filters become a sticky left column, the question
