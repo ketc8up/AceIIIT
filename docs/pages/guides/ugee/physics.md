@@ -99,6 +99,8 @@ Once a chapter feels solid, test it under time pressure. A [free UGEE mock test]
 
 Keep a log of these errors and revisit it before every mock. The [revision strategy guide](/prepare/revision-strategy) shows a mistake-notebook format that works.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Which physics chapters are most important for UGEE?

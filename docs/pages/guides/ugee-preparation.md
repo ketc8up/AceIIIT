@@ -80,6 +80,8 @@ If you want guided preparation, our Class + Notes course has live classes with U
 
 [[cta:course]]
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### How should I start preparing for UGEE?

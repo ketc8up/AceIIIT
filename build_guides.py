@@ -64,7 +64,22 @@ AUTHORS = [
      "desc": "Mentor at AceIIIT. IIIT Hyderabad CS Dual Degree, UGEE AIR 176."},
 ]
 
+# PYQ Practice (/pyq). Keep False until the first real paper is published in the admin
+# PYQ Builder; then set True and rebuild. When True, every [[cta:pyq]] card appears and the
+# footer "Previous Year Papers" link opens /pyq instead of the guide. When False, both stay
+# hidden, so students never land on an empty practice hub.
+PYQ_LIVE = True
+PYQ_GUIDE_HREF = "/guides/ugee-previous-year-papers"
+
 CTAS = {
+    "pyq": {
+        "label": "Free PYQ practice",
+        "title": "Practise past UGEE papers, free.",
+        "text": "Sit memory-based UGEE papers in an exam screen built like the real one, or go question by question "
+                "with hints and full solutions. No login. PDF download included.",
+        "button": "Open PYQ practice",
+        "href": "/pyq",
+    },
     "mock": {
         "label": "Free mock tests",
         "title": "Take 2 free UGEE mock tests.",
@@ -94,6 +109,25 @@ CTAS = {
         "href": "/?course=interview#packages",
     },
 }
+
+# Each call to action carries the sketch of what it offers and a short hand-written note.
+# Notes only restate what the card itself says; no new claims.
+CTA_ART = {
+    "pyq": ("/pyq", "free, no login", "Free"),
+    "mock": ("/guides/ugee-mock-test", "2 mocks, free", "Free"),
+    "mockseries": ("/guides/ugee-mock-test", "starts with 2 free", "2 free"),
+    "course": ("/prepare", "classes + notes", ""),
+    "interview": ("/interview", "with IIITH students", ""),
+}
+SCRIBBLE_ARROW = ('<svg class="pg-scribble-arrow" width="34" height="20" viewBox="0 0 60 34" aria-hidden="true" focusable="false">'
+                  '<path d="M56 4 C40 6 22 12 9 27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
+                  '<path d="M7 16 L8 29 L20 27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def cta_extras(kind):
+    path, note, stamp = CTA_ART[kind]
+    stamp_html = '<span class="pg-stamp" aria-hidden="true">' + esc(stamp) + "</span>" if stamp else ""
+    return covers.cover(path), '<span class="pg-scribble">' + SCRIBBLE_ARROW + esc(note) + "</span>", stamp_html
 
 # Pages cut from the long SEO doc.
 BIG_DOC_PAGES = [
@@ -257,18 +291,47 @@ def page_file_source(md_path):
 
 
 # ---------------------------------------------------------------- rendering
+def rail_html(slug):
+    """Right rail for article pages: the two free ways to practise. Shown from 1200px up."""
+    def card(label, title, text, href, button, cls=""):
+        return ('<div class="pg-rail-card{}"><p class="pg-rail-label">{}</p><p class="pg-rail-title">{}</p><p>{}</p>'
+                '<a href="{}">{} &rarr;</a></div>').format(cls, esc(label), esc(title), esc(text), esc(href), esc(button))
+    cards = ""
+    if PYQ_LIVE:
+        cards += card("Free PYQ practice", "Past UGEE papers, solved",
+                      "Sit a memory-based paper in an exam screen like the real one, or go question by question with hints.",
+                      "/pyq", "Open PYQ practice", " is-paper")
+    cards += card("Free mocks", "2 full UGEE mocks, free",
+                  "Full SUPR + REAP mocks on signup, with solutions and performance analysis.",
+                  "{}&utm_campaign={}&utm_content=rail".format(MOCK, slug), "Take a free mock")
+    return '        <aside class="pg-rail" aria-label="Practise for UGEE">' + cards + "</aside>\n"
+
+
+def final_cta_html(kind, c, href):
+    art, note, stamp = cta_extras(kind)
+    return ('      <div class="pg-cta has-art">' + stamp + '\n        <div class="pg-cta-text">\n        <p class="pg-cta-label">{}</p>\n'
+            '        <h2><span class="pg-mark">{}</span></h2>\n        <p>{}</p>\n'
+            '        <div class="pg-cta-go"><a href="{}">{} <span class="btn-arrow">&rarr;</span></a>{}</div>\n        </div>\n'
+            '        <div class="pg-cta-art">{}</div>\n      </div>\n').format(
+        esc(c["label"]), esc(c["title"]), esc(c["text"]), esc(href), esc(c["button"]), note, art)
+
+
 def cta_card(kind, slug, n):
     c = CTAS[kind]
     href = c["href"] if c["href"] != "MOCK" else "{}&utm_campaign={}&utm_content=inline-{}".format(MOCK, slug, n)
-    return ('<aside class="pg-inline-cta"><div><p class="pg-inline-cta-label">{}</p><p class="pg-inline-cta-title">{}</p>'
-            '<p>{}</p></div><a class="btn btn-primary" href="{}">{} <span class="btn-arrow">&rarr;</span></a></aside>').format(
-        esc(c["label"]), esc(c["title"]), esc(c["text"]), esc(href), esc(c["button"]))
+    art, note, stamp = cta_extras(kind)
+    return ('<aside class="pg-inline-cta has-art">' + stamp + '<span class="pg-inline-cta-art">{}</span><div class="pg-inline-cta-body">'
+            '<p class="pg-inline-cta-label">{}</p><p class="pg-inline-cta-title"><span class="pg-mark">{}</span></p><p>{}</p></div>'
+            '<div class="pg-cta-go"><a class="btn btn-primary" href="{}">{} <span class="btn-arrow">&rarr;</span></a>{}</div></aside>').format(
+        art, esc(c["label"]), esc(c["title"]), esc(c["text"]), esc(href), esc(c["button"]), note)
 
 
 def to_html(body, slug):
     n = [0]
 
     def cta(m):
+        if m.group(1) == "pyq" and not PYQ_LIVE:
+            return "\n"
         n[0] += 1
         return "\n\n" + cta_card(m.group(1), slug, n[0]) + "\n\n"
 
@@ -369,10 +432,18 @@ def byline(minutes):
 
 
 def h1_html(h1, accent):
-    if accent and accent in h1:
-        a = h1.index(accent)
-        return esc(h1[:a]) + "<em>" + esc(accent) + "</em>" + esc(h1[a + len(accent):])
-    return esc(h1)
+    """Headline plus deck. The H1 text is unchanged (it is the page's SEO title); a title
+    with a colon shows the part after it as a smaller deck line. The red italic accent
+    is kept only when it falls in the headline itself."""
+    def accented(text):
+        if accent and accent in text:
+            a = text.index(accent)
+            return esc(text[:a]) + "<em>" + esc(accent) + "</em>" + esc(text[a + len(accent):])
+        return esc(text)
+    if ": " in h1:
+        head, deck = h1.split(": ", 1)
+        return accented(head) + '<span class="pg-h1-colon">:</span><span class="pg-h1-deck"> ' + esc(deck) + "</span>"
+    return accented(h1)
 
 
 def schema(page, src, faqs):
@@ -498,14 +569,17 @@ def render_main(page, src):
                    "</div>\n      </section>\n")
     c = CTAS[page["cta"]]
     href = c["href"] if c["href"] != "MOCK" else "{}&utm_campaign={}&utm_content=page-cta".format(MOCK, slug)
-    final = ('      <div class="pg-cta">\n        <p class="pg-cta-label">{}</p>\n        <h2>{}</h2>\n        <p>{}</p>\n'
-             '        <a href="{}">{} &rarr;</a>\n      </div>\n').format(esc(c["label"]), esc(c["title"]), esc(c["text"]), esc(href), esc(c["button"]))
+    final = final_cta_html(page["cta"], c, href)
 
     layout_cls = "pg-layout pg-layout--hub" if hub or not toc_html else "pg-layout"
+    # Every article page gets a practice rail on wide screens (page.css); hubs use the width for cards.
+    rail = "" if hub else rail_html(slug)
+    if rail:
+        layout_cls += " has-rail"
     main = ('  <main class="page-main pg-article-page">\n    ' + covers.DEFS + '\n    <div class="pg-progress" aria-hidden="true"><span></span></div>\n'
             '    <div class="page-container wide">\n\n' + hero +
             '      <div class="' + layout_cls + '">\n        ' + toc_html + '\n        <article class="pg-article' + (" pg-article--hub" if hub else "") + '">\n'
-            + article + "\n        </article>\n      </div>\n" + related + final + "\n    </div>\n  </main>")
+            + article + "\n        </article>\n" + rail + "      </div>\n" + related + final + "\n    </div>\n  </main>")
     return main, faqs
 
 
@@ -659,6 +733,99 @@ def all_sources():
     return out
 
 
+def write_pyq_footer_links():
+    """Footer: keep "Previous Year Papers" on the guide and, once PYQ practice is live,
+    add a "PYQ Practice" link to /pyq right after it. Undoes an older build that pointed
+    the guide link itself at /pyq."""
+    guide = '<li><a href="{}">Previous Year Papers</a></li>'.format(PYQ_GUIDE_HREF)
+    practice = '<li><a href="/pyq">PYQ Practice</a></li>'
+    changed = 0
+    for f in ROOT.rglob("*.html"):
+        rel = f.relative_to(ROOT).as_posix()
+        if rel.startswith(("node_modules/", "api/", "web/", "saas/", ".claude/")) or rel == "admin.html":
+            continue
+        html = f.read_text(encoding="utf-8")
+        out = html.replace('<li><a href="/pyq">Previous Year Papers</a></li>', guide)
+        out = re.sub(r"\n[ \t]*" + re.escape(practice), "", out)
+        if PYQ_LIVE:
+            out = re.sub(r"([ \t]*)" + re.escape(guide), lambda m: m.group(0) + "\n" + m.group(1) + practice, out)
+        if out != html:
+            f.write_text(out, encoding="utf-8")
+            changed += 1
+    if changed:
+        print("footer", changed, "pages", "+ PYQ Practice" if PYQ_LIVE else "guide only")
+
+
+def write_karvon_credit():
+    """Footer: every page carries the "Powered by KARVON.STUDIO" credit from the home page,
+    with its script. Generated pages were copied from guides made before the credit existed."""
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'<a class="karvon-credit".*?</a>', home, re.S)
+    if not m:
+        return
+    credit, script = m.group(0), '<script src="/js/karvon-credit.js" defer></script>'
+    changed = 0
+    for f in ROOT.rglob("*.html"):
+        rel = f.relative_to(ROOT).as_posix()
+        if rel.startswith(("node_modules/", "api/", "web/", "saas/", ".claude/", "assets/")) or rel in (
+                "admin.html", "checkout.html", "dashboard.html", "aceiiit-testimonials.html"):
+            continue
+        html = f.read_text(encoding="utf-8")
+        if "karvon-credit" in html or '<div class="footer-bottom">' not in html:
+            continue
+        out = re.sub(r'([ \t]*)(<div class="copyright">.*?</div>)', lambda k: k.group(0) + "\n" + k.group(1) + credit, html, count=1, flags=re.S)
+        out = out.replace('<script src="/js/nav.js" defer></script>', '<script src="/js/nav.js" defer></script>\n  ' + script, 1)
+        if out != html:
+            f.write_text(out, encoding="utf-8")
+            changed += 1
+    if changed:
+        print("karvon credit", changed, "pages")
+
+
+# "Keep reading" on /pyq pages: same cards (cover art, reading time) as the guides.
+PYQ_RELATED = [
+    ("UGEE Previous Year Papers and How to Use Them", "/guides/ugee-previous-year-papers"),
+    ("UGEE Exam Pattern and Cutoffs", "/guides/ugee-exam-pattern"),
+    ("UGEE Question Selection Strategy", "/prepare/question-selection"),
+]
+
+
+def write_pyq_shell():
+    """Give the API the site's page shell (head assets, header, footer) for /pyq pages.
+
+    The API renders PYQ pages at request time, so it needs the same header and footer as
+    the built pages. Written as a TypeScript module so it is bundled with the function.
+    """
+    src = (ROOT / "guides" / "ugee-previous-year-papers.html").read_text(encoding="utf-8")
+    head_start = src.index('<link href="/css/page.css" rel="stylesheet">') + len('<link href="/css/page.css" rel="stylesheet">')
+    head_end = src.index("</head>")
+    main_start = src.index("<main")
+    main_end = src.index("</main>") + len("</main>")
+    shell = (src[:head_start] + '\n  <link href="/css/pyq.css" rel="stylesheet">\n<!--PYQ_HEAD-->\n' + src[head_end:main_start]
+             + "<!--PYQ_MAIN-->" + src[main_end:])
+    shell = re.sub(r"<title>.*?</title>", "", shell, flags=re.S)
+    shell = shell.replace('<script src="/js/article.js" defer></script>', '<!--PYQ_SCRIPTS-->')
+    shell = shell.replace('<a href="/pyq">Previous Year Papers</a>', '<a href="{}">Previous Year Papers</a>'.format(PYQ_GUIDE_HREF))
+    for marker in ("<!--PYQ_HEAD-->", "<!--PYQ_MAIN-->", "<!--PYQ_SCRIPTS-->"):
+        assert shell.count(marker) == 1, marker
+    out = ROOT / "api" / "src" / "pyq" / "shell.generated.ts"
+    body = ("// Generated by build_guides.py (write_pyq_shell). Do not edit by hand.\n"
+            "// The site page shell for server-rendered /pyq pages.\n"
+            "export const PYQ_LIVE = {};\n"
+            "export const SHELL = {};\n"
+            "export const RELATED_HTML = {};\n"
+            "export const HUB_COVER = {};\n"
+            "export const MOCK_CTA_ART = {};\n").format(
+                "true" if PYQ_LIVE else "false", json.dumps(shell),
+                json.dumps(covers.DEFS + '<section class="pg-related" aria-label="Related guides"><p class="pg-related-label">Keep reading</p>'
+                           '<div class="pg-related-grid">' + "".join(related_card(t, u) for t, u in PYQ_RELATED) + "</div></section>"),
+                json.dumps(covers.cover("/pyq", "Illustration: a UGEE question paper beside an exam question palette")),
+                json.dumps(cta_extras("mock")))
+    if not out.exists() or out.read_text(encoding="utf-8") != body:
+        out.write_text(body, encoding="utf-8")
+        print("built", out.relative_to(ROOT))
+
+
 def main():
     import sys
     sources = all_sources()
@@ -676,6 +843,9 @@ def main():
         built.add(page["path"])
     write_static_heads()
     write_sitemap(built)
+    write_pyq_footer_links()
+    write_karvon_credit()
+    write_pyq_shell()
 
 
 if __name__ == "__main__":

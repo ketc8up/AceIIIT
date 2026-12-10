@@ -109,6 +109,8 @@ After each full mock, compare your SUPR and REAP scores separately with the repo
 
 Then adjust your [UGEE study plan](/prepare/study-plan) so the next mock targets the biggest gap.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### What was the UGEE cutoff in 2026?

@@ -77,6 +77,8 @@ Treat the day-block table as a default. After each mock, use our [mock test anal
 
 If a chapter you planned to skim keeps costing you marks, move it up. If a chapter you planned to spend a week on is already scoring well in mocks, cut it to revision only and use the time elsewhere.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Is 60 days enough for UGEE preparation?

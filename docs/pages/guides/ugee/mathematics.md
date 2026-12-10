@@ -92,6 +92,8 @@ Two areas cover most of the priority list. Each has a dedicated guide with worke
 
 Log every error with the assumption that caused it. The [revision strategy guide](/prepare/revision-strategy) has a mistake-notebook format, and the [UGEE study plan](/prepare/study-plan) shows how to fit maths into a weekly cycle.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Which maths chapters are most important for UGEE?

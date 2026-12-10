@@ -89,6 +89,8 @@ When most chapters are done, a [free UGEE mock](MOCK) will show whether chemistr
 - **Memorising reactions without reasons:** you cannot apply a memorised reaction to a passage about an unfamiliar compound.
 - **Ignoring recent topics:** Metallurgy and the p-block appeared in the 2025 and 2026 analyses. Cover them.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Which chemistry chapters are most important for UGEE?

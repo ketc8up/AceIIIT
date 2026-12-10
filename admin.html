@@ -369,6 +369,143 @@
 body.is-loading .header-title::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 10px; border: 2px solid var(--border); border-top-color: currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
+<style>
+/* PYQ Builder (js/admin-pyq.js) */
+.pyq-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#view-pyq button:focus-visible, #view-pyq input:focus-visible, #view-pyq select:focus-visible, #view-pyq textarea:focus-visible, #view-pyq a:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+/* Keep scrolled-to targets clear of the sticky header and save bar. */
+#view-pyq * { scroll-margin-top: 84px; scroll-margin-bottom: 150px; }
+#view-pyq .btn[disabled], #view-pyq .btn-sm[disabled] { opacity: 0.45; cursor: not-allowed; }
+.pyq-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 1.5rem; margin-bottom: 1.5rem; }
+.pyq-card > h2, .pyq-card-head h2 { font-weight: 600; font-size: 1.1rem; margin: 0 0 4px; }
+.pyq-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.pyq-card-head .table-desc { max-width: 640px; }
+.pyq-btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pyq-btn-light { background: #f1f5f9; color: var(--primary); }
+.pyq-btn-light:hover { background: #e2e8f0; }
+.pyq-link { color: #1d4ed8; font-weight: 600; font-size: 0.875rem; }
+.pyq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.pyq-grid .pyq-wide { grid-column: 1 / -1; }
+.pyq-field { display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
+.pyq-field > label, .pyq-field > .pyq-label { font-size: 0.875rem; font-weight: 600; }
+.pyq-field input[type="text"], .pyq-field input[type="number"], .pyq-field input[type="url"], .pyq-field select, .pyq-field textarea,
+.pyq-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; font-size: 0.9rem; background: #fff; color: var(--text); }
+.pyq-field textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
+.pyq-field [aria-invalid="true"] { border-color: #dc2626; background: #fef2f2; }
+.pyq-help { color: var(--text-muted); font-size: 0.78rem; margin: 0; }
+.pyq-count { color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.pyq-count.is-warn { color: #b45309; font-weight: 600; }
+.pyq-count.is-ok { color: #047857; }
+.pyq-err { color: #dc2626; font-size: 0.8rem; margin: 0; }
+.pyq-check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+.pyq-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.pyq-inline { display: flex; gap: 8px; align-items: center; }
+.pyq-inline > .pyq-input { flex: 1; min-width: 0; }
+.pyq-file { position: relative; overflow: hidden; }
+.pyq-file input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+/* Paper list */
+.pyq-table td { vertical-align: middle; }
+.pyq-table th, .pyq-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.pyq-table .actions-cell { min-width: 0; width: 1%; }
+.pyq-table .action-group { display: grid; grid-template-columns: auto auto; gap: 6px; }
+.pyq-table .pyq-title-cell { min-width: 150px; }
+.pyq-table .pyq-title-cell strong { display: block; font-weight: 600; }
+#view-pyq .table-header .btn { white-space: nowrap; }
+.pyq-slug { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--text-muted); word-break: break-all; }
+.pyq-order { display: flex; align-items: center; gap: 4px; }
+.pyq-handle { cursor: grab; color: var(--text-muted); background: none; border: 1px dashed transparent; border-radius: 6px; padding: 4px; line-height: 0; }
+.pyq-handle:hover { border-color: var(--border); color: var(--text); }
+.pyq-icon-btn { background: #f1f5f9; color: var(--primary); border: none; border-radius: 6px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.pyq-icon-btn:hover { background: #e2e8f0; }
+.pyq-icon-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+.pyq-dragging { opacity: 0.4; }
+.pyq-drop-before { box-shadow: inset 0 3px 0 0 #2563eb; }
+.pyq-drop-after { box-shadow: inset 0 -3px 0 0 #2563eb; }
+.badge-draft { background: #fef3c7; color: #92400e; }
+.badge-published { background: #d1fae5; color: #065f46; }
+.pyq-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
+
+/* Editor */
+.pyq-editor-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.pyq-editor-head h2 { font-family: 'Archivo', sans-serif; font-size: 1.4rem; margin: 0; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.pyq-sections { display: grid; gap: 0.5rem; }
+.pyq-section-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 110px 90px; gap: 0.75rem; align-items: end; }
+.pyq-changes { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--text-muted); }
+.pyq-changes li { margin-bottom: 4px; }
+.pyq-summary { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.pyq-summary ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.pyq-summary button { background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; text-align: left; }
+.pyq-qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.pyq-q { border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; min-width: 0; }
+.pyq-q-body > *, .pyq-q-meta > * { min-width: 0; }
+.pyq-q.has-error { border-color: #fca5a5; }
+.pyq-q-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; }
+.pyq-q-num { font-family: 'Archivo', sans-serif; font-weight: 700; min-width: 2.2rem; }
+.pyq-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #334155; }
+.pyq-q-excerpt { flex: 1; min-width: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); background: none; border: none; text-align: left; cursor: pointer; padding: 6px 4px; font-family: inherit; }
+.pyq-q-excerpt.is-empty { color: var(--text-muted); font-style: italic; }
+.pyq-q-tools { display: flex; gap: 4px; flex-shrink: 0; }
+.pyq-q-errcount { font-size: 0.72rem; font-weight: 700; color: #b91c1c; background: #fee2e2; border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
+.pyq-q-body { border-top: 1px solid var(--border); padding: 1rem; display: grid; gap: 1rem; }
+.pyq-q-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.pyq-opts { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: none; min-width: 0; }
+.pyq-opts legend { font-size: 0.875rem; font-weight: 600; padding: 0; margin-bottom: 0.35rem; }
+.pyq-opt { display: grid; grid-template-columns: auto 1.6rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+.pyq-opt-letter { font-weight: 700; font-family: 'Archivo', sans-serif; text-align: center; }
+.pyq-opt .pyq-check { font-size: 0.8rem; }
+.pyq-opt.is-correct .pyq-input { border-color: #10b981; background: #ecfdf5; }
+.pyq-imgs { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.pyq-img { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; width: 160px; display: grid; gap: 6px; }
+.pyq-img img { width: 100%; height: 96px; object-fit: contain; background: #f8fafc; border-radius: 4px; }
+.pyq-img .pyq-slug { font-size: 0.68rem; }
+.pyq-savebar { position: sticky; bottom: 0; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 -4px 12px rgba(15,23,42,0.08); padding: 0.75rem 1rem; display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.pyq-savebar .pyq-field { flex: 1 1 320px; }
+.pyq-savestate { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); min-width: 140px; padding-bottom: 10px; }
+.pyq-savestate.is-dirty { color: #b45309; }
+.pyq-savestate.is-error { color: #b91c1c; }
+.pyq-preview-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.pyq-preview-wrap td { white-space: normal; vertical-align: top; }
+/* The admin's sticky last column (row actions) does not apply to these tables. */
+.pyq-preview-wrap thead th:last-child { right: auto; box-shadow: none; }
+.pyq-preview-wrap td.pyq-clip { max-width: 360px; }
+.pyq-errtable { margin-bottom: 1rem; }
+.pyq-errtable td:first-child { width: 70px; }
+.pyq-toast { position: fixed; left: 50%; transform: translateX(-50%); top: 10px; z-index: 2000; pointer-events: none; width: max-content; max-width: min(480px, calc(100vw - 2rem)); box-sizing: border-box; background: #0f172a; color: #fff; padding: 0.75rem 1rem; border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,0.2); font-size: 0.9rem; }
+.pyq-toast.is-error { background: #b91c1c; }
+.pyq-toast a { pointer-events: auto; }
+
+@media (max-width: 767.98px) {
+  .pyq-card { padding: 1rem; }
+  .pyq-grid, .pyq-q-meta { grid-template-columns: 1fr 1fr; }
+  .pyq-grid > .pyq-field { grid-column: 1 / -1; }
+  .pyq-grid > .pyq-field.pyq-half { grid-column: auto; }
+  .pyq-section-row { grid-template-columns: 1fr 1fr; }
+  .pyq-field input, .pyq-field select, .pyq-field textarea, .pyq-input { font-size: 16px; }
+  /* Paper list: each row becomes a card instead of a sideways-scrolling table. */
+  .pyq-table, .pyq-table tbody, .pyq-table tr, .pyq-table td { display: block; }
+  .pyq-table thead { display: none; }
+  .pyq-table tr { border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; }
+  .pyq-table td { border: none; padding: 4px 0; white-space: normal; }
+  .pyq-table td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 96px; color: var(--text-muted); font-size: 0.78rem; }
+  .pyq-table .actions-cell { position: static; box-shadow: none; min-width: 0; width: auto; padding-top: 8px; }
+  .pyq-table .action-group { display: flex; }
+  .pyq-q-head { flex-wrap: wrap; }
+  .pyq-q-excerpt { flex-basis: calc(100% - 6rem); order: 0; }
+  .pyq-q-tools { width: 100%; justify-content: flex-end; }
+  .pyq-opt { grid-template-columns: auto 1.2rem minmax(0, 1fr) auto; gap: 0.35rem; }
+  .pyq-savebar { padding: 0.6rem 0.75rem; gap: 0.4rem; align-items: center; }
+  .pyq-savebar .pyq-field { order: 3; flex-basis: 100%; }
+  .pyq-savebar .btn { margin-left: auto; padding: 8px 20px; }
+  .pyq-savestate { padding-bottom: 0; min-width: 0; }
+  .pyq-section-row > :first-child { grid-column: 1 / -1; }
+  .pyq-section-row > :first-child > .pyq-label { display: none; }
+  .pyq-table .pyq-order { display: inline-flex; vertical-align: middle; }
+  .pyq-table td .pyq-check { display: inline-flex; }
+  .pyq-table .pyq-title-cell { min-width: 0; }
+  .pyq-toast { top: 8px; width: calc(100vw - 2rem); }
+}
+</style>
 </head>
 <body>
 
@@ -416,6 +553,10 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
       <a class="nav-item" data-tab="payment-settings">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"></path></svg>
         Payment UPI
+      </a>
+      <a class="nav-item" data-tab="pyq">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M8 13h8M8 17h5"></path></svg>
+        PYQ Builder
       </a>
     </nav>
   </aside>
@@ -630,9 +771,15 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
           </div>
         </div>
       </div>
-      
+
+      <!-- VIEW: PYQ BUILDER (rendered by js/admin-pyq.js) -->
+      <div id="view-pyq" class="view-section">
+        <div id="pyq-root"></div>
+      </div>
+
     </div>
   </div>
+  <div id="pyq-toast" class="pyq-toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Receipt Drawer -->
   <div id="receipt-drawer" class="receipt-drawer">
@@ -647,5 +794,6 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
 
   <script src="/js/vendor/qrcode.js"></script>
   <script src="/js/admin.js"></script>
+  <script src="/js/admin-pyq.js"></script>
 </body>
 </html>

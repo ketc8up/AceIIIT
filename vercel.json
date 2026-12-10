@@ -58,6 +58,8 @@
       "source": "/api/(.*)",
       "destination": "/api/index.ts"
     },
+    { "source": "/pyq", "destination": "/api/index.ts" },
+    { "source": "/pyq/(.*)", "destination": "/api/index.ts" },
     {
       "source": "/(.*)",
       "destination": "/api/not-found.ts"
@@ -161,6 +163,12 @@
     },
     {
       "source": "/js/admin.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/js/admin-pyq.js",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]

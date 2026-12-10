@@ -1,0 +1,243 @@
+/*
+ * PYQ hub (/pyq) and the paper page's mode chooser.
+ * Same visual language as the guides: grid paper, tape, DM Serif headings, Space Mono
+ * labels, hairlines and hand-written red notes. Tokens from design-system.css.
+ */
+
+.pyq-page [hidden] { display: none !important; }
+
+/* ---------- width: use the page like the guides hub does ---------- */
+.pyq-hub .pg-hero { max-width: none; margin: 0 0 3.5rem; padding-left: 0; padding-right: 0; }
+.pyq-page:not(.pyq-hub) .pg-hero,
+.pyq-page:not(.pyq-hub) .pyq-actions,
+.pyq-page:not(.pyq-hub) .pyq-paper { max-width: none; padding-left: 0; padding-right: 0; }
+/* Question text keeps a readable line length inside the wide page. */
+.pyq-page .pyq-qlist { max-width: 900px; }
+
+/* ---------- numbered blocks, as on the guides hub ---------- */
+.pyqh-block { margin: 0 0 4.5rem; padding-top: 2.25rem; border-top: 1px solid rgba(20, 17, 15, 0.1); }
+.pyqh-num {
+  margin: 0 0 0.6rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  color: var(--gold-strong);
+}
+.pyqh-block > h2,
+.pyqh-ledger .pyq-hist-title {
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin: 0 0 1.75rem;
+  color: var(--ink);
+}
+
+/* ---------- the papers: a ruled index, one row per paper ---------- */
+.pyqh-index { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.pyqh-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 1.35rem 0;
+  border-bottom: 1px solid rgba(20, 17, 15, 0.14);
+}
+.pyqh-row-year { font-family: 'DM Serif Display', serif; font-size: 2rem; line-height: 1; color: var(--gold-strong); }
+.pyqh-row-main h3 { margin: 0 0 0.35rem; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.45rem; line-height: 1.2; }
+.pyqh-row-main h3 a { color: var(--ink); text-decoration: none; }
+.pyqh-row-main h3 a:hover { color: var(--wine); }
+.pyqh-row-tag {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--gold-strong);
+  border-radius: 3px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-strong);
+}
+.pyqh-row-facts { display: flex; flex-wrap: wrap; margin: 0; font-size: 0.9rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pyqh-row-facts span + span::before { content: "\00b7"; margin: 0 0.55rem; color: rgba(20, 17, 15, 0.35); }
+.pyqh-row-mine { margin: 0.45rem 0 0; font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+.pyqh-row-mine::before { content: "You: "; font-family: 'Space Mono', monospace; font-size: 0.72rem; font-weight: 400; letter-spacing: 0.08em; color: var(--wine); }
+.pyqh-row-mine a { margin-left: 0.6rem; font-weight: 700; color: var(--wine); }
+.pyqh-row-go { display: flex; align-items: center; gap: 1.1rem; }
+.pyqh-row-go .pyqh-btn { padding: 0.6rem 1rem; font-size: 0.92rem; }
+
+.pyqh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.3rem;
+  border-radius: 4px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.98rem;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.pyqh-btn:hover { background: var(--wine); border-color: var(--wine); }
+.pyqh-btn:focus-visible,
+.pyqh-textlink:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 3px; }
+.pyqh-textlink { font-weight: 700; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.pyqh-textlink:hover { text-decoration-thickness: 2px; }
+
+/* ---------- three ways (hub) ---------- */
+.pyqh-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; list-style: none; margin: 0; padding: 0; counter-reset: way; }
+.pyqh-ways li { counter-increment: way; padding-top: 1rem; border-top: 2px solid var(--ink); }
+.pyqh-ways li::before {
+  content: counter(way, decimal-leading-zero);
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--gold-strong);
+}
+.pyqh-ways h3 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.45rem; line-height: 1.15; margin: 0 0 0.5rem; }
+.pyqh-ways p { margin: 0; font-size: 1rem; line-height: 1.65; color: var(--ink-soft); }
+
+/* ---------- my attempts (rendered by app.js): a ruled ledger ---------- */
+.pyqh-ledger .pyq-hist-note { margin: -1rem 0 1.25rem; color: var(--ink-soft); font-size: 0.95rem; }
+.pyqh-ledger .pyq-hist-list { list-style: none; margin: 0 0 1.5rem; padding: 0; border-top: 1px solid var(--ink); }
+.pyqh-ledger .pyq-hist-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 0;
+  border: 0;
+  border-bottom: 1px solid rgba(20, 17, 15, 0.12);
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pyqh-ledger .pyq-hist-main { display: flex; flex-direction: column; gap: 0.2rem; }
+.pyqh-ledger .pyq-hist-main a { font-family: 'DM Serif Display', serif; font-size: 1.25rem; color: var(--ink); text-decoration: none; }
+.pyqh-ledger .pyq-hist-main a:hover { color: var(--wine); }
+.pyqh-ledger .pyq-hist-main span { font-size: 0.92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pyqh-ledger .pyq-hist-actions { display: flex; gap: 1.25rem; }
+.pyqh-ledger .pyq-hist-actions .btn {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 700;
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pyqh-ledger .rs-inline-cta { margin: 0; padding: 0; background: none; color: var(--ink-soft); border: 0; font-size: 0.98rem; }
+.pyqh-ledger .rs-inline-cta a { color: var(--wine); font-weight: 700; }
+
+/* ---------- paper page: choose how to practise ---------- */
+.pyq-modes-title {
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: clamp(1.7rem, 3.4vw, 2.2rem);
+  margin: 0 0 1.25rem;
+}
+.pyq-modes { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+.pyq-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.4rem 1.4rem 1.3rem;
+  background: var(--surface);
+  border: 1px solid rgba(20, 17, 15, 0.14);
+  border-radius: 6px;
+}
+.pyq-mode.is-exam {
+  background-color: #fbf5ea;
+  background-image:
+    linear-gradient(rgba(20, 17, 15, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 17, 15, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-color: var(--ink);
+  box-shadow: 6px 7px 0 rgba(20, 17, 15, 0.08);
+}
+.pyq-mode-label { margin: 0; font-family: 'Space Mono', monospace; font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-strong); }
+.pyq-mode h3 { margin: 0; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.4rem; line-height: 1.15; }
+.pyq-mode p:not(.pyq-mode-label) { margin: 0 0 0.75rem; font-size: 0.95rem; line-height: 1.55; color: var(--ink-soft); }
+.pyq-mode .btn { margin-top: auto; align-self: flex-start; }
+
+/* The full paper, folded away below the chooser. */
+.pyq-browse { border-top: 1px solid var(--ink); border-bottom: 1px solid rgba(20, 17, 15, 0.12); }
+.pyq-browse > summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  padding: 1.4rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.pyq-browse > summary::-webkit-details-marker { display: none; }
+.pyq-browse > summary::after {
+  content: "+";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 1.6rem;
+  color: var(--wine);
+}
+.pyq-browse[open] > summary::after { content: "\2212"; }
+.pyq-browse > summary h2 { margin: 0; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.pyq-browse > summary span { color: var(--ink-soft); font-size: 0.95rem; }
+.pyq-browse > summary:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 4px; }
+.pyq-browse[open] > summary { border-bottom: 1px solid rgba(20, 17, 15, 0.12); margin-bottom: 1.5rem; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 900px) {
+  .pyqh-ways { grid-template-columns: 1fr; gap: 1.5rem; }
+  .pyq-modes { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .pyqh-row { grid-template-columns: 3.75rem minmax(0, 1fr); align-items: start; }
+  .pyqh-row-year { font-size: 1.5rem; padding-top: 0.15rem; }
+  .pyqh-row-go { grid-column: 2; flex-wrap: wrap; }
+  .pyqh-row-facts { column-gap: 0.9rem; }
+  .pyqh-row-facts span + span::before { content: none; }
+}
+}
+@media (prefers-reduced-motion: reduce) {
+  .pyqh-btn { transition: none; }
+}
+
+/* One rule between blocks, not two. */
+.pyq-hub .pg-hero + .pyqh-block { border-top: 0; padding-top: 0; }
+.pyq-browse { border-top: 0; }
+
+/* ---------- paper page: the other papers ---------- */
+.pyq-others { margin: 3rem 0; padding-top: 2rem; border-top: 1px solid var(--ink); }
+.pyq-others h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: clamp(1.6rem, 3vw, 2rem); margin: 0 0 1rem; }
+.pyq-others ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.pyq-others li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(20, 17, 15, 0.12);
+}
+.pyq-others-year { font-family: 'Space Mono', monospace; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--gold-strong); }
+.pyq-others-title { font-family: 'DM Serif Display', serif; font-size: 1.25rem; color: var(--ink); text-decoration: none; }
+.pyq-others-title:hover { color: var(--wine); }
+.pyq-others-meta { font-size: 0.88rem; color: var(--ink-soft); white-space: nowrap; }
+.pyq-others-links { display: flex; gap: 1rem; }
+.pyq-others-links a,
+.pyq-others p a { font-weight: 700; font-size: 0.92rem; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 640px) {
+  .pyq-others li { grid-template-columns: 3.5rem minmax(0, 1fr); }
+  .pyq-others-meta, .pyq-others-links { grid-column: 2; }
+}

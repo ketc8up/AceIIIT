@@ -91,6 +91,8 @@ Have a normal breakfast and reach early. When the paper starts, follow the strat
 - **Read REAP carefully:** a long passage does not mean a hard question. Read, reread for the key observation, answer, and do not second-guess without a concrete reason.
 - **Let a bad question go:** one confusing question says nothing about how the paper is going. Mark it, move on, and come back later.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Can I prepare for UGEE in 30 days?

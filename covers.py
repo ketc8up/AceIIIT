@@ -286,6 +286,27 @@ def m_pyq(r):
     return o
 
 
+def m_pyq_hub(r):
+    """/pyq: a recalled question paper beside the exam screen's question palette."""
+    o = shadowed(52, 46, 168, 196, fill="#efe6d4", rot=-7) + shadowed(60, 40, 168, 196)
+    o += text(78, 74, "Q.", 24) + text_lines(78, 96, 126, 7, gap=16, rng=r)
+    o += rect(176, 26, 60, 28, fill=RED, r=4) + mono(206, 45, "PYQ", 12, c=PAPER, anchor="middle")
+    o += rect(262, 54, 176, 150, fill=PAPER, sw=2, r=6)
+    o += mono(276, 76, "SUPR", 10, op=".7") + mono(424, 76, "59:12", 10, c=RED, anchor="end")
+    for row in range(3):
+        for col in range(5):
+            x, y = 276 + col * 31, 90 + row * 34
+            k = r.random()
+            if k < 0.5:
+                o += rect(x, y, 24, 24, fill="#cfe5d6", sw=1.6, r=3) + tick(x + 5, y + 13, 0.65, c=INK, w=2)
+            elif k < 0.72:
+                o += rect(x, y, 24, 24, fill=STICKY, sw=1.6, r=12)
+            else:
+                o += rect(x, y, 24, 24, fill="none", sw=1.4, r=3, op=".4")
+    o += text(350, 238, "sit it, then check it", 22, c=RED, anchor="middle") + arrow(300, 226, 262, 206, bend=-8)
+    return o
+
+
 def m_preparation(r):
     o = ""
     for i in range(5):
@@ -650,6 +671,7 @@ MOTIFS = {
     "/guides/ugee-books": m_books,
     "/guides/ugee-mock-test": m_mock,
     "/guides/ugee-previous-year-papers": m_pyq,
+    "/pyq": m_pyq_hub,
     "/guides/ugee-preparation": m_preparation,
     "/guides/ugee-vs-jee": m_vs_jee,
     "/guides/iiit-hyderabad-dual-degree-branches": m_branches,
