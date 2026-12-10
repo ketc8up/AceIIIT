@@ -6,6 +6,7 @@ import { config } from './config';
 import routes from './routes';
 import publicFiles from './static';
 import { pyqAdminRouter, pyqPublicRouter } from './pyq/routes';
+import { followUpAdminRouter } from './followups/routes';
 
 const app = express();
 
@@ -59,6 +60,13 @@ app.use('/api/coupons', rateLimit({ ...limiterOptions, limit: config.COUPON_LOOK
 app.use('/api/internal', rateLimit({ ...limiterOptions, limit: 120 }));
 
 app.use('/api/admin/pyq', rateLimit({ ...limiterOptions, limit: 300 }), pyqAdminRouter);
+// Users tab status, CSV and the one follow-up to people who verified at checkout but
+// never paid (admin only, followups/routes.ts).
+app.use(
+  ['/api/admin/users/status', '/api/admin/users.csv', '/api/admin/users/:id/follow-up'],
+  rateLimit({ ...limiterOptions, limit: 120 })
+);
+app.use('/api', followUpAdminRouter);
 app.use('/api', routes);
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });

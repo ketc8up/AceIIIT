@@ -24,6 +24,10 @@
     ['click', 'keydown', 'scroll', 'touchstart'].forEach(evt =>
       document.addEventListener(evt, resetIdleTimer, { passive: true }));
 
+    // Declared before the auto-login below: loadDashboardData() reads it, and
+    // reading a `let` before its line throws, which used to log the admin out on refresh.
+    let dashboardAbort = null;
+
     // Auto-login on refresh (same tab only)
     const storedToken = sessionStorage.getItem(TOKEN_KEY);
     if (storedToken) {
@@ -124,7 +128,6 @@
     // One request loads the whole dashboard (/api/admin/dashboard). A newer load aborts an
     // older one still in flight, so quick successive actions never render stale data.
     let dashboardLoaded = false;
-    let dashboardAbort = null;
 
     function setLoading(on) {
       document.body.classList.toggle('is-loading', on);
@@ -269,10 +272,17 @@
       }).join('');
     }
 
+    // The Users tab (status per student, filters, follow-ups, CSV) is drawn by
+    // js/admin-users-followup.js from /api/admin/users/status. This plain list from the
+    // dashboard data is only the fallback if that script did not load.
     function renderUsers() {
+      if (window.AdminUsersFollowUp) { window.AdminUsersFollowUp.reload(); return; }
       const filter = document.getElementById('user-filter').value;
       const tbody = document.getElementById('users-tbody');
-      const filtered = filter === 'ALL' ? allUsers : allUsers.filter(u => u.role === filter);
+      const filtered = allUsers.filter(u =>
+        filter === 'deleted' ? u.deletedAt :
+        filter === 'admin' ? u.role === 'ADMIN' :
+        filter === 'all' ? true : u.role === 'STUDENT');
       tbody.innerHTML = filtered.map(u => {
         const actions = [];
         if (!u.deletedAt && u.role !== 'ADMIN') {
@@ -289,6 +299,7 @@
             <span class="badge ${u.role === 'ADMIN' ? 'badge-verified' : 'badge-pending'}">${esc(u.role)}</span>
             ${u.deletedAt ? '<span class="badge badge-rejected" style="margin-left:5px;">DELETED</span>' : ''}
           </td>
+          <td>-</td>
           <td style="color:var(--text-muted);">${esc(new Date(u.createdAt).toLocaleDateString('en-IN'))}</td>
           <td class="actions-cell"><div class="action-group">${actions.join('')}</div></td>
         </tr>`;

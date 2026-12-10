@@ -506,6 +506,79 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
   .pyq-toast { top: 8px; width: calc(100vw - 2rem); }
 }
 </style>
+<style>
+/* Users tab: purchase status and the one follow-up (js/admin-users-followup.js) */
+.users-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.users-tools .btn-sm { padding: 7px 12px; }
+.fu-summary:empty { display: none; }
+.fu-summary { margin-top: 4px; }
+.badge-followed { background: #dbeafe; color: #1d4ed8; }
+.badge-notpaid { background: #ffedd5; color: #c2410c; }
+.badge-recent { background: #f1f5f9; color: #475569; }
+.users-table td { vertical-align: top; }
+.users-table .fu-name, .users-table .fu-sub, .users-table .fu-nowrap { white-space: nowrap; }
+.users-table th, .users-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.fu-group .btn-sm { padding: 5px 9px; white-space: nowrap; }
+#view-users .actions-cell { min-width: 0; }
+.fu-name { font-weight: 600; }
+.fu-sub { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+.fu-status { min-width: 160px; max-width: 240px; }
+.fu-line { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; white-space: normal; overflow-wrap: anywhere; }
+.fu-line strong { color: var(--text); font-weight: 600; }
+.fu-warn { color: #b45309; }
+.fu-recent { font-size: 0.75rem; color: var(--text-muted); align-self: center; white-space: nowrap; }
+.fu-group { display: flex; flex-wrap: wrap; gap: 6px; max-width: 250px; }
+.fu-menu-btn { display: none; }
+.btn-email { background: #0f172a; color: #fff; }
+.btn-email:hover { background: #334155; }
+.btn-wa { background: #15803d; color: #fff; }
+.btn-wa:hover { background: #166534; }
+#view-users .btn-sm[disabled] { opacity: 0.45; cursor: not-allowed; }
+#view-users button:focus-visible, #view-users select:focus-visible, .fu-dialog :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.fu-dialog { border: none; border-radius: var(--radius-lg); padding: 0; width: min(560px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); color: var(--text); font-family: inherit; }
+.fu-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.fu-dialog form { display: grid; gap: 0.9rem; padding: 1.25rem 1.5rem 1.5rem; }
+.fu-dialog h2 { font-family: 'Archivo', sans-serif; font-size: 1.2rem; margin: 0; }
+.fu-dialog p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.fu-field { display: grid; gap: 0.35rem; }
+.fu-field label { font-size: 0.875rem; font-weight: 600; display: flex; justify-content: space-between; gap: 1rem; }
+.fu-field input, .fu-field textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; font-size: 0.9rem; color: var(--text); background: #fff; }
+.fu-field textarea { resize: vertical; line-height: 1.45; }
+.fu-count { font-weight: 500; color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.fu-hint { color: var(--text-muted); font-size: 0.8rem !important; }
+.fu-footer-preview { background: #f8fafc; border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 0.6rem 0.75rem; color: var(--text-muted); font-size: 0.8rem !important; }
+.fu-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.fu-dialog-actions .btn, .fu-dialog-actions .btn-cancel { padding: 10px 16px; }
+.btn-cancel { background: #f1f5f9; color: var(--primary); border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; font: inherit; font-weight: 600; }
+.btn-danger { background: #dc2626; }
+.btn-danger:hover { background: #b91c1c; }
+.fu-dialog .form-error { margin: 0; }
+
+@media (max-width: 767.98px) {
+  .users-tools { width: 100%; }
+  .users-tools select { flex: 1; }
+  /* Users: each row becomes a card instead of a sideways-scrolling table. */
+  .table-container .users-table { min-width: 0; }
+  .users-table, .users-table tbody, .users-table tr, .users-table td { display: block; }
+  .users-table thead { display: none; }
+  .users-table tr { border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; }
+  .users-table td { border: none; padding: 3px 0; white-space: normal; }
+  .users-table .fu-nowrap { white-space: normal; }
+  #view-users .table-container { max-height: none; }
+  .users-table td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 64px; color: var(--text-muted); font-size: 0.75rem; }
+  .users-table .actions-cell { position: static; box-shadow: none; min-width: 0; padding-top: 8px; background: transparent; }
+  .users-table .fu-status { max-width: none; }
+  .users-table .fu-status::before { vertical-align: top; }
+  .users-table .fu-status-body { display: inline-block; vertical-align: top; max-width: calc(100% - 70px); }
+  .users-table .empty-cell::before { content: none; }
+  .fu-menu-btn { display: inline-flex; align-items: center; gap: 4px; }
+  .fu-group { display: none; flex-direction: column; align-items: stretch; flex-basis: 100%; }
+  .fu-group.is-open { display: flex; }
+  .fu-group .btn-sm { padding: 10px 12px; text-align: left; }
+  .fu-dialog form { padding: 1rem; }
+  .fu-field input, .fu-field textarea { font-size: 16px; }
+}
+</style>
 </head>
 <body>
 
@@ -742,24 +815,32 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
           <div class="table-header">
             <div>
               <h2 class="table-title">User Directory</h2>
-              <p class="table-desc">List of all registered platform users.</p>
+              <p class="table-desc">What each student paid for. People who verified their email at checkout but never paid can get one personal follow-up.</p>
+              <p class="table-desc fu-summary" id="users-summary" aria-live="polite"></p>
             </div>
-            <div>
+            <div class="users-tools">
+              <label for="user-filter" class="pyq-sr">Show</label>
               <select id="user-filter" style="padding: 6px; border:1px solid var(--border); border-radius: var(--radius-md);">
-                <option value="ALL">All Users</option>
-                <option value="ADMIN">Admins</option>
-                <option value="STUDENT">Students</option>
+                <option value="all">All users</option>
+                <option value="paid">Paid</option>
+                <option value="not_paid">Not paid (to follow up)</option>
+                <option value="contacted">Contacted</option>
+                <option value="deleted">Deleted</option>
+                <option value="admin">Admins</option>
+                <option value="student">Students</option>
               </select>
+              <button type="button" class="btn-sm btn-view" id="users-export-btn">Export CSV</button>
             </div>
           </div>
           <div class="table-container">
-            <table>
+            <table class="users-table">
               <thead>
                 <tr>
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
                   <th>Role</th>
+                  <th>Status</th>
                   <th>Joined</th>
                   <th>Actions</th>
                 </tr>
@@ -795,5 +876,6 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
   <script src="/js/vendor/qrcode.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/admin-pyq.js"></script>
+  <script src="/js/admin-users-followup.js"></script>
 </body>
 </html>

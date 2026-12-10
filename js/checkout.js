@@ -90,6 +90,24 @@ function readStoredSelection() {
   return [];
 }
 
+// A resume link from a follow-up email (/checkout?courses=mock,class) selects those
+// courses once: they are stored like a homepage selection and the parameter is removed
+// from the address, so later reloads and Back use the stored selection as usual.
+function applyCoursesFromLink() {
+  let params;
+  try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+  if (!params.has("courses")) return;
+  const known = new Set(COURSES.map(c => c.id));
+  const ids = [...new Set(String(params.get("courses")).split(","))].filter(id => known.has(id));
+  if (ids.length) {
+    try { localStorage.setItem("aceiiit_selected_courses", JSON.stringify(ids)); } catch (e) {}
+    try { sessionStorage.setItem("aceiiit_selected_courses", JSON.stringify(ids)); } catch (e) {}
+  }
+  params.delete("courses");
+  const rest = params.toString();
+  try { history.replaceState(history.state, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash); } catch (e) {}
+}
+
 function loadCourses() {
   const known = new Set(COURSES.map(c => c.id));
   selected = [...new Set(readStoredSelection())].filter(id => known.has(id));
@@ -1029,6 +1047,7 @@ if (summaryToggle) {
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────────
+applyCoursesFromLink();
 loadCourses();
 goToStep(0);
 history.replaceState({ coStep: 0 }, "");
