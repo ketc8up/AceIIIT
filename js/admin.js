@@ -24,18 +24,8 @@
     ['click', 'keydown', 'scroll', 'touchstart'].forEach(evt =>
       document.addEventListener(evt, resetIdleTimer, { passive: true }));
 
-    // Declared before the auto-login below: loadDashboardData() reads it, and
-    // reading a `let` before its line throws, which used to log the admin out on refresh.
     let dashboardAbort = null;
 
-    // Auto-login on refresh (same tab only)
-    const storedToken = sessionStorage.getItem(TOKEN_KEY);
-    if (storedToken) {
-      token = storedToken;
-      document.getElementById('auth-screen').style.display = 'none';
-      resetIdleTimer();
-      loadDashboardData().catch(() => logout());
-    }
 
     function showLoginError(message) {
       const el = document.getElementById('login-error');
@@ -590,3 +580,15 @@
         btn.innerText = 'Save UPI ID';
       }
     });
+
+    // Auto-login on refresh (same tab only). This must stay at the very end of the file:
+    // loadDashboardData() reads `let` variables declared above (dashboardAbort,
+    // dashboardLoaded, ...), and reading a `let` before its line has run throws, which
+    // used to send every refresh to logout().
+    const storedToken = sessionStorage.getItem(TOKEN_KEY);
+    if (storedToken) {
+      token = storedToken;
+      document.getElementById('auth-screen').style.display = 'none';
+      resetIdleTimer();
+      loadDashboardData().catch(() => logout());
+    }
