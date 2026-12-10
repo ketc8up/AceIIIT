@@ -94,6 +94,8 @@ Almost everyone falls behind somewhere in a 90-day plan. When it happens, do not
 
 If you are more than two weeks behind by week 8, switch to the [60-day plan](/prepare/60-day-ugee-plan) from its matching point. It already has the cuts worked out.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Is 90 days enough to prepare for UGEE?

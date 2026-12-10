@@ -87,6 +87,8 @@ Performance Intelligence is built to explain why you lost marks, not just how ma
 
 The [mock test analysis guide](/analyse/mock-test-analysis) walks through each step, and [how to use mock tests](/guides/how-to-use-mock-tests) covers what to do before and during the test.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Is there an official UGEE mock test?

@@ -19,6 +19,8 @@ These are short, but they are the most reliable picture of how IIITH frames its 
 
 What IIITH does not publish on that page is full past papers. Everything else you find online labelled "UGEE previous year paper" is a memory-based reconstruction by candidates.
 
+[[cta:pyq]]
+
 ## Memory-based papers: useful, with limits
 
 After each exam, candidates recall questions and share them. These memory-based papers are genuinely useful for understanding the examination's style, its difficulty, and which ideas it likes to test. They are also incomplete and sometimes inaccurate, because they are written from memory.

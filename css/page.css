@@ -593,7 +593,7 @@
    Editorial look shared with the homepage: DM Serif Display headlines with an
    italic accent, Space Mono labels, hairline rules, gold actions.
    ========================================================================== */
-.pg-article-page { padding-top: 7.5rem; }
+.pg-article-page { padding-top: calc(var(--header-height) + 2.25rem); }
 
 /* Reading progress */
 .pg-progress {
@@ -1193,7 +1193,7 @@
   .pg-article { max-width: none; }
 }
 @media (max-width: 767.98px) {
-  .pg-article-page { padding-top: 5.5rem; }
+  .pg-article-page { padding-top: calc(var(--header-height) + 1.5rem); }
   .pg-hero--article { margin-bottom: 2.25rem; padding-bottom: 2rem; }
   .pg-crumbs { margin-bottom: 1.5rem; }
   .pg-hero--article .pg-hero-sub { font-size: 1.05rem; }
@@ -1232,3 +1232,614 @@
 }
 .pg-article--hub .pg-leads > li > strong:first-child a:focus-visible { outline: none; }
 .pg-article--hub .pg-leads > li:focus-within { outline: 2px solid var(--wine); outline-offset: 3px; }
+
+/* Practice rail: article pages use the spare width on wide screens. The text column
+   stays at a readable 720px; the rail sits to its right and follows the reader. */
+.pg-rail { display: none; }
+@media (min-width: 1200px) {
+  /* Guides, hubs and /pyq pages use the full width on laptops and desktops. */
+  .pg-article-page .page-container.wide { max-width: 1300px; }
+  .pg-layout.has-rail { grid-template-columns: 210px minmax(0, 720px) minmax(240px, 280px); gap: 3.5rem; justify-content: space-between; }
+  .pg-layout--hub.has-rail { grid-template-columns: minmax(0, 760px) minmax(240px, 300px); }
+  .pg-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    position: sticky;
+    top: calc(var(--header-height) + 2.5rem);
+  }
+}
+.pg-rail-card {
+  padding: 1.2rem 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid rgba(20, 17, 15, 0.12);
+  border-radius: 6px;
+}
+.pg-rail-card.is-paper {
+  position: relative;
+  background-color: #fbf5ea;
+  background-image:
+    linear-gradient(rgba(20, 17, 15, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 17, 15, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-color: rgba(20, 17, 15, 0.3);
+  box-shadow: 5px 6px 0 rgba(20, 17, 15, 0.07);
+}
+.pg-rail-card.is-paper::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  margin-left: -36px;
+  background: rgba(214, 190, 112, 0.55);
+  border: 1px solid rgba(168, 132, 17, 0.25);
+  transform: rotate(-2deg);
+}
+.pg-rail-label {
+  margin: 0 0 0.4rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-strong);
+}
+.pg-rail-title { margin: 0 0 0.4rem; font-family: 'DM Serif Display', serif; font-size: 1.3rem; line-height: 1.15; color: var(--ink); }
+.pg-rail-card p:not(.pg-rail-label):not(.pg-rail-title) { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.55; color: var(--ink-soft); }
+.pg-rail-card a { font-weight: 700; font-size: 0.92rem; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
+.pg-rail-card a:hover { text-decoration-thickness: 2px; }
+
+/* Inline CTA button never wider than its card on phones. */
+.pg-inline-cta .btn { box-sizing: border-box; max-width: 100%; white-space: normal; text-align: center; }
+
+/* ==========================================================================
+   Calls to action in the notebook style: a pinned grid-paper note with tape,
+   an ink border and an ink button. No dark slabs, no gradients.
+   ========================================================================== */
+.pg-inline-cta,
+.pg-article-page .pg-cta {
+  position: relative;
+  background-color: #fbf5ea;
+  background-image:
+    linear-gradient(rgba(20, 17, 15, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 17, 15, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 6px 7px 0 rgba(20, 17, 15, 0.08);
+}
+.pg-inline-cta::before,
+.pg-article-page .pg-cta::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 2rem;
+  width: 84px;
+  height: 22px;
+  background: rgba(214, 190, 112, 0.6);
+  border: 1px solid rgba(168, 132, 17, 0.25);
+  transform: rotate(-3deg);
+}
+.pg-article .pg-inline-cta p { color: var(--ink-soft); }
+.pg-article .pg-inline-cta .pg-inline-cta-label,
+.pg-article-page .pg-cta .pg-cta-label { color: var(--wine) !important; }
+.pg-article .pg-inline-cta .pg-inline-cta-title { color: var(--ink); }
+.pg-inline-cta .btn,
+.page-main .pg-inline-cta .btn-primary,
+.pg-article-page .pg-cta a {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-weight: 700;
+  transform: none;
+  transition: background 0.15s ease;
+}
+.pg-inline-cta .btn:hover,
+.page-main .pg-inline-cta .btn-primary:hover,
+.pg-article-page .pg-cta a:hover { background: var(--wine); border-color: var(--wine); color: var(--paper); transform: none; }
+
+.pg-article-page .pg-cta { padding: 3.25rem 2rem 3rem; }
+.pg-article-page .pg-cta::before { left: 50%; margin-left: -42px; }
+.pg-article-page .pg-cta h2 { color: var(--ink); font-size: clamp(1.9rem, 4vw, 2.6rem); }
+.pg-article-page .pg-cta p { color: var(--ink-soft); }
+.pg-article-page .pg-cta a { padding: 0.85rem 1.6rem; font-size: 1rem; }
+
+/* Keep reading: the cards share the full row instead of leaving empty columns. */
+.pg-related-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; }
+
+/* ==========================================================================
+   One button hover for every guide, hub and /pyq page: the home page's
+   "Explore the System" wipe. An ink layer slides in from the left and the label
+   turns paper. Dark buttons wipe to wine so the movement still shows.
+   Scoped to <main>, so the exam screens (mounted on <body>) keep the portal's look.
+   ========================================================================== */
+html .pg-article-page .btn,
+html .pg-article-page .pyqh-btn,
+html .pg-article-page .pg-cta a {
+  --wipe: var(--ink);
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+  transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+html .pg-article-page .btn-primary,
+html .pg-article-page .pyqh-btn:not(.is-quiet),
+html .pg-article-page .pg-cta a,
+html .pg-article-page .pg-inline-cta .btn { --wipe: var(--wine); }
+html .pg-article-page .btn::before,
+html .pg-article-page .pyqh-btn::before,
+html .pg-article-page .pg-cta a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: var(--wipe);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.76, 0, 0.24, 1);
+  z-index: -1;
+  skew: none;
+}
+html .pg-article-page .btn::after { content: none; }
+@media (hover: hover) {
+  html .pg-article-page .btn:not(:disabled):hover,
+  html .pg-article-page .pyqh-btn:hover,
+  html .pg-article-page .pg-cta a:hover {
+    color: var(--paper);
+    border-color: var(--wipe);
+    box-shadow: 0 4px 16px rgba(20, 17, 15, 0.12);
+    transform: none;
+  }
+  /* Keep the base colour under the wipe instead of jumping to the hover colour. */
+  html .pg-article-page .btn-primary:hover,
+  html .pg-article-page .pyqh-btn:not(.is-quiet):hover,
+  html .pg-article-page .pg-cta a:hover,
+  html .pg-article-page .pg-inline-cta .btn:hover { background: var(--ink); }
+  html .pg-article-page .btn-secondary:not(:disabled):hover,
+  html .pg-article-page .pyqh-btn.is-quiet:hover { background: transparent; }
+  html .pg-article-page .btn:not(:disabled):hover::before,
+  html .pg-article-page .pyqh-btn:hover::before,
+  html .pg-article-page .pg-cta a:hover::before { transform: scaleX(1); }
+}
+html .pg-article-page .btn:not(:disabled):active,
+html .pg-article-page .pyqh-btn:active,
+html .pg-article-page .pg-cta a:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  html .pg-article-page .btn::before,
+  html .pg-article-page .pyqh-btn::before,
+  html .pg-article-page .pg-cta a::before { transition: none; }
+}
+
+
+/* ==========================================================================
+   Hub guide cards: a contents page with sketches, not a grid of identical boxes.
+   Each guide is a numbered sketch pinned slightly off-square, with its title set
+   in the display serif and a short muted summary. No card chrome.
+   ========================================================================== */
+html .pg-article--hub h2 { max-width: none; }
+html .pg-article--hub > p { max-width: 820px; }
+html .pg-article--hub .pg-leads {
+  counter-reset: guide;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 2.5rem 2rem;
+  margin: 1.75rem 0 1rem;
+}
+html .pg-article--hub .pg-leads > li,
+html .pg-article--hub .pg-leads > li.has-art {
+  counter-increment: guide;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+html .pg-article--hub .pg-leads > li:hover { transform: none; box-shadow: none; }
+html .pg-article--hub .pg-leads > li:focus-within { outline: none; }
+html .pg-article--hub .pg-lead-art {
+  position: relative;
+  margin: 0 0 1.1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fbf5ea;
+  box-shadow: 5px 6px 0 rgba(20, 17, 15, 0.07);
+  transform: rotate(-0.7deg);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+}
+html .pg-article--hub .pg-leads > li:nth-child(even) .pg-lead-art { transform: rotate(0.6deg); }
+html .pg-article--hub .pg-leads > li:nth-child(3n) .pg-lead-art { transform: rotate(-0.3deg); }
+html .pg-article--hub .pg-lead-art svg { display: block; width: 100%; height: auto; }
+@media (hover: hover) {
+  html .pg-article--hub .pg-leads > li:hover .pg-lead-art { transform: rotate(0deg) translateY(-4px); box-shadow: 8px 10px 0 rgba(143, 45, 31, 0.12); }
+  html .pg-article--hub .pg-leads > li:hover > strong:first-of-type a { text-decoration-color: var(--wine); }
+}
+html .pg-article--hub .pg-leads > li > strong:first-of-type {
+  display: block;
+  margin: 0 0 0.35rem;
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: 1.32rem;
+  line-height: 1.2;
+}
+html .pg-article--hub .pg-leads > li > strong:first-of-type::before {
+  content: counter(guide, decimal-leading-zero);
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--wine);
+}
+html .pg-article--hub .pg-leads > li > strong:first-of-type a {
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease;
+}
+html .pg-article--hub .pg-leads > li > strong:first-of-type a::after { content: none; }
+html .pg-article--hub .pg-leads > li > strong:first-of-type a:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+@media (min-width: 900px) {
+  /* One or two guides in a section: sketch beside the words, so the row is filled. */
+  html .pg-article--hub .pg-leads:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3rem; }
+  html .pg-article--hub .pg-leads:has(> li:only-child) { grid-template-columns: minmax(0, 1fr); }
+  html .pg-article--hub .pg-leads:has(> li:nth-child(2):last-child) > li.has-art,
+  html .pg-article--hub .pg-leads:has(> li:only-child) > li.has-art {
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  html .pg-article--hub .pg-leads:has(> li:nth-child(2):last-child) > li.has-art > .pg-lead-art,
+  html .pg-article--hub .pg-leads:has(> li:only-child) > li.has-art > .pg-lead-art { grid-row: 1 / span 2; margin: 0; }
+  html .pg-article--hub .pg-leads:has(> li:nth-child(2):last-child) > li.has-art > strong:first-of-type,
+  html .pg-article--hub .pg-leads:has(> li:only-child) > li.has-art > strong:first-of-type { padding-top: 0.6rem; }
+}
+
+/* ==========================================================================
+   Bold-lead lists in articles: a ruled notebook page. The term sits in the
+   margin, a red margin line runs down the list, the explanation sits on the
+   rules. Floats (not grid) so inline links inside an item stay in the text.
+   ========================================================================== */
+html .pg-article:not(.pg-article--hub) .pg-leads {
+  --margin-w: 11.5rem;
+  gap: 0;
+  margin: 1.75rem 0 2.25rem;
+  border-top: 1.5px solid var(--ink);
+  background: linear-gradient(90deg, transparent calc(var(--margin-w) - 1px), rgba(196, 40, 44, 0.45) calc(var(--margin-w) - 1px), rgba(196, 40, 44, 0.45) var(--margin-w), transparent var(--margin-w));
+}
+html .pg-article:not(.pg-article--hub) .pg-leads > li {
+  display: flow-root;
+  padding: 0.85rem 0 0.85rem calc(var(--margin-w) + 1.25rem);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(20, 17, 15, 0.12);
+  border-radius: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+html .pg-article:not(.pg-article--hub) .pg-leads > li > strong:first-child,
+html .pg-article:not(.pg-article--hub) .pg-leads > li > p:first-child > strong:first-child {
+  float: left;
+  width: calc(var(--margin-w) - 1rem);
+  margin: 0.05rem 0 0 calc(-1 * (var(--margin-w) + 1.25rem));
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  html .pg-article:not(.pg-article--hub) .pg-leads { background: none; border-left: 2px solid rgba(196, 40, 44, 0.45); }
+  html .pg-article:not(.pg-article--hub) .pg-leads > li { padding: 0.8rem 0 0.8rem 1rem; }
+  html .pg-article:not(.pg-article--hub) .pg-leads > li > strong:first-child,
+  html .pg-article:not(.pg-article--hub) .pg-leads > li > p:first-child > strong:first-child {
+    float: none; display: block; width: auto; margin: 0 0 0.15rem;
+  }
+}
+
+/* ==========================================================================
+   Calls to action that do their job: the sketch of what is on offer, the
+   promise in a highlighter stroke, and a hand-written note pointing at the button.
+   ========================================================================== */
+.pg-mark {
+  background: linear-gradient(transparent 55%, rgba(214, 178, 60, 0.55) 55%, rgba(214, 178, 60, 0.55) 90%, transparent 90%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 0.12em;
+}
+.pg-cta-go { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+.pg-scribble {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+  font-family: 'Caveat', cursive;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--red, #c4282c);
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+.pg-scribble-arrow { width: 34px; height: 20px; flex: none; transform: scaleY(-1) translateY(4px); }
+
+html .pg-inline-cta.has-art {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem 1.75rem 1.5rem 1.5rem;
+}
+.pg-inline-cta-art {
+  display: block;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fbf5ea;
+  transform: rotate(-2.5deg);
+  box-shadow: 3px 4px 0 rgba(20, 17, 15, 0.1);
+}
+.pg-inline-cta-art svg { display: block; width: 100%; height: auto; }
+.pg-article .pg-inline-cta .pg-inline-cta-title { font-size: 1.6rem; }
+
+html .pg-article-page .pg-cta.has-art {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3rem;
+  padding: 3rem 3.25rem;
+  text-align: left;
+}
+html .pg-article-page .pg-cta.has-art::before { left: 3rem; margin-left: 0; }
+.pg-cta.has-art .pg-cta-go { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.pg-cta.has-art .pg-cta-go .pg-scribble { align-self: center; }
+.pg-cta.has-art .pg-cta-go .pg-scribble-arrow { transform: scaleX(-1) rotate(20deg); }
+.pg-cta.has-art .pg-cta-go .pg-scribble { flex-direction: row; }
+.pg-cta-art {
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fbf5ea;
+  transform: rotate(1.5deg);
+  box-shadow: 6px 8px 0 rgba(143, 45, 31, 0.12);
+}
+.pg-cta-art svg { display: block; width: 100%; height: auto; }
+html .pg-article-page .pg-cta.has-art h2 { font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1.15; }
+html .pg-article-page .pg-cta.has-art p:not(.pg-cta-label) { margin: 0.9rem 0 1.6rem; max-width: 34rem; }
+
+@media (max-width: 900px) {
+  html .pg-article-page .pg-cta.has-art { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 2.5rem 1.5rem 2rem; }
+  .pg-cta-art { order: -1; max-width: 340px; }
+}
+@media (max-width: 760px) {
+  html .pg-inline-cta.has-art { grid-template-columns: 6.5rem minmax(0, 1fr); padding: 1.4rem; }
+  html .pg-inline-cta.has-art .pg-cta-go { grid-column: 1 / -1; align-items: stretch; }
+  html .pg-inline-cta.has-art .pg-cta-go .pg-scribble { align-self: center; }
+  .pg-article .pg-inline-cta .pg-inline-cta-title { font-size: 1.3rem; }
+}
+@media (max-width: 420px) {
+  html .pg-inline-cta.has-art { grid-template-columns: minmax(0, 1fr); }
+  .pg-inline-cta-art { max-width: 9rem; }
+}
+
+/* Article headlines: headline + deck. Smaller, balanced, never a five-line wall. */
+html .pg-hero--article h1 {
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  line-height: 1.08;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+.pg-h1-deck {
+  display: block;
+  margin-top: 0.85rem;
+  max-width: 34ch;
+  font-family: var(--font-body);
+  font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+html .pg-hero--article h1 { max-width: 20ch; }
+.pg-h1-colon { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pg-h1-deck { max-width: 38ch; }
+
+/* ==========================================================================
+   About and Contact (st-*): same notebook language as the guides. Left-aligned,
+   ruled lines instead of boxes, tape only on pinned real things (photos, notes).
+   ========================================================================== */
+.st-block { margin: 0 0 4.5rem; padding-top: 2.5rem; border-top: 1px solid rgba(20, 17, 15, 0.12); }
+.st-num { margin: 0 0 0.5rem; font-family: 'Space Mono', monospace; font-size: 0.78rem; letter-spacing: 0.14em; color: var(--wine); }
+.st-block h2 { margin: 0 0 0.75rem; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1.1; color: var(--ink); }
+.st-lede { max-width: 40rem; margin: 0 0 2.25rem; font-size: 1.1rem; line-height: 1.65; color: var(--ink-soft); }
+
+/* Team: pinned photos with credentials, not a stock grid */
+.st-team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+.st-person { display: flex; flex-direction: column; gap: 1.1rem; }
+.st-photo { position: relative; width: 9.5rem; margin: 0.5rem 0 0; padding: 0.5rem 0.5rem 1.6rem; background: #fffaf0; border: 1px solid rgba(20, 17, 15, 0.18); box-shadow: 4px 5px 0 rgba(20, 17, 15, 0.08); transform: rotate(-2deg); }
+.st-person:nth-child(2) .st-photo { transform: rotate(1.5deg); }
+.st-person:nth-child(3) .st-photo { transform: rotate(-1deg); }
+.st-photo::before { content: ""; position: absolute; top: -10px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: rgba(214, 190, 112, 0.6); border: 1px solid rgba(168, 132, 17, 0.25); transform: rotate(3deg); }
+.st-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; filter: grayscale(0.15); }
+.st-role { margin: 0 0 0.2rem; font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wine); }
+.st-person h3 { margin: 0; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.6rem; line-height: 1.15; color: var(--ink); }
+.st-org { margin: 0.2rem 0 0.9rem; font-size: 0.92rem; color: var(--ink-soft); }
+.st-person blockquote { margin: 0 0 1rem; padding: 0 0 0 1rem; border-left: 2px solid rgba(196, 40, 44, 0.45); }
+.st-person blockquote p { margin: 0; font-family: 'DM Serif Display', serif; font-style: italic; font-size: 1.08rem; line-height: 1.5; color: var(--ink); }
+.st-creds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.st-creds li { padding: 0.2rem 0.5rem; border: 1px solid rgba(20, 17, 15, 0.2); border-radius: 2px; font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.04em; color: var(--ink); background: rgba(255, 250, 240, 0.7); }
+
+/* How it works: a route, joined by a dashed pencil line */
+.st-route { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; position: relative; }
+.st-route::before { content: ""; position: absolute; top: 1.35rem; left: 1.4rem; right: 12%; border-top: 2px dashed rgba(196, 40, 44, 0.45); }
+.st-route > li { position: relative; }
+.st-step-num { position: relative; display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; margin-bottom: 1rem; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper, #f3ecdf); font-family: 'Space Mono', monospace; font-size: 0.85rem; color: var(--ink); }
+.st-route > li:last-child .st-step-num { background: var(--ink); color: var(--paper, #f3ecdf); }
+.st-route h3 { margin: 0 0 0.4rem; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.5rem; }
+.st-route h3 a { color: var(--ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; text-decoration-thickness: 2px; transition: text-decoration-color 0.2s ease; }
+.st-route h3 a::after { content: " \2192"; color: var(--wine); font-family: var(--font-body); font-size: 0.9em; }
+.st-route h3 a:hover { text-decoration-color: var(--wine); }
+.st-route p { margin: 0; font-size: 0.98rem; line-height: 1.6; color: var(--ink-soft); }
+
+/* Beliefs: a ruled sheet with margin numbers */
+.st-beliefs { list-style: none; margin: 1.5rem 0 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.st-beliefs > li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: baseline; padding: 1.1rem 0; border-bottom: 1px solid rgba(20, 17, 15, 0.12); }
+.st-belief-num { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--wine); }
+.st-beliefs p { margin: 0; font-family: 'DM Serif Display', serif; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.2; color: var(--ink); }
+
+/* Contact: a ledger of who to write to, and a pinned "before you write" note */
+.st-contact-hero { margin-bottom: 2.5rem; }
+.st-contact { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 3.5rem; align-items: start; margin-bottom: 4rem; }
+.st-ledger-title { margin: 0 0 1rem; font-family: 'Space Mono', monospace; font-weight: 400; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--wine); }
+.st-ledger { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.st-ledger > li { padding: 1.6rem 0; border-bottom: 1px solid rgba(20, 17, 15, 0.12); display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 1.5rem; row-gap: 0.4rem; }
+.st-ledger-label { grid-row: 1 / span 2; margin: 0.35rem 0 0; font-family: 'Space Mono', monospace; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+.st-ledger-what { margin: 0; font-size: 1rem; color: var(--ink-soft); }
+.st-ledger-addr { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.st-ledger-addr a { font-family: 'DM Serif Display', serif; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.2; color: var(--ink); text-decoration: underline; text-decoration-color: rgba(196, 40, 44, 0.5); text-decoration-thickness: 2px; text-underline-offset: 6px; overflow-wrap: anywhere; }
+.st-ledger-addr a:hover { color: var(--wine); text-decoration-color: var(--wine); }
+.st-copy { padding: 0.35rem 0.8rem; border: 1px solid rgba(20, 17, 15, 0.3); border-radius: 3px; background: transparent; font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.st-copy:hover { border-color: var(--ink); background: var(--ink); color: var(--paper, #f3ecdf); }
+.st-copied { min-height: 1.5rem; margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--wine); }
+.st-before { position: relative; padding: 1.75rem 1.6rem 1.5rem; background-color: #fbf5ea; background-image: linear-gradient(rgba(20, 17, 15, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(20, 17, 15, 0.045) 1px, transparent 1px); background-size: 16px 16px; border: 1.5px solid var(--ink); border-radius: 3px; box-shadow: 5px 6px 0 rgba(20, 17, 15, 0.08); }
+.st-before::before { content: ""; position: absolute; top: -11px; left: 1.75rem; width: 76px; height: 20px; background: rgba(214, 190, 112, 0.6); border: 1px solid rgba(168, 132, 17, 0.25); transform: rotate(-3deg); }
+.st-before h2 { margin: 0 0 0.35rem; font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.6rem; color: var(--ink); }
+.st-before > p { margin: 0 0 1rem; font-size: 0.95rem; color: var(--ink-soft); }
+.st-before ul { list-style: none; margin: 0; padding: 0; }
+.st-before li { border-top: 1px solid rgba(20, 17, 15, 0.12); }
+.st-before li a { display: block; padding: 0.65rem 0; font-weight: 600; color: var(--ink); text-decoration: none; }
+.st-before li a span { color: var(--wine); }
+.st-before li a:hover { color: var(--wine); }
+
+.st-page a:focus-visible, .st-copy:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+  .st-team { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
+  .st-person { flex-direction: row; align-items: flex-start; gap: 1.5rem; }
+  .st-photo { flex: none; width: 7.5rem; }
+  .st-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-route::before { display: none; }
+  .st-contact { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+}
+@media (max-width: 640px) {
+  .st-person { flex-direction: column; }
+  .st-route { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .st-beliefs > li { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .st-ledger > li { grid-template-columns: minmax(0, 1fr); }
+  .st-ledger-label { grid-row: auto; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-route h3 a { transition: none; }
+}
+
+/* Gold fails contrast as text on cream (about 2.1:1); labels use a deep gold instead. */
+:root { --gold-text: #7a5c0a; }
+.pg-hero--article .pg-hero-eyebrow, .pyqh-num { color: var(--gold-text); }
+
+/* Call-to-action entrance, once, when it scrolls into view. */
+.pg-mark { background-repeat: no-repeat; background-size: 100% 100%; }
+.pg-cta .btn-arrow, .pg-inline-cta .btn-arrow { display: inline-block; }
+@media (hover: hover) {
+  .pg-cta.has-art:hover .pg-cta-art, .pg-inline-cta.has-art:hover .pg-inline-cta-art { transform: rotate(0deg) translateY(-3px); }
+}
+.pg-cta-art, .pg-inline-cta-art { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .cta-anim .pg-cta.has-art .pg-mark,
+  .cta-anim .pg-inline-cta.has-art .pg-mark { background-size: 0% 100%; transition: background-size 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s; }
+  .cta-anim .has-art.is-inview .pg-mark { background-size: 100% 100%; }
+
+  .cta-anim .pg-cta.has-art .pg-cta-art { opacity: 0; transform: rotate(7deg) translateY(24px); }
+  .cta-anim .pg-inline-cta.has-art .pg-inline-cta-art { opacity: 0; transform: rotate(-9deg) translateY(16px); }
+  .cta-anim .pg-cta.is-inview .pg-cta-art { opacity: 1; transform: rotate(1.5deg); }
+  .cta-anim .pg-inline-cta.is-inview .pg-inline-cta-art { opacity: 1; transform: rotate(-2.5deg); }
+
+  .cta-anim .has-art .pg-scribble { opacity: 0; transition: opacity 0.4s ease 1s; }
+  .cta-anim .is-inview .pg-scribble { opacity: 1; }
+  .cta-anim .has-art .pg-scribble-arrow path { stroke-dasharray: 90; stroke-dashoffset: 90; transition: stroke-dashoffset 0.6s ease 1.05s; }
+  .cta-anim .is-inview .pg-scribble-arrow path { stroke-dashoffset: 0; }
+
+  .cta-anim .is-inview .btn-arrow { animation: cta-nudge 0.7s ease-in-out 1.7s 3; }
+}
+@keyframes cta-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.st-page .pg-hero { max-width: none; }
+
+/* Calls to action stand out at rest: highlighted paper, heavier ink edge, wine hard
+   shadow, a rubber stamp on free offers, a pinned sketch that sways a little. */
+html .pg-inline-cta.has-art,
+html .pg-article-page .pg-cta.has-art {
+  background-color: #fbefc9;
+  background-image:
+    linear-gradient(rgba(122, 92, 10, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(122, 92, 10, 0.07) 1px, transparent 1px);
+  border: 2px solid var(--ink);
+  box-shadow: 8px 9px 0 rgba(143, 45, 31, 0.85);
+}
+html .pg-inline-cta.has-art { margin-right: 9px; }
+.pg-stamp {
+  position: absolute;
+  top: -1.1rem;
+  right: 1.75rem;
+  z-index: 2;
+  padding: 0.35rem 0.8rem 0.3rem;
+  border: 3px double var(--wine);
+  border-radius: 6px;
+  background: rgba(251, 239, 201, 0.92);
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wine);
+  transform: rotate(9deg);
+  pointer-events: none;
+}
+.pg-cta.has-art .pg-stamp { top: 1.5rem; right: 2.25rem; font-size: 1.25rem; transform: rotate(-10deg); }
+html .pg-inline-cta .btn,
+html .pg-article-page .pg-cta a {
+  box-shadow: 4px 4px 0 var(--gold-strong);
+  transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+html .pg-inline-cta .btn:active,
+html .pg-article-page .pg-cta a:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--gold-strong); }
+@media (hover: hover) {
+  html .pg-inline-cta .btn:hover,
+  html .pg-article-page .pg-cta a:hover { box-shadow: 4px 4px 0 var(--gold-strong); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-cta-art svg, .pg-inline-cta-art svg { transform-origin: 50% 0; animation: cta-sway 7s ease-in-out infinite; }
+  .pg-cta.has-art:hover .pg-cta-art svg, .pg-inline-cta.has-art:hover .pg-inline-cta-art svg { animation-play-state: paused; }
+}
+@keyframes cta-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-1.2deg); } }
+@media (max-width: 760px) {
+  html .pg-inline-cta.has-art, html .pg-article-page .pg-cta.has-art { box-shadow: 5px 6px 0 rgba(143, 45, 31, 0.85); }
+  .pg-stamp { right: 1rem; font-size: 0.85rem; }
+  .pg-cta.has-art .pg-stamp { top: -1rem; right: 1rem; font-size: 1rem; }
+}
+
+/* Key takeaway: a pinned paper note instead of a dark slab. */
+html .pg-callout--takeaway {
+  position: relative;
+  background-color: #fffaf0;
+  border: 1.5px solid var(--ink);
+  border-left: 5px solid var(--wine);
+  border-radius: 3px;
+  box-shadow: 5px 6px 0 rgba(20, 17, 15, 0.08);
+}
+html .pg-callout--takeaway p { color: var(--ink-soft); }
+html .pg-callout--takeaway strong { color: var(--ink); }
+html .pg-callout--takeaway p:first-child > strong:first-child { color: var(--wine); }
+html .pg-article .pg-callout--takeaway a:not(.btn) { color: var(--wine); }

@@ -3,3 +3,4 @@ Allow: /
 Disallow: /api/
 
 Sitemap: https://www.aceiiit.in/sitemap.xml
+Sitemap: https://www.aceiiit.in/pyq/sitemap.xml

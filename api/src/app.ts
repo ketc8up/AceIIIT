@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import routes from './routes';
 import publicFiles from './static';
+import { pyqAdminRouter, pyqPublicRouter } from './pyq/routes';
 
 const app = express();
 
@@ -23,6 +24,8 @@ app.use(cors({ origin: config.CORS_ORIGINS.length > 0 ? config.CORS_ORIGINS : fa
 // only that route gets 2 MB. Receipt screenshots are multipart (multer, 5 MB), not JSON.
 // The first parser to read a body wins; the global one then skips it.
 app.use('/api/payments', express.json({ limit: '2mb' }));
+// PYQ Builder saves a whole paper (up to 200 questions with solutions) in one request.
+app.use('/api/admin/pyq', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '100kb' }));
 
 const limiterOptions = {
@@ -55,10 +58,14 @@ app.use('/api/receipts/upload', rateLimit({ ...limiterOptions, limit: 10 }));
 app.use('/api/coupons', rateLimit({ ...limiterOptions, limit: config.COUPON_LOOKUP_LIMIT_PER_MIN }));
 app.use('/api/internal', rateLimit({ ...limiterOptions, limit: 120 }));
 
+app.use('/api/admin/pyq', rateLimit({ ...limiterOptions, limit: 300 }), pyqAdminRouter);
 app.use('/api', routes);
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
+
+// PYQ Practice pages (server-rendered from the database). Public, cached at the edge.
+app.use('/pyq', rateLimit({ ...limiterOptions, limit: 240 }), pyqPublicRouter);
 
 // Only explicitly allowlisted frontend files are public (see static.ts).
 app.use(publicFiles);

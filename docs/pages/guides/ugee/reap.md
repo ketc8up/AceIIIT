@@ -90,6 +90,8 @@ See [how to analyse a mock](/analyse/mock-test-analysis), and the [UGEE study pl
 - **Memorising memory-based questions:** UGEE does not repeat its questions. Use [previous-year papers](/guides/ugee-previous-year-papers) for style, not answers.
 - **Neglecting Probability:** with 12 to 14 maths questions reported in 2026, heavy on Probability, start with our [probability guide](/guides/ugee/mathematics/probability).
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### How is REAP used in UGEE selection?

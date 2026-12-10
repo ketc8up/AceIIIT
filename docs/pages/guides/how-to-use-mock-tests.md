@@ -91,6 +91,8 @@ Our full method, with an error table and a worked example, is in [how to analyse
 - **Treating a mock score as a forecast:** Mocks differ in difficulty from the real paper. Use them to find what to fix, not to predict a rank.
 - **Ignoring SUPR because REAP is harder:** Applicants are filtered on SUPR first, so both sections need a comfortable margin.
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### When should I start UGEE mock tests?

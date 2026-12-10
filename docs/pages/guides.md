@@ -51,3 +51,5 @@ These guides are written by IIIT Hyderabad students who cleared UGEE themselves.
 - **[UGEE interview questions](/interview/ugee-interview-questions)** The kind of Maths, Physics and reasoning questions to prepare for.
 - **[Project questions](/interview/project-questions)** How to talk about your own projects with depth and honesty.
 - **[Problem solving in the interview](/interview/problem-solving)** How to think aloud and reason through a problem in front of a panel.
+
+[[cta:pyq]]

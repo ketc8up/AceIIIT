@@ -84,6 +84,8 @@ The AceIIIT mock portal records your time spent on each question, and Performanc
 
 [[cta:mock]]
 
+[[cta:pyq]]
+
 ## Frequently asked questions
 
 ### Should I attempt every question in UGEE?

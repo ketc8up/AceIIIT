@@ -296,3 +296,34 @@
 @media (prefers-reduced-motion: reduce) {
   .karvon-credit.is-armed .karvon-credit__mark polygon { animation: none; opacity: 1; transform: none; }
 }
+
+/* Phones: a compact footer. Brand and socials share one row, the four link columns sit
+   in a tight 2x2 grid, and the bottom bar is two short lines instead of five. Links keep
+   a 32px+ tap height (WCAG 2.2 target size minimum is 24px). */
+@media (max-width: 767.98px) {
+  .site-footer { padding: 2.25rem 0 calc(1.5rem + env(safe-area-inset-bottom)); }
+  .footer-container { gap: 1.75rem 1.25rem; }
+  .footer-brand { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 1rem; max-width: none; }
+  .footer-logo { font-size: 1.7rem; margin-bottom: 0; }
+  .footer-tagline { grid-column: 1 / -1; grid-row: 2; margin: 0.75rem 0 0; font-size: 0.88rem; line-height: 1.5; }
+  .footer-socials { justify-self: end; margin: 0; }
+  .social-link { width: 38px; height: 38px; }
+  .footer-col-title { margin-bottom: 0.5rem; font-size: 0.68rem; }
+  .footer-links { gap: 0; }
+  .footer-links a { padding: 0.32rem 0; font-size: 0.9rem; }
+  .footer-bottom { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1rem; margin-top: 1.75rem; padding-top: 1.1rem; }
+  .footer-bottom .copyright { font-size: 0.78rem; }
+  .footer-bottom .karvon-credit { order: 0; justify-self: end; }
+  .footer-bottom-links { grid-column: 1 / -1; gap: 0 1.1rem; }
+  .footer-bottom-links a { padding: 0.3rem 0; font-size: 0.78rem; }
+}
+@media (max-width: 380px) {
+  .footer-bottom { grid-template-columns: 1fr; }
+  .footer-bottom .karvon-credit { justify-self: start; }
+}
+@media (max-width: 767.98px) {
+  .footer-bottom { grid-template-columns: 1fr; gap: 0.4rem; }
+  .footer-bottom .copyright { order: 1; }
+  .footer-bottom-links { order: 2; }
+  .footer-bottom .karvon-credit { order: 3; justify-self: start; margin-top: 0.35rem; }
+}

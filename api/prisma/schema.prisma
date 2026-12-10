@@ -370,3 +370,74 @@ model Setting {
   updatedBy String?
   updatedAt DateTime @updatedAt
 }
+
+// ---------------------------------------------------------------------------
+// PYQ Practice (www.aceiiit.in/pyq). Papers are edited in the admin "PYQ Builder" and
+// rendered publicly by src/pyq. No student data is stored: attempts stay in the browser.
+// ---------------------------------------------------------------------------
+
+model PyqPaper {
+  id              String        @id @default(uuid())
+  slug            String        @unique
+  title           String
+  year            Int?
+  intro           String        @default("")
+  memoryNote      String        @default("")
+  seoTitle        String        @default("")
+  seoDescription  String        @default("")
+  /// [{ key: "SUPR" | "REAP", name, minutes, order }]
+  sections        Json
+  /// "draft" | "published"
+  status          String        @default("draft")
+  listed          Boolean       @default(true)
+  featured        Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  pdfQuestionsUrl String?
+  pdfSolutionsUrl String?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  questions       PyqQuestion[]
+  changes         PyqChange[]
+
+  @@index([status, deletedAt, sortOrder])
+}
+
+model PyqQuestion {
+  id            String   @id @default(uuid())
+  paperId       String
+  paper         PyqPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  position      Int
+  section       String
+  topic         String
+  difficulty    String   @default("medium")
+  recall        String   @default("full")
+  prompt        String
+  passage       String   @default("")
+  /// string[]
+  imageUrls     Json
+  /// string[]
+  options       Json
+  answer        Int
+  marks         Float
+  negativeMarks Float
+  hint          String   @default("")
+  approach      String   @default("")
+  explanation   String   @default("")
+  trap          String   @default("")
+  fasterMethod  String   @default("")
+
+  @@index([paperId, position])
+}
+
+/// Public change log shown on the paper page ("Answer to Q14 corrected").
+model PyqChange {
+  id        String   @id @default(uuid())
+  paperId   String
+  paper     PyqPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  note      String
+  createdAt DateTime @default(now())
+
+  @@index([paperId, createdAt])
+}

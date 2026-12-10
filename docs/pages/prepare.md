@@ -35,3 +35,5 @@ Start with the full study plan if you are new to UGEE. If the exam is close, jum
 - **[How to Use Mock Tests](/guides/how-to-use-mock-tests)** When to start taking full mocks, how often to take them and how to treat each one as practice for exam day.
 
 Not sure where you stand yet? [Take a free UGEE mock test](MOCK) first. Two full SUPR and REAP mocks are free on signup, and the analysis shows which of the pages above you need most.
+
+[[cta:pyq]]

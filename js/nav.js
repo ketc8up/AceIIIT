@@ -225,3 +225,20 @@
     if (!e.matches && isOpen()) setOpen(false, false);
   });
 })();
+
+// Calls to action play a short entrance the first time they scroll into view
+// (styles in page.css under .cta-anim). Without JS or with reduced motion they are static.
+(() => {
+  const ctas = document.querySelectorAll('.pg-cta.has-art, .pg-inline-cta.has-art');
+  if (!ctas.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('cta-anim');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('is-inview');
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.35 });
+  ctas.forEach((el) => io.observe(el));
+})();
