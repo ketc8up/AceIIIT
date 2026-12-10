@@ -64,8 +64,9 @@
         document.getElementById('auth-screen').style.display = 'none';
         resetIdleTimer();
 
-        // Fetch all data
+        // Fetch all data, and go back to the tab in the address (if any)
         loadDashboardData();
+        restoreTab();
       } catch(e) {
         showLoginError(e.message);
       } finally {
@@ -113,6 +114,18 @@
       document.getElementById('view-' + tabId).classList.add('active');
       document.getElementById('sidebar-nav').classList.remove('nav-open');
       document.querySelector('.mobile-menu-btn').setAttribute('aria-expanded', 'false');
+      // The open tab is kept in the address (#users, #pyq/...) so a refresh comes back to it.
+      // A tab may add more after a "/" (the PYQ Builder keeps the paper and question there).
+      if (location.hash.slice(1).split('/')[0] !== tabId) history.replaceState(null, '', '#' + tabId);
+    }
+
+    // Reopen the tab named in the address. A click, so other scripts that hook the
+    // same tab (the PYQ Builder) restore their own place too.
+    function restoreTab() {
+      const tabId = location.hash.slice(1).split('/')[0];
+      if (!tabId) return;
+      const el = Array.from(document.querySelectorAll('.nav-item[data-tab]')).find(n => n.dataset.tab === tabId);
+      if (el) el.click();
     }
 
     // One request loads the whole dashboard (/api/admin/dashboard). A newer load aborts an
@@ -591,4 +604,7 @@
       document.getElementById('auth-screen').style.display = 'none';
       resetIdleTimer();
       loadDashboardData().catch(() => logout());
+      // After every admin script has run, so their tab handlers are in place.
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restoreTab);
+      else restoreTab();
     }
