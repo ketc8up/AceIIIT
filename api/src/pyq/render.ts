@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import katex from 'katex';
+import { MATH_RE, mathParts } from './import';
 import { HUB_COVER, MOCK_CTA_ART, RELATED_HTML, SHELL } from './shell.generated';
 import { paperData, orderedQuestions, sectionsOf } from './service';
 
@@ -11,13 +13,57 @@ const LETTERS = 'ABCDEF';
 export const esc = (v: unknown): string =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Plain text with line breaks: paragraphs on blank lines, <br> on single newlines. */
-const textBlock = (v: string, cls: string): string =>
-  v
+// Self-hosted KaTeX 0.19 (vendor/katex, same files as the mock portal).
+const KATEX_CSS = '<link href="/vendor/katex/katex.min.css" rel="stylesheet">';
+const KATEX_SCRIPTS = '<script src="/vendor/katex/katex.min.js" defer></script><script src="/vendor/katex/contrib/auto-render.min.js" defer></script>';
+const MARK = '\uE000';
+
+/**
+ * Renders the maths in a question text on the server (same delimiters as the import and the
+ * portal), so search engines and the printed PDF get real formulas. Each formula becomes a
+ * placeholder first; the rest of the text is then escaped as before and the KaTeX HTML is
+ * put back. A formula KaTeX can't parse shows as its raw source (KaTeX's error colour).
+ */
+function mathMarked(v: unknown): { text: string; html: string[] } {
+  const src = String(v ?? '').replace(/\uE000/g, '');
+  const html: string[] = [];
+  const re = new RegExp(MATH_RE.source, 'g');
+  let text = '';
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    const { tex, display } = mathParts(m);
+    let out: string;
+    try {
+      out = katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'html', strict: 'ignore' });
+    } catch {
+      out = esc(m[0]);
+    }
+    text += src.slice(last, m.index).replace(/\\\$/g, () => '$') + MARK + html.length + MARK;
+    html.push(out);
+    last = m.index + m[0].length;
+  }
+  text += src.slice(last).replace(/\\\$/g, () => '$');
+  return { text, html };
+}
+
+const unmark = (escaped: string, html: string[]) => escaped.replace(/\uE000(\d+)\uE000/g, (_, i) => html[Number(i)] ?? '');
+
+/** One line of question text (an option): escaped, maths rendered, <br> on newlines. */
+const inlineText = (v: string): string => {
+  const { text, html } = mathMarked(v);
+  return unmark(esc(text).replace(/\n/g, '<br>'), html);
+};
+
+/** Question text with line breaks: paragraphs on blank lines, <br> on single newlines, maths rendered. */
+const textBlock = (v: string, cls: string): string => {
+  const { text, html } = mathMarked(v);
+  return text
     .split(/\n{2,}/)
     .filter((p) => p.trim())
-    .map((p) => '<p class="' + cls + '">' + esc(p).replace(/\n/g, '<br>') + '</p>')
+    .map((p) => '<p class="' + cls + '">' + unmark(esc(p).replace(/\n/g, '<br>'), html) + '</p>')
     .join('');
+};
 
 /** JSON for a <script type="application/json"> block: no "<" can end the element early. */
 const jsonForScript = (v: unknown): string =>
@@ -158,7 +204,7 @@ function questionItem(q: ReturnType<typeof orderedQuestions>[number]): string {
     (q.passage ? textBlock(q.passage, 'pyq-q-passage') : '') +
     textBlock(q.prompt, 'pyq-q-text') +
     q.imageUrls.map((u, i) => '<figure class="pyq-q-fig"><img src="' + esc(u) + '" alt="Figure ' + (i + 1) + ' for question ' + q.number + '" loading="lazy"></figure>').join('') +
-    '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + esc(o).replace(/\n/g, '<br>') + '</li>').join('') + '</ol>' +
+    '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + inlineText(o) + '</li>').join('') + '</ol>' +
     '<details class="pyq-sol"><summary>Answer and solution</summary>' +
     '<p class="pyq-answer"><strong>Answer: ' + LETTERS[q.answer] + '</strong></p>' +
     parts
@@ -205,7 +251,8 @@ function otherPapers(list: Summary[]): string {
 export function renderPaper(p: Paper, preview: boolean, others: Summary[] = []): string {
   const data = paperData(p, preview);
   const path = '/pyq/' + p.slug;
-  const pdfHref = p.pdfQuestionsUrl || data.links.print;
+  // The print view opens the print dialog by itself when it comes from this button.
+  const pdfHref = p.pdfQuestionsUrl || data.links.print + '?print=1';
   const changes = p.changes.slice(0, 10);
   const main =
     '<main class="page-main pg-article-page pyq-page">' +
@@ -284,8 +331,11 @@ export function renderPaper(p: Paper, preview: boolean, others: Summary[] = []):
       jsonLd,
     },
     main,
-    '<script src="/js/pyq/app.js" defer></script><script src="/js/pyq/entry.js" defer></script>',
-    '<link href="/css/pyq-hub.css" rel="stylesheet">',
+    // KaTeX first: js/pyq/app.js renders the maths in the exam, practice and review screens.
+    KATEX_SCRIPTS + '<script src="/js/pyq/app.js" defer></script><script src="/js/pyq/entry.js" defer></script>',
+    '<link href="/css/pyq-hub.css" rel="stylesheet">' + KATEX_CSS +
+      // .pyq-qlist is a grid: min-width:0 stops a wide formula from stretching its card.
+      '<style>.pyq-qlist>.pyq-q{min-width:0}.pyq-qlist .katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0;max-width:100%}</style>',
   );
 }
 
@@ -405,7 +455,7 @@ export function renderPrint(p: Paper): string {
       esc(q.marks) + ' / ' + esc(q.negativeMarks) + '</span></div>' +
       (q.passage ? textBlock(q.passage, 'pyq-q-passage') : '') + textBlock(q.prompt, 'pyq-q-text') +
       q.imageUrls.map((u) => '<figure class="pyq-q-fig"><img src="' + esc(u) + '" alt=""></figure>').join('') +
-      '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + esc(o) + '</li>').join('') + '</ol></li>')
+      '<ol class="pyq-opts" type="A">' + q.options.map((o) => '<li>' + inlineText(o) + '</li>').join('') + '</ol></li>')
     .join('');
   const grid =
     '<table class="pyq-print-grid"><thead><tr><th>Q</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead><tbody>' +
@@ -418,20 +468,42 @@ export function renderPrint(p: Paper): string {
     qs
       .map((q) =>
         '<div class="pyq-print-sol"><h3>Q' + q.number + ' · Answer ' + LETTERS[q.answer] + '</h3>' +
-        (q.approach ? textBlock(q.approach, 'pyq-sol-text') : '') + (q.explanation ? textBlock(q.explanation, 'pyq-sol-text') : '') +
-        (q.trap ? '<p class="pyq-sol-label">The trap</p>' + textBlock(q.trap, 'pyq-sol-text') : '') + '</div>')
+        (
+          [
+            ['hint', 'Hint', q.hint],
+            ['approach', 'Approach', q.approach],
+            ['explanation', 'Solution', q.explanation],
+            ['trap', 'The trap', q.trap],
+            ['fasterMethod', 'Faster method', q.fasterMethod],
+          ] as Array<[string, string, string]>
+        )
+          .filter(([, , v]) => v)
+          .map(([k, label, v]) => '<div class="pyq-sol-part" data-part="' + k + '"><p class="pyq-sol-label">' + label + '</p>' + textBlock(v, 'pyq-sol-text') + '</div>')
+          .join('') +
+        '</div>')
       .join('');
   return (
     '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">' +
     '<title>' + esc(p.title) + ' (print) | AceIIIT</title>' +
     '<meta name="robots" content="noindex, follow"><link rel="canonical" href="' + esc(url) + '">' +
     '<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Manrope:wght@400;600;700&family=Space+Mono&display=swap" rel="stylesheet">' +
-    '<link href="/css/design-system.css" rel="stylesheet"><link href="/css/pyq.css" rel="stylesheet">' +
-    '<style>@page{size:A4;margin:16mm 14mm 18mm}.pyq-print-footer{position:fixed;bottom:0;left:0;right:0;font:9px/1.4 "Space Mono",monospace;text-align:center;color:#555}' +
-    '@media screen{.pyq-print-footer{position:static;margin:24px 0}.pyq-print-bar{display:flex}}@media print{.pyq-print-bar{display:none}}' +
+    '<link href="/css/design-system.css" rel="stylesheet"><link href="/css/pyq.css" rel="stylesheet">' + KATEX_CSS +
+    // The footer and page numbers sit in the page margin (never over a formula). Maths,
+    // figures and each question stay whole on one page; js/pyq/print.js shrinks a display
+    // formula that is wider than the A4 text column.
+    '<style>@page{size:A4;margin:16mm 14mm 18mm;' +
+    '@bottom-center{content:"' + footer + '";font:7.5pt/1.4 "Space Mono",monospace;color:#555}' +
+    '@bottom-right{content:counter(page);font:7.5pt "Space Mono",monospace;color:#555}}' +
+    '.pyq-print-footer{margin:24px 0;font:9px/1.4 "Space Mono",monospace;text-align:center;color:#555}' +
+    '.pyq-print .pyq-qlist>.pyq-q{min-width:0}.pyq-print .katex{font-size:1.08em}.pyq-print .katex-display{overflow-x:auto;overflow-y:hidden;margin:.5em 0;padding:2px 0}' +
+    '.pyq-print .pyq-q-fig{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-q-fig img{max-width:100%;height:auto}' +
+    '.pyq-print .pyq-opts li{break-inside:avoid}.pyq-print .pyq-q-text,.pyq-print .pyq-sol-text,.pyq-print .pyq-opts{overflow-wrap:anywhere}' +
+    '@media screen{.pyq-print-bar{display:flex}}' +
+    '@media print{.pyq-print-bar,.pyq-print-footer{display:none}.pyq-print .katex-display{overflow:visible;break-inside:avoid;page-break-inside:avoid}' +
+    '.pyq-print .pyq-q{break-inside:avoid;page-break-inside:avoid}.pyq-print .pyq-opts{break-before:avoid}}' +
     '.pyq-print-bar{gap:12px;justify-content:center;padding:12px;background:#14110f}.pyq-print-bar button,.pyq-print-bar a{font:600 14px Manrope,sans-serif;padding:8px 14px;border-radius:6px;border:0;cursor:pointer;background:#c5a028;color:#14110f;text-decoration:none}' +
     '.pyq-print-qr svg{width:96px;height:96px}</style></head><body>' +
-    '<div class="pyq-print-bar"><button type="button" onclick="window.print()">Save as PDF / Print</button><a href="/pyq/' + esc(p.slug) + '">Back to the paper</a></div>' +
+    '<div class="pyq-print-bar"><button type="button" data-pyq-print>Save as PDF / Print</button><a href="/pyq/' + esc(p.slug) + '">Back to the paper</a></div>' +
     '<main class="pyq-print">' +
     '<section class="pyq-print-cover"><p class="pyq-print-brand">AceIIIT · UGEE PYQ Practice</p><h1>' + esc(p.title) + '</h1>' +
     '<ul>' + secs.map((s) => '<li>' + esc(s.name) + ': ' + qs.filter((q) => q.section === s.key).length + ' questions, ' + s.minutes + ' minutes</li>').join('') + '</ul>' +
@@ -443,9 +515,8 @@ export function renderPrint(p: Paper): string {
     '<section class="pyq-print-key"><h2>Answer key and solutions</h2>' + key +
     '<p>Get 2 full UGEE mocks free with rank, percentile and analysis: <strong>mock.aceiiit.in</strong></p></section>' +
     '</main><div class="pyq-print-footer">' + esc(footer) + '</div>' +
-    '<script src="/js/vendor/qrcode.js"></script>' +
-    '<script>(function(){var el=document.querySelector("[data-qr]");if(!el||typeof qrcode!=="function")return;' +
-    'var q=qrcode(0,"M");q.addData(el.getAttribute("data-qr"));q.make();el.innerHTML=q.createSvgTag({cellSize:3,margin:0});})();</script>' +
+    // No inline script (CSP script-src 'self'): QR code, print button and ?print=1 live in print.js.
+    '<script src="/js/vendor/qrcode.js" defer></script><script src="/js/pyq/print.js" defer></script>' +
     '</body></html>'
   );
 }

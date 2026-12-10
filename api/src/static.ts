@@ -66,7 +66,7 @@ const PUBLIC_PAGES = [
   'guides/how-to-track-preparation'
 ];
 
-const PUBLIC_DIRS = ['css', 'js', 'assets'];
+const PUBLIC_DIRS = ['css', 'js', 'assets', 'vendor'];
 
 const PUBLIC_FILES = ['saas/logo.js', 'favicon.ico'];
 
@@ -104,7 +104,7 @@ export const ADMIN_PAGE_HEADERS: Record<string, string> = {
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' blob: data:",
     "connect-src 'self'",
     "frame-src blob:",

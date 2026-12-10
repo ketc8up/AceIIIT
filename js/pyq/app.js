@@ -78,9 +78,17 @@
   var ALIGNED = /\t| {3,}\S/;
   // PYQ exception to the portal's reflow: a break next to a formula line stays, so constraints and
   // equations keep one per line. A formula line has a relation sign, or is short maths with few words.
+  // A line with inline LaTeX ($…$, \(…\)) is a formula line when it is mostly maths: at most one
+  // word outside the maths and no more prose than maths. "Let $f(x)=x^2$ for all real" is prose.
+  var INLINE_MATH = /\\\([\s\S]*?\\\)|\$(?:\\[\s\S]|[^\\$])+\$/g;
   function formula(line) {
     var t = line.trim();
     if (!t) return false;
+    var src = t.replace(/\\\$/g, '\uE001'), prose = src.replace(INLINE_MATH, '');
+    if (prose !== src) {
+      prose = prose.replace(/\s+/g, '');
+      return (prose.match(/[A-Za-z]{3,}/g) || []).length <= 1 && prose.length * 2 <= src.replace(/\s+/g, '').length;
+    }
     if (/[≥≤=<>≠≈→]/.test(t)) return true;
     return t.length <= 40 && /\d/.test(t) && /[+\-*/^×÷√()]/.test(t) && (t.match(/[A-Za-z]{3,}/g) || []).length <= 1;
   }
@@ -101,12 +109,65 @@
     }
     return out.replace(/\uE000(\d+)\uE000/g, function (m, n) { return blocks[Number(n)]; });
   }
+  // One text node with the newlines kept, as the portal's formatRichText (.rich-text is
+  // white-space: pre-wrap), so a display block typed over several lines ($$…$$, \[…\],
+  // \begin{align}…) reaches KaTeX auto-render whole. Then the maths is typeset in place.
   function lines(el, s) {
-    reflow(s).split('\n').forEach(function (line, i) {
-      if (i) el.appendChild(document.createElement('br'));
-      el.appendChild(document.createTextNode(line));
-    });
+    el.appendChild(document.createTextNode(reflow(s)));
+    math(el);
     return el;
+  }
+  // Portal renderLatexInElement: KaTeX auto-render with the portal's delimiters and options.
+  // Paper text only ever reaches the DOM as text nodes; auto-render swaps the maths in those
+  // nodes for KaTeX's own markup (trust is off, so \href, \url and \html* stay disabled).
+  // An escaped \$ is a literal dollar: it is swapped for a placeholder so it cannot open or
+  // close maths, put back as \$ inside maths (KaTeX prints $) and as $ in plain text.
+  // Without KaTeX (script blocked or still loading) the text stays as typed, source and all;
+  // the portal's retry (every 100 ms, 20 tries) then typesets it once KaTeX arrives. No CDN.
+  var MATH_OPTS = {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '\\[', right: '\\]', display: true },
+      { left: '\\(', right: '\\)', display: false },
+      { left: '$', right: '$', display: false },
+      { left: '\\begin{equation}', right: '\\end{equation}', display: true },
+      { left: '\\begin{align}', right: '\\end{align}', display: true },
+      { left: '\\begin{alignat}', right: '\\end{alignat}', display: true },
+      { left: '\\begin{gather}', right: '\\end{gather}', display: true },
+      { left: '\\begin{CD}', right: '\\end{CD}', display: true },
+      { left: '\\begin{matrix}', right: '\\end{matrix}', display: true },
+      { left: '\\begin{pmatrix}', right: '\\end{pmatrix}', display: true },
+      { left: '\\begin{bmatrix}', right: '\\end{bmatrix}', display: true },
+      { left: '\\begin{cases}', right: '\\end{cases}', display: true }
+    ],
+    throwOnError: false,
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    preProcess: function (m) { return m.replace(/\uE001/g, '\\$'); }
+  };
+  var mathWait = [], mathTries = 0;
+  function textNodes(el, fn) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, all = [];
+    while ((n = w.nextNode())) all.push(n);
+    all.forEach(fn);
+  }
+  function typeset(el) {
+    if (!/[$\\]/.test(el.textContent)) return;
+    textNodes(el, function (n) { if (n.data.indexOf('\\$') >= 0) n.data = n.data.replace(/\\\$/g, '\uE001'); });
+    try { window.renderMathInElement(el, MATH_OPTS); } catch (e) { /* keep the text as it is */ }
+    textNodes(el, function (n) { if (n.data.indexOf('\uE001') >= 0) n.data = n.data.replace(/\uE001/g, '$'); });
+  }
+  function math(el) {
+    if (window.renderMathInElement) return typeset(el);
+    if (mathTries >= 20 || !/[$\\]/.test(el.textContent)) return;
+    if (mathWait.push(el) > 1) return;
+    (function retry() {
+      mathTries++;
+      if (!window.renderMathInElement) {
+        if (mathTries < 20) setTimeout(retry, 100); else mathWait = [];
+        return;
+      }
+      mathWait.splice(0).forEach(function (x) { if (x.isConnected) typeset(x); });
+    })();
   }
   // cls is the full class list: "button button-primary" in the overlay (portal), "btn btn-secondary" on the page.
   function btn(label, cls, fn, a) {

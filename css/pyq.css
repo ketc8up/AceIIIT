@@ -1067,3 +1067,38 @@ html.pyq-lock, html.pyq-lock body { overflow: hidden; }
   .pyq-x .pr-page > div > .pr-sumlink { grid-column: 2; }
   .pyq-x .pr-page > div > .pr-filters .pr-count { margin: 4px 0 0; text-align: left; }
 }
+
+/* ==========================================================================
+   4. KaTeX maths in paper text
+   The portal's .rich-text KaTeX rules (portal.css: .rich-text .katex, .katex-display,
+   .katex-error, .analysis-solution-body .katex-display, .analysis-review-card .katex-display),
+   scoped like section 2. A formula is one block: inline maths wraps only between KaTeX's own
+   pieces (never mid-symbol, whatever overflow-wrap the text around it has), and wide display
+   maths scrolls sideways inside its own box instead of widening the screen.
+   ========================================================================== */
+.pyq-portal .rich-text .katex { white-space: normal; font-size: 1.05em; color: inherit; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.pyq-portal .rich-text .katex-display {
+  display: block;
+  margin: 0.8em 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  background: rgba(20, 17, 15, 0.03);
+  border-radius: 6px;
+  overscroll-behavior-x: contain;
+}
+.pyq-portal .rich-text .katex-display > .katex { white-space: nowrap; }
+.pyq-portal .analysis-solution-body .katex-display { margin: 0.75em 0 0.2em; padding: 2px 0 6px; background: none; border-radius: 0; }
+.pyq-portal .katex-error { color: #d9534f !important; font-family: monospace; }
+/* Grid and flex items holding paper text may shrink below a wide formula's width, so the
+   formula's own box scrolls and the practice page never scrolls sideways. */
+.pyq-x .pr-page > *,
+.pyq-x .pr-page > div > *,
+.pyq-portal .pr-card > *,
+.pyq-portal .analysis-review-card > *,
+.pyq-portal .analysis-solution > *,
+.pyq-portal .option-card > .rich-text,
+.pyq-portal .exam-option > .rich-text { min-width: 0; }
