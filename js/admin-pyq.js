@@ -556,7 +556,41 @@
           statusChip(p.status),
           h('span', { text: plural(count, 'question') }),
           h('span', { class: 'pyq-muted', text: 'Edited ' + fmtDate(p.updatedAt) }))),
-      h('button', { type: 'button', class: 'pyq-btn', id: `pyq-open-${p.id}`, 'aria-label': `Open ${title}`, onclick: e => openEditor(p.id, e.currentTarget), text: 'Open' }));
+      h('div', { class: 'pyq-paper-actions' },
+        h('button', { type: 'button', class: 'pyq-btn is-danger-text', id: `pyq-del-${p.id}`, 'aria-label': `Delete ${title}`, onclick: e => deleteFromList(p, e.currentTarget), text: 'Delete' }),
+        h('button', { type: 'button', class: 'pyq-btn', id: `pyq-open-${p.id}`, 'aria-label': `Open ${title}`, onclick: e => openEditor(p.id, e.currentTarget), text: 'Open' })));
+  }
+
+  // Delete straight from the list (same server call and wording as the paper settings dialog).
+  async function deleteFromList(p, btn) {
+    const title = p.title || 'Untitled paper';
+    const count = Number(p.questionCount) || 0;
+    const ok = await confirmDialog({
+      title: `Delete "${title}"?`,
+      message: [
+        `The paper and its ${plural(count, 'question')} are removed from the PYQ Builder.`,
+        p.status === 'published'
+          ? `It is published: students can no longer open it, and ${SITE}${p.slug} will say the paper was removed. This cannot be undone here.`
+          : 'It is a draft, so students never saw it. This cannot be undone here.'
+      ],
+      confirm: 'Delete paper',
+      danger: true
+    });
+    if (!ok) { btn.focus(); return; }
+    const done = busy(btn, 'Deleting…');
+    try {
+      await api('DELETE', `/papers/${encodeURIComponent(p.id)}`);
+      clearDraft(p.id);
+      state.papers = state.papers.filter(x => x.id !== p.id);
+      renderList();
+      toast(`Deleted "${title}".`);
+      const head = byId('pyq-list-h');
+      if (head) head.focus();
+      loadPapers('pyq-list-h');
+    } catch (err) {
+      done();
+      report(err);
+    }
   }
 
   // HTML5 drag and drop on a handle. The up/down buttons are the keyboard and touch alternative.
