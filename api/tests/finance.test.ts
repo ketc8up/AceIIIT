@@ -83,6 +83,18 @@ describe('finance ledger', () => {
     expect(msgs).toMatch(/withdrawal has no date/);
   });
 
+  it('flags a withdrawal or expense entered twice, but not different amounts on one day', () => {
+    const l = normalizeLedger(legacy);
+    const sh = l.years['2026'];
+    const msgs = () => checkSheet(sh, computeSheet(sh)).map(c => c.message).join('\n');
+    sh.withdrawals.push({ id: 'w9', date: '2026-04-30', amount: 1000, by: 'p1', note: '' });
+    expect(msgs()).not.toMatch(/Entered twice/);
+    sh.withdrawals.push({ id: 'w10', date: '2026-04-30', amount: 4000, by: 'p1', note: '' });
+    expect(msgs()).toMatch(/Priyanshu has 2 withdrawals of Rs 4000 on 2026-04-30/);
+    sh.expenses.push({ ...sh.expenses[1], id: 'e9' });
+    expect(msgs()).toMatch(/Expense "domain" of Rs 116.82 appears 2 times/);
+  });
+
   it('cleans junk input', () => {
     expect(money('₹1,499.005')).toBe(1499.01);
     expect(money('abc')).toBe(0);

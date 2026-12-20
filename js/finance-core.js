@@ -93,6 +93,12 @@
     const names = new Map();
     sheet.streams.forEach(s => { const k = s.name.trim().toLowerCase(); if (k) names.set(k, (names.get(k) || 0) + 1); });
     names.forEach((n, k) => { if (n > 1) out.push({ level: 'warn', section: 'streams', message: `Stream "${k}" appears ${n} times.` }); });
+    const dupKey = new Map();
+    sheet.withdrawals.forEach(w => { if (w.amount > 0) { const k = `${w.by}|${w.date}|${w.amount}`; dupKey.set(k, (dupKey.get(k) || 0) + 1); } });
+    dupKey.forEach((n, k) => { if (n > 1) { const [by, date, amt] = k.split('|'); const who = (sheet.people.find(p => p.id === by) || { name: 'Someone' }).name; out.push({ level: 'warn', section: 'withdrawals', message: `${who} has ${n} withdrawals of Rs ${amt} on ${date || 'no date'}. Entered twice?` }); } });
+    const dupExp = new Map();
+    sheet.expenses.forEach(e => { if (e.amount > 0) { const k = `${e.name.trim().toLowerCase()}|${e.amount}|${e.date}`; dupExp.set(k, (dupExp.get(k) || 0) + 1); } });
+    dupExp.forEach((n, k) => { if (n > 1) out.push({ level: 'warn', section: 'expenses', message: `Expense "${k.split('|')[0] || 'unnamed'}" of Rs ${k.split('|')[1]} appears ${n} times.` }); });
     return out;
   }
 

@@ -104,7 +104,7 @@
   async function load() {
     if (S.loading || !token) return;
     S.loading = true; render();
-    try { adopt(await api('/')); S.loaded = true; S.dirty = false; S.undo = []; S.redo = []; }
+    try { adopt(await api('/')); S.loaded = true; S.dirty = false; S.undo = []; S.redo = []; loadSales(true); }
     catch (e) { S.saveError = e.message; }
     S.loading = false; render();
   }
@@ -181,6 +181,7 @@
     kids.push(header());
     if (S.conflict) kids.push(conflictBanner());
     kids.push(tabBar());
+    if (['overview', 'streams', 'expenses', 'withdrawals'].includes(S.tab)) kids.push(quickAdd());
     const panel = { overview, streams, expenses, withdrawals, discounts, sales: salesPanel, history }[S.tab]();
     kids.push(h('div', { class: 'fin-panel', id: 'fin-panel', role: 'tabpanel', 'aria-labelledby': 'fin-tab-' + S.tab }, panel));
     fill(rootEl, ...kids);
@@ -199,6 +200,7 @@
         h('button', { onclick: importDialog }, 'Import from old sheet'),
         h('button', { onclick: exportCsv }, 'Export year as CSV'),
         h('button', { onclick: exportJson }, 'Download full backup (JSON)'),
+        h('button', { onclick: printStatements }, 'Print partner statements'),
         h('button', { onclick: () => { S.tab = 'history'; render(); loadSnapshots(); } }, 'Versions and restore'),
         h('button', { class: 'danger', onclick: deleteYear, disabled: years.length < 2 }, `Delete ${S.year} workspace`)));
     return h('div', { class: 'fin-head' },
@@ -268,7 +270,8 @@
           pending ? ` ${pending} expense${pending > 1 ? 's' : ''} still pending.` : ''),
         list.length ? h('ul', null, list.map(x => h('li', { class: x.level }, h('span', { class: 'fin-dot', 'aria-hidden': 'true' }), x.message, ' ',
           h('button', { class: 'fin-link', onclick: () => { S.tab = x.section === 'people' ? 'overview' : x.section; render(); } }, 'Open')))) : null,
-        list.length && pending ? h('p', { class: 'muted' }, `${pending} expense${pending > 1 ? 's' : ''} still pending.`) : null);
+        list.length && pending ? h('p', { class: 'muted' }, `${pending} expense${pending > 1 ? 's' : ''} still pending.`) : null,
+        driftNote());
     });
 
     // Partners
@@ -299,7 +302,7 @@
           h('ul', { class: 'fin-payouts' }, rows.map(r => h('li', null,
             h('span', null, r.kind === 'pay' ? `Pay ${r.name}` : `${r.name} returns to pool`),
             h('strong', { class: 'num' }, fmt(r.amount)),
-            r.kind === 'pay' ? h('button', { class: 'fin-btn ghost', onclick: () => recordPayout(r) }, 'Record as withdrawal') : null))));
+            r.kind === 'pay' ? h('button', { class: 'fin-link', onclick: () => recordPayout(r) }, 'Record as withdrawal') : null))));
       }));
 
     const budget = h('section', { class: 'fin-section' },
@@ -308,7 +311,8 @@
         h('label', null, 'Keep in reserve (₹)', numInput(sh.budget, 'reserve', 'budget')),
         h('label', null, 'Monthly burn if no dated expenses (₹)', numInput(sh.budget, 'monthlyBurn', 'budget'))));
 
-    return [hero, checks, people, h('div', { class: 'fin-grid' }, payouts, budget)];
+    if (!S.sales[S.year] && !S.salesLoading) loadSales(true);
+    return [hero, checks, people, flowChart(), h('div', { class: 'fin-grid' }, payouts, budget)];
   }
   const pp = (c, id) => c.sum.people.find(x => x.id === id) || {};
   function stat(label, fn) { return h('div', null, h('dt', null, label), live(h('dd', { class: 'num' }), (el, c) => { el.textContent = fn(c); })); }
@@ -367,7 +371,13 @@
         h('select', { class: 'fin-in fin-link-sel', 'aria-label': 'Linked product', title: 'Link to a product to compare with real sales', onchange: e => mutate(() => { s.productCode = e.target.value; if (!s.productCode) s.auto = false; }, '', true) },
           h('option', { value: '' }, 'Not linked to a product'),
           cat.map(p => h('option', { value: p.code, selected: p.code === s.productCode }, `${p.name} (${p.code})`)),
-          s.productCode && !cat.some(p => p.code === s.productCode) ? h('option', { value: s.productCode, selected: true }, s.productCode) : null)),
+          s.productCode && !cat.some(p => p.code === s.productCode) ? h('option', { value: s.productCode, selected: true }, s.productCode) : null),
+        s.productCode ? (() => {
+          const shared = sh.streams.filter(x => x.productCode === s.productCode).length > 1;
+          return h('label', { class: 'fin-sync', title: shared ? 'Another stream is linked to the same product (a combo split). Auto sync works with one stream per product.' : 'Quantity and average price follow verified sales every time this page loads.' },
+            h('input', { type: 'checkbox', checked: s.auto && !shared, disabled: shared, onchange: e => { mutate(() => { s.auto = e.target.checked; }, '', true); if (e.target.checked) autoSync(); } }),
+            shared ? ' Shared with another stream' : ' Keep in sync with sales');
+        })() : null),
       h('td', { 'data-label': 'Price (₹)' }, numInput(s, 'price', 'streams', { label: 'Price' })),
       h('td', { 'data-label': 'Qty' }, numInput(s, 'qty', 'streams', { step: '1', label: 'Quantity' })),
       calcCell('Gross', c => fmt((c.sum.streams.find(x => x.id === s.id) || {}).gross)),
@@ -381,7 +391,7 @@
         el.textContent = t + '%'; el.classList.toggle('neg', Math.abs(t - 100) > 0.01 && s.price * s.qty > 0);
       }),
       h('td', { class: 'row-actions' },
-        h('button', { class: 'fin-x', title: 'Make the split add up to 100% by adjusting the last partner', onclick: () => mutate(() => balanceSplit(s)) }, 'Fix %'),
+        live(h('button', { class: 'fin-x', title: 'Make the split add up to 100% by adjusting the last partner', onclick: () => mutate(() => balanceSplit(s)) }, 'Fix %'), (el, c) => { const t = (c.sum.streams.find(x => x.id === s.id) || {}).shareTotal; el.hidden = Math.abs(t - 100) <= 0.01; }),
         delBtn(sh.streams, s, s.name || 'stream'))));
     const foot = h('tr', null, h('td', null, 'Total'), h('td'), calcCell('Qty', c => String(sh.streams.reduce((a, s) => a + s.qty, 0))), calcCell('Gross', c => fmt(c.sum.gross)),
       sh.people.map(p => calcCell(p.name, c => fmt(pp(c, p.id).grossShare))), h('td'), h('td'));
@@ -498,6 +508,202 @@
     ];
   }
 
+  // ── Smart helpers: links, auto sync, drift ───────────────────────────────
+  const STOP = new Set(['the', 'and', 'paid', 'series', 'pack', 'plus', 'only', 'test', 'tests', 'course']);
+  const tokens = t => new Set(String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)));
+  /** Best unlinked stream for a product by shared words in the name or code (e.g. "Mock Test" for MOCK_SERIES). */
+  function suggestStream(p) {
+    const pt = new Set([...tokens(p.productName), ...tokens(p.productCode)]);
+    let best = null; let bestScore = 0;
+    sheet().streams.filter(s => !s.productCode).forEach(s => {
+      const st = tokens(s.name); if (!st.size) return;
+      const shared = [...st].filter(w => pt.has(w)).length;
+      const score = shared / new Set([...st, ...pt]).size;
+      if (shared && score > bestScore) { best = s; bestScore = score; }
+    });
+    return bestScore >= 0.25 ? best : null;
+  }
+  function linkStream(s, p) { mutate(() => { s.productCode = p.productCode; }); toast(`Linked "${s.name}" to ${p.productName}.`); }
+
+  /** Streams marked "keep in sync" follow verified sales (one stream per product only). */
+  function autoSync() {
+    const rep0 = S.sales[S.year]; if (!rep0 || S.conflict) return;
+    const sh = sheet(); const changes = [];
+    sh.streams.filter(s => s.auto && s.productCode).forEach(s => {
+      if (sh.streams.filter(x => x.productCode === s.productCode).length !== 1) return;
+      const p = rep0.products.find(x => x.productCode === s.productCode);
+      const qty = p ? p.qty : 0; const price = p && p.qty ? Math.round(p.collected / p.qty * 100) / 100 : s.price;
+      if (s.qty !== qty || Math.abs(s.price - price) >= 0.01) changes.push([s, qty, price]);
+    });
+    if (!changes.length) return;
+    mutate(() => changes.forEach(([s, qty, price]) => { s.qty = qty; s.price = price; }));
+    S.pendingAction = 'sync';
+    toast(`Synced ${changes.map(c => c[0].name || 'stream').join(', ')} from verified sales.`);
+  }
+
+  /** Linked products whose ledger revenue differs from what was actually collected. */
+  function drift() {
+    const rep0 = S.sales[S.year]; if (!rep0) return [];
+    const sh = sheet();
+    return rep0.products.map(p => {
+      const ls = sh.streams.filter(s => s.productCode && s.productCode === p.productCode);
+      if (!ls.length) return null;
+      const d = Math.round((p.collected - ls.reduce((a, s) => a + s.price * s.qty, 0)) * 100) / 100;
+      return Math.abs(d) >= 0.01 ? { p, d } : null;
+    }).filter(Boolean);
+  }
+  function driftNote() {
+    const list = drift();
+    const rep0 = S.sales[S.year];
+    const unlinked = rep0 ? rep0.products.filter(p => !sheet().streams.some(s => s.productCode === p.productCode)).length : 0;
+    if (!list.length && !unlinked) return null;
+    return h('p', { class: 'fin-drift' },
+      list.length ? `${list.map(x => `${x.p.productName} ${x.d > 0 ? 'has ' + fmt(x.d) + ' more in verified sales than' : 'is ' + fmt(-x.d) + ' higher in the ledger than in'} ${x.d > 0 ? 'the ledger' : 'sales'}`).join('; ')}. ` : '',
+      unlinked ? `${unlinked} product${unlinked > 1 ? 's are' : ' is'} not linked to a stream yet. ` : '',
+      h('button', { class: 'fin-link', onclick: () => { S.tab = 'sales'; render(); } }, 'Review in Sales sync'));
+  }
+
+  // ── Money in vs out per month ────────────────────────────────────────────
+  function flowChart() {
+    return live(h('section', { class: 'fin-section' }), (el, c) => {
+      const rep0 = S.sales[S.year];
+      const months = Array.from({ length: 12 }, (_, i) => `${S.year}-${String(i + 1).padStart(2, '0')}`);
+      const inM = months.map(m => (rep0 ? (rep0.months.find(x => x.month === m) || {}).collected || 0 : 0));
+      const outM = months.map(m => c.sh.expenses.filter(e => e.date.startsWith(m) && e.paidFrom !== 'personal').reduce((a, e) => a + e.amount, 0)
+        + c.sh.withdrawals.filter(w => w.date.startsWith(m)).reduce((a, w) => a + w.amount, 0));
+      const undated = c.sh.withdrawals.filter(w => !w.date).length + c.sh.expenses.filter(e => !e.date).length;
+      if (!inM.some(Boolean) && !outM.some(Boolean)) { fill(el); return; }
+      const max = Math.max(1, ...inM, ...outM);
+      const W = 720, H = 190, pl = 8, pr = 8, pt = 24, pb = 26, bw = (W - pl - pr) / 12;
+      const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fin-chart', role: 'img', 'aria-label': `Money in and out per month in ${S.year}` });
+      g.append(svg('line', { x1: pl, x2: W - pr, y1: H - pb, y2: H - pb, class: 'axis' }));
+      const tip = h('div', { class: 'fin-tip', hidden: true });
+      const nowKey = new Date().toISOString().slice(0, 7);
+      const bar = (x0, x1, v, cls) => {
+        const bh = (v / max) * (H - pt - pb); if (bh <= 0) return;
+        const r = Math.min(4, bh), yb = H - pb, yt = yb - bh;
+        g.append(svg('path', { d: `M${x0},${yb} V${yt + r} Q${x0},${yt} ${x0 + r},${yt} H${x1 - r} Q${x1},${yt} ${x1},${yt + r} V${yb} Z`, class: cls }));
+      };
+      const peak = inM.indexOf(Math.max(...inM));
+      months.forEach((m, i) => {
+        const x = pl + i * bw, mid = x + bw / 2;
+        bar(x + bw * 0.14, mid - 1, inM[i], 'bar' + (m === nowKey ? ' current' : ''));
+        bar(mid + 1, x + bw * 0.86, outM[i], 'bar out' + (m === nowKey ? ' current' : ''));
+        if (i === peak && inM[i] > 0) { const t = svg('text', { x: x + bw * 0.32, y: H - pb - (inM[i] / max) * (H - pt - pb) - 8, class: 'val', 'text-anchor': 'middle' }); t.textContent = fmtShort(inM[i]); g.append(t); }
+        const label = new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short' });
+        const lt = svg('text', { x: mid, y: H - 8, class: 'lbl' + (m === nowKey ? ' now' : ''), 'text-anchor': 'middle' }); lt.textContent = label; g.append(lt);
+        const hit = svg('rect', { x, y: 0, width: bw, height: H, class: 'hit', tabindex: '0', 'aria-label': `${label}: in ${fmt(inM[i])}, out ${fmt(outM[i])}` });
+        const show = () => { tip.textContent = `${label}: in ${fmt(inM[i])} · out ${fmt(outM[i])} · net ${fmt(inM[i] - outM[i])}`; tip.hidden = false; tip.style.left = (mid / W * 100) + '%'; };
+        hit.addEventListener('mouseenter', show); hit.addEventListener('focus', show);
+        hit.addEventListener('mouseleave', () => { tip.hidden = true; }); hit.addEventListener('blur', () => { tip.hidden = true; });
+        g.append(hit);
+      });
+      const totIn = inM.reduce((a, b) => a + b, 0), totOut = outM.reduce((a, b) => a + b, 0);
+      fill(el,
+        h('div', { class: 'fin-section-head' }, h('h3', null, 'Money in and out per month'),
+          h('div', { class: 'fin-legend' }, h('span', null, h('span', { class: 'fin-swatch s0' }), `In: verified sales ${fmtShort(totIn)}`), h('span', null, h('span', { class: 'fin-swatch s1' }), `Out: pool expenses and withdrawals ${fmtShort(totOut)}`))),
+        h('div', { class: 'fin-chart-wrap' }, g, tip),
+        rep0 ? null : h('p', { class: 'muted small' }, 'Sales are loading, so money in is not shown yet.'),
+        undated ? h('p', { class: 'muted small' }, `${undated} undated row${undated > 1 ? 's are' : ' is'} not in the chart.`) : null);
+    });
+  }
+
+  // ── Quick add ────────────────────────────────────────────────────────────
+  /**
+   * Parses one line like "Arco paid 499 domain personally", "Priyanshu withdrew 2k yesterday" or
+   * "sold 3 mock test". Returns a preview and an apply function, or null when it can't tell.
+   */
+  function parseQuick(text) {
+    const sh = sheet(); let t = ' ' + text.trim().toLowerCase() + ' ';
+    if (!t.trim()) return null;
+    let date = today();
+    const iso = t.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    if (iso) { date = iso[1]; t = t.replace(iso[0], ' '); }
+    else if (/\byesterday\b/.test(t)) { date = new Date(Date.now() + 5.5 * 3600e3 - 86400e3).toISOString().slice(0, 10); t = t.replace(/\byesterday\b/, ' '); }
+    else {
+      const dm = t.match(/\b(?:on\s+)?(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/);
+      if (dm) { const mi = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(dm[2]) / 3 + 1; date = `${S.year}-${String(mi).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`; t = t.replace(dm[0], ' '); }
+      t = t.replace(/\btoday\b/, ' ');
+    }
+    const who = sh.people.find(p => new RegExp('\\b' + p.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t));
+    if (who) t = t.replace(new RegExp('\\b' + who.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), ' ');
+    const sold = t.match(/\b(?:sold|sale|sales)\s+(\d+)\s+(.+?)\s*$/);
+    if (sold) {
+      const want = tokens(sold[2]);
+      const st = sh.streams.map(s => [s, [...tokens(s.name)].filter(w => want.has(w)).length]).sort((a, b) => b[1] - a[1])[0];
+      if (!st || !st[1]) return { error: `No stream matches "${sold[2].trim()}".` };
+      const n = Number(sold[1]);
+      return { label: `Revenue: ${st[0].name} quantity ${st[0].qty} → ${st[0].qty + n}`, apply: () => { st[0].qty += n; } };
+    }
+    const am = t.match(/(?:₹|rs\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|thousand|l|lakh)?\b/);
+    if (!am) return { error: 'Add an amount, for example 499 or 2k.' };
+    let amount = Number(am[1].replace(',', '.')) * (am[2] ? (/^l/.test(am[2]) ? 100000 : 1000) : 1);
+    amount = Math.round(amount * 100) / 100;
+    t = t.replace(am[0], ' ');
+    const isW = /\b(withdrew|withdraw|withdrawal|took|take|payout|cashed|cash out)\b/.test(t);
+    const personal = /\b(personally|own pocket|from pocket|my pocket|himself|herself|themselves)\b/.test(t);
+    t = t.replace(/\b(withdrew|withdraw|withdrawal|took|take|payout|cashed|cash out|paid|pay|spent|spend|bought|buy|expense|for|on|personally|own pocket|from pocket|my pocket|himself|herself|themselves|from|pool|rs|inr)\b/g, ' ').replace(/[₹]/g, ' ').replace(/\s+/g, ' ').trim();
+    const name = t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+    const by = who || sh.people[0];
+    if (!by) return { error: 'Add a partner first.' };
+    if (isW) return { label: `Withdrawal: ${by.name} took ${fmt(amount)} on ${date}${name ? ' (' + name + ')' : ''}`, apply: () => sh.withdrawals.push({ id: newId('w'), date, amount, by: by.id, note: name }) };
+    if (!name) return { error: 'Say what the expense was for, for example "Arco paid 499 domain".' };
+    return { label: `Expense: ${name} ${fmt(amount)}, paid by ${by.name} from ${personal ? 'own pocket (credited back)' : 'the company pool'}, ${date}`,
+      apply: () => sh.expenses.push({ id: newId('e'), name, amount, by: by.id, done: true, notes: '', date, category: guessCategory(name), paidFrom: personal ? 'personal' : 'pool' }) };
+  }
+  function guessCategory(name) {
+    const n = name.toLowerCase();
+    const known = Object.values(S.ledger.years).flatMap(y => y.expenses).find(e => e.category && e.name.toLowerCase() === n);
+    if (known) return known.category;
+    if (/domain|hosting|vercel|server|supabase|email/.test(n)) return 'Hosting and domain';
+    if (/reel|boost|ads?|promo|instagram|marketing/.test(n)) return 'Marketing';
+    if (/party|biryani|food|treat|dinner|lunch/.test(n)) return 'Team';
+    return '';
+  }
+  function quickAdd() {
+    const preview = h('span', { class: 'fin-quick-preview muted small', 'aria-live': 'polite' }, 'Try: Arco paid 499 domain personally · Priyanshu withdrew 2k yesterday · sold 3 mock test');
+    let parsed = null;
+    const input = h('input', { type: 'text', class: 'fin-in', placeholder: 'Quick add an expense, withdrawal or sale', 'aria-label': 'Quick add', autocomplete: 'off', maxlength: 200,
+      oninput: e => { parsed = parseQuick(e.target.value); preview.textContent = !e.target.value.trim() ? '' : parsed ? (parsed.error || parsed.label + '. Press Enter to add.') : ''; preview.classList.toggle('neg', !!(parsed && parsed.error)); },
+      onkeydown: e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!parsed || parsed.error) return;
+        const label = parsed.label;
+        mutate(parsed.apply);
+        toast('Added. ' + label + '. Undo with Ctrl+Z.');
+        requestAnimationFrame(() => { const i = rootEl.querySelector('.fin-quick input'); if (i) i.focus(); });
+      } });
+    return h('div', { class: 'fin-quick' }, input, preview);
+  }
+
+  // ── Partner statements (print) ───────────────────────────────────────────
+  function printStatements() {
+    const sh = sheet(); const sum = core.computeSheet(sh);
+    const box = h('div', { id: 'fin-print' });
+    sum.people.forEach(p => {
+      const streamsRows = sh.streams.filter(s => (s.shares[p.id] || 0) > 0).map(s => h('tr', null, h('td', null, s.name), h('td', { class: 'num' }, `${s.qty} × ${fmt(s.price)}`), h('td', { class: 'num' }, `${s.shares[p.id]}%`), h('td', { class: 'num' }, fmt(s.price * s.qty * s.shares[p.id] / 100))));
+      const wd = sh.withdrawals.filter(w => w.by === p.id).sort((a, b) => a.date.localeCompare(b.date));
+      box.append(h('section', { class: 'fin-statement' },
+        h('h1', null, `${p.name}: statement for ${S.year}`),
+        h('p', null, `AceIIIT company money. Printed ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, ledger version ${S.rev}.`),
+        h('table', null, h('tbody', null,
+          h('tr', null, h('td', null, 'Share of revenue'), h('td', { class: 'num' }, fmt(p.grossShare))),
+          h('tr', null, h('td', null, `Equal share of expenses (${fmt(sum.expenses)} / ${sum.people.length})`), h('td', { class: 'num' }, '− ' + fmt(p.equalExpenseShare))),
+          p.reimbursable ? h('tr', null, h('td', null, 'Paid from own pocket, credited back'), h('td', { class: 'num' }, '+ ' + fmt(p.reimbursable))) : null,
+          h('tr', null, h('td', null, 'Withdrawn'), h('td', { class: 'num' }, '− ' + fmt(p.withdrawn))),
+          h('tr', { class: 'total' }, h('td', null, p.net < 0 ? 'Owes the pool' : 'Balance still due'), h('td', { class: 'num' }, fmt(Math.abs(p.net)))))),
+        h('h2', null, 'Revenue share by stream'),
+        h('table', null, h('thead', null, h('tr', null, h('th', null, 'Stream'), h('th', { class: 'num' }, 'Sold'), h('th', { class: 'num' }, 'Share'), h('th', { class: 'num' }, 'Amount'))), h('tbody', null, streamsRows)),
+        h('h2', null, 'Withdrawals'),
+        wd.length ? h('table', null, h('tbody', null, wd.map(w => h('tr', null, h('td', null, w.date || 'no date'), h('td', null, w.note || ''), h('td', { class: 'num' }, fmt(w.amount)))))) : h('p', null, 'None.')));
+    });
+    document.body.append(box);
+    const done = () => { box.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+  }
+
   // ── Sales sync ───────────────────────────────────────────────────────────
   async function loadSales(quiet) {
     const year = S.year;
@@ -507,13 +713,18 @@
     try { S.sales[year] = await api('/sales?year=' + encodeURIComponent(year)); }
     catch (e) { S.salesError = e.message; }
     S.salesLoading = false;
-    if (S.tab === 'sales' || (S.tab === 'streams' && !(document.activeElement && rootEl.contains(document.activeElement)))) render();
+    if (S.sales[year] && year === S.year) autoSync();
+    const typing = document.activeElement && rootEl.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
+    if (S.tab === 'sales' || (!typing && ['streams', 'overview'].includes(S.tab))) render();
   }
 
   function salesPanel() {
     const rep = S.sales[S.year];
+    const sugg = rep0 => rep0 ? rep0.products.map(p => [p, suggestStream(p)]).filter(([p, st]) => st && !sheet().streams.some(x => x.productCode === p.productCode)) : [];
+    const pairs = sugg(S.sales[S.year]);
     const head = sectionHead('Sales sync', `Verified payments for ${S.year}, one per order. Coupon discounts are split across the products in an order by list price.`, null, null,
-      h('button', { class: 'fin-btn ghost', onclick: () => loadSales(), disabled: S.salesLoading }, S.salesLoading ? 'Loading…' : 'Refresh'));
+      [pairs.length ? h('button', { class: 'fin-btn', onclick: () => { mutate(() => pairs.forEach(([p, st]) => { if (!st.productCode) st.productCode = p.productCode; })); toast(`Linked ${pairs.length} stream${pairs.length > 1 ? 's' : ''} by name. Check them on the Revenue tab.`); } }, `Link ${pairs.length} suggested`) : null,
+       h('button', { class: 'fin-btn ghost', onclick: () => loadSales(), disabled: S.salesLoading }, S.salesLoading ? 'Loading…' : 'Refresh')]);
     if (!rep) return [head, h('p', { class: 'muted' }, S.salesError ? 'Could not load sales: ' + S.salesError : 'Loading sales…')];
     const sh = sheet();
     const linked = code => sh.streams.filter(s => s.productCode && s.productCode === code);
@@ -532,8 +743,10 @@
         h('td', { class: 'num', 'data-label': 'In ledger' }, ls.length ? `${ledgerQty} · ${fmt(ledgerGross)}` : h('span', { class: 'muted' }, 'not linked')),
         h('td', { class: 'num' + (ls.length && Math.abs(diff) >= 0.01 ? ' neg' : ''), 'data-label': 'Difference' }, ls.length ? (Math.abs(diff) < 0.01 ? 'matches' : (diff > 0 ? '+' : '') + fmt(diff)) : '–'),
         h('td', { class: 'row-actions' }, ls.length
-          ? h('button', { class: 'fin-btn ghost', disabled: Math.abs(diff) < 0.01, onclick: () => applySale(p, ls) }, 'Update ledger')
-          : h('button', { class: 'fin-btn ghost', onclick: () => addFromSale(p) }, 'Add as stream')));
+          ? (Math.abs(diff) < 0.01 ? h('span', { class: 'muted small' }, ls.some(x => x.auto) ? 'auto sync on' : '') : h('button', { class: 'fin-link', onclick: () => applySale(p, ls) }, ls.length > 1 ? 'Edit by hand' : 'Update ledger'))
+          : (() => { const sug = suggestStream(p); return h('span', { class: 'fin-row end-inline' },
+              sug ? h('button', { class: 'fin-link', onclick: () => linkStream(sug, p) }, `Link to "${sug.name}"`) : null,
+              h('button', { class: 'fin-link', onclick: () => addFromSale(p) }, 'Add as stream')); })()));
     });
 
     const gst = rep.gst;
