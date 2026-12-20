@@ -65,18 +65,23 @@ async function main() {
     if (!apply) { console.log('\nDry run. Add --apply to write.'); return; }
 
     const value = JSON.stringify({ rev: rev + 1, updatedAt: now, updatedBy: 'Import from old sheet', ledger: next });
-    await prisma.$transaction(async tx => {
-      if (fresh) { await tx.setting.create({ data: { key: LEDGER_KEY, value, updatedBy: 'finance:seed' } }); return; }
-      const res = await tx.setting.updateMany({ where: { key: LEDGER_KEY, value: row!.value }, data: { value, updatedBy: 'finance:seed' } });
-      if (res.count !== 1) throw new Error('The ledger changed while seeding. Run it again.');
-      const snapRow = await tx.setting.findUnique({ where: { key: SNAPSHOT_KEY } });
-      let snaps: unknown[] = [];
-      try { snaps = snapRow ? JSON.parse(snapRow.value) : []; } catch { snaps = []; }
-      if (!Array.isArray(snaps)) snaps = [];
-      snaps.unshift({ rev, at: stored.updatedAt, by: stored.updatedBy, reason: 'before seed', ledger: current });
-      const snapValue = JSON.stringify(snaps.slice(0, MAX_SNAPSHOTS));
-      await tx.setting.upsert({ where: { key: SNAPSHOT_KEY }, create: { key: SNAPSHOT_KEY, value: snapValue, updatedBy: 'finance:seed' }, update: { value: snapValue, updatedBy: 'finance:seed' } });
-    });
+    // One atomic compare-and-swap on the ledger row (fails cleanly if an admin saved meanwhile)...
+    if (fresh) await prisma.setting.create({ data: { key: LEDGER_KEY, value, updatedBy: 'finance:seed' } });
+    else {
+      const res = await prisma.setting.updateMany({ where: { key: LEDGER_KEY, value: row!.value }, data: { value, updatedBy: 'finance:seed' } });
+      if (res.count !== 1) throw new Error('An admin saved the ledger while seeding. Nothing was written: run it again.');
+      // ...then keep the previous ledger as a restorable version (years only, like the API does).
+      try {
+        const snapRow = await prisma.setting.findUnique({ where: { key: SNAPSHOT_KEY } });
+        let snaps: any[] = [];
+        try { snaps = snapRow ? JSON.parse(snapRow.value) : []; } catch { snaps = []; }
+        if (!Array.isArray(snaps)) snaps = [];
+        snaps = snaps.map(x => ({ ...x, ledger: { ...x.ledger, history: [] } }));
+        snaps.unshift({ rev, at: stored.updatedAt, by: stored.updatedBy, reason: 'before seed', ledger: { ...current, history: [] } });
+        const snapValue = JSON.stringify(snaps.slice(0, MAX_SNAPSHOTS));
+        await prisma.setting.upsert({ where: { key: SNAPSHOT_KEY }, create: { key: SNAPSHOT_KEY, value: snapValue, updatedBy: 'finance:seed' }, update: { value: snapValue, updatedBy: 'finance:seed' } });
+      } catch (e: any) { console.warn('Seeded, but could not add the previous version to Versions: ' + (e.message || e)); }
+    }
     console.log(`\nWritten. Ledger is now version ${rev + 1}.`);
   } finally {
     await prisma.$disconnect();

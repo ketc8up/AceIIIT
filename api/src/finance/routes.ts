@@ -84,11 +84,13 @@ async function commit(req: AuthRequest, baseRev: number, next: Ledger, reason: s
       let snaps: Snapshot[] = [];
       try { snaps = snapRow ? JSON.parse(snapRow.value) : []; } catch { snaps = []; }
       if (!Array.isArray(snaps)) snaps = [];
-      snaps.unshift({ rev: stored.rev, at: stored.updatedAt, by: stored.updatedBy, reason, ledger: stored.ledger });
+      // Versions keep the years only: restore always keeps the live history, so copies of it here were dead weight.
+      snaps = snaps.map(x => ({ ...x, ledger: { ...x.ledger, history: [] } }));
+      snaps.unshift({ rev: stored.rev, at: stored.updatedAt, by: stored.updatedBy, reason, ledger: { ...stored.ledger, history: [] } });
       const snapValue = JSON.stringify(snaps.slice(0, MAX_SNAPSHOTS));
       await tx.setting.upsert({ where: { key: SNAPSHOT_KEY }, create: { key: SNAPSHOT_KEY, value: snapValue, updatedBy: who.email }, update: { value: snapValue, updatedBy: who.email } });
     }
-  });
+  }, { maxWait: 10000, timeout: 20000 }); // pooled Supabase: the 5 s default is too short for ~0.5 MB of snapshots
   return { stored: fresh, changed: changes.length };
 }
 
