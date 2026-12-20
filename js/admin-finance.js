@@ -191,7 +191,7 @@
   function header() {
     const years = Object.keys(S.ledger.years).sort((a, b) => b - a);
     const yearSel = h('select', { class: 'fin-year', 'aria-label': 'Year', onchange: e => { S.year = e.target.value; S.ledger.currentYear = S.year; render(); } },
-      years.map(y => h('option', { value: y, selected: y === S.year }, y)));
+      years.map(y => h('option', { value: y, selected: y === S.year }, y + (activeNow() === y ? ' (active)' : ''))));
     const status = h('span', { class: 'fin-status', id: 'fin-status', 'aria-live': 'polite' });
     const more = h('details', { class: 'fin-more' },
       h('summary', { class: 'fin-btn' }, 'More'),
@@ -204,7 +204,8 @@
         h('button', { onclick: () => { S.tab = 'history'; render(); loadSnapshots(); } }, 'Versions and restore'),
         h('button', { class: 'danger', onclick: deleteYear, disabled: years.length < 2 }, `Delete ${S.year} workspace`)));
     return h('div', { class: 'fin-head' },
-      h('div', { class: 'fin-title' }, h('h2', null, 'Company money'), yearSel),
+      h('div', { class: 'fin-title' }, h('h2', null, 'Company money'), yearSel,
+        activeNow() === S.year ? h('span', { class: 'fin-active', title: 'New verified payments go to this workspace' }, 'Active') : h('button', { class: 'fin-link', onclick: makeActiveDialog }, 'Make active')),
       h('div', { class: 'fin-actions' },
         status,
         h('button', { class: 'fin-btn ghost', title: 'Undo (Ctrl+Z)', onclick: () => undoRedo(S.undo, S.redo), disabled: !S.undo.length, id: 'fin-undo' }, 'Undo'),
@@ -567,7 +568,7 @@
   function flowChart() {
     return live(h('section', { class: 'fin-section' }), (el, c) => {
       const rep0 = curSales();
-      const months = periodMonths(S.year);
+      const months = rep0 ? rep0.months.map(m => m.month) : Array.from({ length: 12 }, (_, i) => `${S.year}-${String(i + 1).padStart(2, '0')}`);
       const inM = months.map(m => (rep0 ? (rep0.months.find(x => x.month === m) || {}).collected || 0 : 0));
       const outM = months.map(m => c.sh.expenses.filter(e => e.date.startsWith(m) && e.paidFrom !== 'personal').reduce((a, e) => a + e.amount, 0)
         + c.sh.withdrawals.filter(w => w.date.startsWith(m)).reduce((a, w) => a + w.amount, 0));
@@ -575,7 +576,7 @@
       if (!inM.some(Boolean) && !outM.some(Boolean)) { fill(el); return; }
       const max = Math.max(1, ...inM, ...outM);
       const W = 720, H = 190, pl = 8, pr = 8, pt = 24, pb = 26, bw = (W - pl - pr) / months.length;
-      const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fin-chart', role: 'img', 'aria-label': `Money in and out per month, ${periodText(S.year)}` });
+      const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fin-chart', role: 'img', 'aria-label': `Money in and out per month for ${S.year}` });
       g.append(svg('line', { x1: pl, x2: W - pr, y1: H - pb, y2: H - pb, class: 'axis' }));
       const tip = h('div', { class: 'fin-tip', hidden: true });
       const nowKey = new Date().toISOString().slice(0, 7);
@@ -708,51 +709,41 @@
   // Each workspace collects the verified payments whose verification date (IST) falls in its period.
   // No period set = the calendar year, so a batch that sells from July can say 1 Jul to 30 Jun instead.
   function istDay(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date()); }
-  function periodOf(y) { const p = (S.ledger.years[y] || {}).period; return p && p.from ? p : { from: `${y}-01-01`, to: `${y}-12-31` }; }
-  function isCustom(y) { const p = (S.ledger.years[y] || {}).period; return !!(p && p.from); }
   function dayText(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
-  function periodText(y) { const p = periodOf(y); return isCustom(y) ? `${dayText(p.from)} to ${dayText(p.to)}` : `calendar ${y}`; }
-  function shiftYear(d) { const [y, m, dd] = d.split('-'); const n = `${Number(y) + 1}-${m}-${m === '02' && dd === '29' ? '28' : dd}`; return n; }
-  function periodMonths(y) {
-    const p = periodOf(y); const out = [];
-    let [yy, mm] = p.from.slice(0, 7).split('-').map(Number);
-    while (`${yy}-${String(mm).padStart(2, '0')}` <= p.to.slice(0, 7)) { out.push(`${yy}-${String(mm).padStart(2, '0')}`); if (mm === 12) { yy++; mm = 1; } else mm++; }
-    return out;
+  function activeList() { return Array.isArray(S.ledger.active) ? S.ledger.active : []; }
+  function activeNow() { const l = activeList(); const t = istDay(); let y = null; l.forEach(a => { if (a.from <= t) y = a.year; }); return y; }
+  function activeKey() { return JSON.stringify(activeList()); }
+  function rangesText(rep) {
+    const r = (rep && rep.ranges) || [];
+    if (!r.length) return 'no dates yet';
+    return r.map(x => x.to ? `${dayText(x.from)} to ${dayText(x.to)}` : `${dayText(x.from)} onwards`).join(', ');
   }
   function monthLabel(m, all) {
     const short = new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short' });
     const spans = all.length && all[0].slice(0, 4) !== all[all.length - 1].slice(0, 4);
     return spans && (m === all[0] || m.endsWith('-01')) ? `${short} ${m.slice(2, 4)}` : short;
   }
-  function curSales() {
-    const r = S.sales[S.year]; const p = periodOf(S.year);
-    return r && r.period && r.period.from === p.from && r.period.to === p.to ? r : null;
-  }
-  function overlapsWith(y) {
-    const a = periodOf(y);
-    return Object.keys(S.ledger.years).filter(o => o !== y).filter(o => { const b = periodOf(o); return a.from <= b.to && b.from <= a.to; });
-  }
-  function periodEditor() {
-    const p = periodOf(S.year);
-    const from = h('input', { type: 'date', class: 'fin-in', value: p.from, 'aria-label': 'Sales from' });
-    const to = h('input', { type: 'date', class: 'fin-in', value: p.to, 'aria-label': 'Sales to' });
-    const msg = h('span', { class: 'muted small', role: 'status' });
-    const apply = () => {
-      if (!from.value || !to.value || from.value > to.value) { msg.textContent = 'The start date must be on or before the end date.'; return; }
-      if ((Date.parse(to.value) - Date.parse(from.value)) / 864e5 > 800) { msg.textContent = 'Keep a period under about two years.'; return; }
-      const calendar = from.value === `${S.year}-01-01` && to.value === `${S.year}-12-31`;
-      mutate(() => { sheet().period = calendar ? { from: '', to: '' } : { from: from.value, to: to.value }; });
+  function curSales() { const r = S.sales[S.year]; return r && r.activeKey === activeKey() ? r : null; }
+  function makeActiveDialog() {
+    const y = S.year;
+    const fromIn = h('input', { type: 'date', class: 'fin-in', value: istDay(), 'aria-label': 'Active from' });
+    const was = activeNow();
+    dialog(`Make ${y} the active workspace?`, [
+      h('p', null, `Every payment verified from this date on goes to ${y}.` + (was ? ` Payments verified before it stay in ${was}.` : ' Payments verified before it stay in the workspace of their own calendar year.')),
+      h('label', null, 'Active from', fromIn),
+      h('p', { class: 'muted small' }, 'Only verified payments count. Pending, rejected and cancelled payments never do.')], `Make ${y} active`, () => {
+      const from = fromIn.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('Pick a date.');
+      const last = activeList()[activeList().length - 1];
+      if (last && from < last.from) throw new Error(`Pick ${dayText(last.from)} or later: ${last.year} was made active then.`);
+      mutate(() => {
+        const list = activeList().filter(a => a.from !== from);
+        if (!list.length || list[list.length - 1].year !== y) list.push({ year: y, from });
+        S.ledger.active = list;
+      });
+      toast(`${y} is the active workspace from ${dayText(from)}.`);
       loadSales(true);
-    };
-    from.addEventListener('change', apply); to.addEventListener('change', apply);
-    const clash = overlapsWith(S.year);
-    return h('section', { class: 'fin-section fin-period' },
-      h('div', { class: 'fin-row' },
-        h('label', null, 'Sales from', from), h('label', null, 'to', to),
-        isCustom(S.year) ? h('button', { class: 'fin-link', onclick: () => { mutate(() => { sheet().period = { from: '', to: '' }; }); loadSales(true); } }, `Use calendar ${S.year}`) : null),
-      h('p', { class: 'muted small' }, `A payment counts in ${S.year} when it is verified inside these dates. Pending, rejected and cancelled payments never count.`),
-      clash.length ? h('p', { class: 'fin-warn', role: 'alert' }, `This period overlaps ${clash.join(', ')}. A payment verified in both ranges would count in both workspaces. Move the dates so they do not overlap.`) : null,
-      msg);
+    });
   }
 
   // ── Sales sync ───────────────────────────────────────────────────────────
@@ -761,14 +752,12 @@
     if (S.salesLoading) return;
     S.salesLoading = true; S.salesError = '';
     if (!quiet && S.tab === 'sales') render();
-    const pr = (S.ledger.years[year] || {}).period;
-    const q = pr && pr.from ? `&from=${encodeURIComponent(pr.from)}&to=${encodeURIComponent(pr.to)}` : '';
-    try { S.sales[year] = await api('/sales?year=' + encodeURIComponent(year) + q); }
+    const key = activeKey();
+    try { S.sales[year] = await api('/sales?year=' + encodeURIComponent(year) + '&active=' + encodeURIComponent(key)); S.sales[year].activeKey = key; }
     catch (e) { S.salesError = e.message; }
     S.salesLoading = false;
-    // The period (or workspace) changed while this request was out: fetch again for the current one.
-    const now = (S.ledger.years[S.year] || {}).period;
-    if (!S.salesError && (year !== S.year || JSON.stringify(now || {}) !== JSON.stringify(pr || {}))) { loadSales(true); return; }
+    // The workspace or the active marker changed while this request was out: fetch again.
+    if (!S.salesError && (year !== S.year || key !== activeKey())) { loadSales(true); return; }
     if (curSales() && year === S.year) autoSync();
     const typing = document.activeElement && rootEl.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
     if (S.tab === 'sales' || (!typing && ['streams', 'overview'].includes(S.tab))) render();
@@ -778,10 +767,11 @@
     const rep = curSales();
     const sugg = rep0 => rep0 ? rep0.products.map(p => [p, suggestStream(p)]).filter(([p, st]) => st && !sheet().streams.some(x => x.productCode === p.productCode)) : [];
     const pairs = sugg(rep);
-    const head = sectionHead('Sales sync', `Verified payments from ${periodText(S.year)}, by the date each payment was verified, one per order. Coupon discounts are split across the products in an order by list price.`, null, null,
+    const head = sectionHead('Sales sync', `Verified payments that belong to ${S.year}${rep ? ': ' + rangesText(rep) : ''}. A payment goes to the workspace that was active on the day it was verified. One payment per order; coupon discounts are split across the products in an order by list price.`, null, null,
       [pairs.length ? h('button', { class: 'fin-btn', onclick: () => { mutate(() => pairs.forEach(([p, st]) => { if (!st.productCode) st.productCode = p.productCode; })); toast(`Linked ${pairs.length} stream${pairs.length > 1 ? 's' : ''} by name. Check them on the Revenue tab.`); } }, `Link ${pairs.length} suggested`) : null,
        h('button', { class: 'fin-btn ghost', onclick: () => loadSales(), disabled: S.salesLoading }, S.salesLoading ? 'Loading…' : 'Refresh')]);
-    if (!rep) return [head, periodEditor(), h('p', { class: 'muted' }, S.salesError ? 'Could not load sales: ' + S.salesError : 'Loading sales…')];
+    if (!rep && !S.salesLoading && !S.salesError) setTimeout(() => loadSales(true), 0);
+    if (!rep) return [head, h('p', { class: 'muted' }, S.salesError ? 'Could not load sales: ' + S.salesError : 'Loading sales…')];
     const sh = sheet();
     const linked = code => sh.streams.filter(s => s.productCode && s.productCode === code);
 
@@ -815,9 +805,8 @@
 
     return [
       head,
-      periodEditor(),
       h('div', { class: 'fin-hero slim' },
-        h('div', null, h('div', { class: 'fin-hero-label' }, isCustom(S.year) ? `Collected for ${S.year}` : `Collected in ${S.year}`), h('div', { class: 'fin-hero-num' }, fmt(rep.totals.collected)),
+        h('div', null, h('div', { class: 'fin-hero-label' }, `Collected for ${S.year}`), h('div', { class: 'fin-hero-num' }, fmt(rep.totals.collected)),
           h('div', { class: 'fin-hero-sub' }, `${rep.totals.orders} orders · ${rep.totals.qty} items · ${fmt(rep.totals.discount)} in coupons` + (rep.pending.count ? ` · ${rep.pending.count} payment${rep.pending.count > 1 ? 's' : ''} (${fmt(rep.pending.amount)}) waiting for verification` : ''))),
         projection(rep)),
       monthChart(rep),
@@ -830,12 +819,12 @@
   }
 
   function projection(rep) {
-    const pr = periodOf(S.year); const today = istDay();
+    const pr = rep.period; const today = istDay();
     if (today < pr.from || today > pr.to || !rep.totals.collected) return null;
     const days = d => Date.parse(d + 'T00:00:00Z') / 864e5;
     const done = days(today) - days(pr.from) + 1, total = days(pr.to) - days(pr.from) + 1;
     const est = rep.totals.collected / done * total;
-    return h('div', { class: 'fin-proj' }, h('div', { class: 'fin-hero-label' }, 'Estimate for the period'), h('div', { class: 'num' }, fmt(est)),
+    return h('div', { class: 'fin-proj' }, h('div', { class: 'fin-hero-label' }, `Estimate by ${dayText(pr.to)}`), h('div', { class: 'num' }, fmt(est)),
       h('div', { class: 'muted small' }, 'Straight-line from the pace so far. An estimate, not a forecast.'));
   }
 
@@ -843,7 +832,7 @@
     const data = rep.months; const max = Math.max(1, ...data.map(m => m.collected));
     const W = 720, H = 200, pad = { l: 8, r: 8, t: 26, b: 26 };
     const bw = (W - pad.l - pad.r) / data.length;
-    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fin-chart', role: 'img', 'aria-label': `Money collected per month, ${periodText(S.year)}` });
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fin-chart', role: 'img', 'aria-label': `Money collected per month for ${S.year}` });
     s.append(svg('line', { x1: pad.l, x2: W - pad.r, y1: H - pad.b, y2: H - pad.b, class: 'axis' }));
     const nowKey = new Date().toISOString().slice(0, 7);
     const tip = h('div', { class: 'fin-tip', hidden: true });
@@ -964,7 +953,8 @@
     const next = String(Math.max(...Object.keys(S.ledger.years).map(Number)) + 1);
     const yi = h('input', { type: 'number', class: 'fin-in', value: next, min: '2000', max: '2100', 'aria-label': 'Year', required: true });
     const carry = h('input', { type: 'checkbox', checked: true });
-    dialog('New year workspace', [h('label', null, 'Year', yi), h('label', { class: 'fin-check' }, carry, ' Copy partners and revenue streams (quantities start at 0)')], 'Create', () => {
+    const act = h('input', { type: 'checkbox' });
+    dialog('New year workspace', [h('label', null, 'Year', yi), h('label', { class: 'fin-check' }, carry, ' Copy partners and revenue streams (quantities start at 0)'), h('label', { class: 'fin-check' }, act, ' Make it the active workspace from today (new verified payments go here)')], 'Create', () => {
       const y = String(yi.value);
       if (!/^\d{4}$/.test(y)) throw new Error('Enter a 4-digit year.');
       if (S.ledger.years[y]) throw new Error(`${y} already exists.`);
@@ -974,12 +964,13 @@
           people: src.people.map(p => ({ ...p })),
           streams: carry.checked ? src.streams.map(s => ({ ...s, id: newId('s'), qty: 0, shares: { ...s.shares } })) : [],
           discounts: [], expenses: [], withdrawals: [], budget: { ...src.budget },
-          period: src.period && src.period.from ? { from: shiftYear(src.period.from), to: shiftYear(src.period.to) } : { from: '', to: '' },
         };
         if (!carry.checked) S.ledger.years[y].people = src.people.map(p => ({ ...p }));
         S.year = y; S.ledger.currentYear = y;
+        if (act.checked) { const t = istDay(); const list = activeList().filter(a => a.from !== t); list.push({ year: y, from: t }); S.ledger.active = list; }
       });
-      toast(`Created ${y}`);
+      toast(act.checked ? `Created ${y}. It is now the active workspace.` : `Created ${y}`);
+      if (act.checked) loadSales(true);
     });
   }
   function deleteYear() {
@@ -987,7 +978,7 @@
     const sh = sheet();
     const rows = sh.streams.length + sh.expenses.length + sh.withdrawals.length;
     dialog(`Delete ${y}?`, [h('p', null, `This removes the ${y} workspace (${rows} rows). It stays in Versions, so it can be restored for the next 30 saves.`)], `Delete ${y}`, () => {
-      mutate(() => { delete S.ledger.years[y]; S.year = Object.keys(S.ledger.years).sort().pop(); S.ledger.currentYear = S.year; });
+      mutate(() => { delete S.ledger.years[y]; S.ledger.active = activeList().filter(a => a.year !== y); S.year = Object.keys(S.ledger.years).sort().pop(); S.ledger.currentYear = S.year; });
       toast(`Deleted ${y}`);
     });
   }

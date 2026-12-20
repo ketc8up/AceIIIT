@@ -38,12 +38,15 @@ export interface HistoryEntry {
 export interface Sheet {
   people: Person[]; streams: Stream[]; discounts: Discount[]; expenses: Expense[]; withdrawals: Withdrawal[];
   budget: { monthlyBurn: number; reserve: number };
-  /** Which verified sales belong to this workspace, by verification date (IST). Empty = the calendar year. */
-  period: { from: string; to: string };
 }
+/** From this IST date on, newly verified payments belong to this workspace (until the next activation). */
+export interface Activation { year: string; from: string }
+
 export interface Ledger {
   schema: number;
   currentYear: string;
+  /** Activation log, oldest first. Empty = every payment counts in its own calendar year. */
+  active: Activation[];
   years: Record<string, Sheet>;
   history: HistoryEntry[];
 }
@@ -85,7 +88,6 @@ export function blankSheet(people?: Person[]): Sheet {
     people: people ? people.map(p => ({ ...p })) : [],
     streams: [], discounts: [], expenses: [], withdrawals: [],
     budget: { monthlyBurn: 0, reserve: 0 },
-    period: { from: '', to: '' },
   };
 }
 
@@ -135,9 +137,6 @@ export function normalizeSheet(raw: unknown): Sheet {
   }));
   const b = isObj(r.budget) ? r.budget : {};
   sheet.budget = { monthlyBurn: Math.max(0, money(b.monthlyBurn)), reserve: Math.max(0, money(b.reserve)) };
-  const pr = isObj(r.period) ? r.period : {};
-  const pf = DATE_RE.test(String(pr.from)) ? String(pr.from) : ''; const pt = DATE_RE.test(String(pr.to)) ? String(pr.to) : '';
-  sheet.period = pf && pt && pf <= pt ? { from: pf, to: pt } : { from: '', to: '' };
   return sheet;
 }
 
@@ -172,7 +171,17 @@ export function normalizeLedger(raw: unknown): Ledger {
   const keys = Object.keys(years);
   const currentYear = YEAR_RE.test(String(r.currentYear)) && years[String(r.currentYear)] ? String(r.currentYear) : keys[keys.length - 1];
   const history = normalizeHistory(Array.isArray(r.history) ? r.history : legacyHistory.sort((a: any, b: any) => String(b?.at).localeCompare(String(a?.at))));
-  return { schema: LEDGER_VERSION, currentYear, years, history };
+  return { schema: LEDGER_VERSION, currentYear, years, active: normalizeActive(r.active, years), history };
+}
+
+/** Valid activations only, sorted, one per day, without repeats of the same workspace. */
+export function normalizeActive(raw: unknown, years?: Record<string, Sheet>): Activation[] {
+  if (!Array.isArray(raw)) return [];
+  const byDay = new Map<string, string>();
+  raw.forEach((a: any) => { if (isObj(a) && (years ? !!years[String(a.year)] : YEAR_RE.test(String(a.year))) && DATE_RE.test(String(a.from))) byDay.set(String(a.from), String(a.year)); });
+  const out: Activation[] = [];
+  [...byDay.keys()].sort().forEach(from => { const year = byDay.get(from)!; if (!out.length || out[out.length - 1].year !== year) out.push({ year, from }); });
+  return out.slice(-50);
 }
 
 // ── Calculation ─────────────────────────────────────────────────────────────
@@ -307,6 +316,11 @@ const fmtVal = (v: unknown) => (isObj(v) ? Object.entries(v).map(([k, x]) => `${
 export function diffLedgers(before: Ledger, after: Ledger): Omit<HistoryEntry, 'at' | 'by' | 'email'>[] {
   const out: Omit<HistoryEntry, 'at' | 'by' | 'email'>[] = [];
   const years = new Set([...Object.keys(before.years), ...Object.keys(after.years)]);
+  const key = (a: Activation) => a.year + '@' + a.from;
+  const was = new Set((before.active || []).map(key));
+  const now = new Set((after.active || []).map(key));
+  (after.active || []).filter(a => !was.has(key(a))).forEach(a => out.push({ year: a.year, section: 'years', field: 'active', rowId: '', actionType: 'edit', previousValue: '', newValue: a.from, details: `Made ${a.year} the active workspace from ${a.from}` }));
+  (before.active || []).filter(a => !now.has(key(a))).forEach(a => out.push({ year: a.year, section: 'years', field: 'active', rowId: '', actionType: 'edit', previousValue: a.from, newValue: '', details: `Removed ${a.year} being active from ${a.from}` }));
   years.forEach(year => {
     const a = before.years[year]; const b = after.years[year];
     if (!a) { out.push({ year, section: 'years', field: 'year', rowId: '', actionType: 'add', previousValue: '', newValue: year, details: `Added workspace ${year}` }); }
@@ -333,8 +347,6 @@ export function diffLedgers(before: Ledger, after: Ledger): Omit<HistoryEntry, '
         if (!newRows.has(id)) out.push({ year, section, field: '', rowId: id, actionType: 'delete', previousValue: label(row), newValue: '', details: `Deleted ${label(row)}` });
       });
     });
-    if (JSON.stringify(sa.period) !== JSON.stringify(b.period))
-      out.push({ year, section: 'budget', field: 'period', rowId: '', actionType: 'edit', previousValue: sa.period.from ? `${sa.period.from} to ${sa.period.to}` : `calendar ${year}`, newValue: b.period.from ? `${b.period.from} to ${b.period.to}` : `calendar ${year}`, details: 'Sales period' });
     if (JSON.stringify(sa.budget) !== JSON.stringify(b.budget))
       out.push({ year, section: 'budget', field: 'budget', rowId: '', actionType: 'edit', previousValue: fmtVal(sa.budget), newValue: fmtVal(b.budget), details: 'Budget settings' });
   });
@@ -345,20 +357,41 @@ export function diffLedgers(before: Ledger, after: Ledger): Omit<HistoryEntry, '
 
 export interface SaleLine { orderId: string; productCode: string; productName: string; unitPrice: number; quantity: number; orderSubtotal: number; orderDiscount: number; paidAmount: number; verifiedAt: Date }
 export interface ProductSales { productCode: string; productName: string; qty: number; listValue: number; discount: number; collected: number; orders: number; avgPrice: number }
-/** The dates a workspace collects verified sales for: its own period, or else the calendar year. */
-export function salesPeriod(year: string, sheet?: Pick<Sheet, 'period'> | null): { from: string; to: string } {
-  return sheet && sheet.period && sheet.period.from ? { ...sheet.period } : { from: `${year}-01-01`, to: `${year}-12-31` };
+const dayBefore = (d: string) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+
+/** Which workspace a payment verified on this IST day belongs to. */
+export function ownerOf(day: string, active: Activation[]): string {
+  let owner = day.slice(0, 4);
+  for (const a of active) { if (a.from <= day) owner = a.year; else break; }
+  return owner;
 }
 
-/** Workspaces whose sales periods overlap: the same payment would count in both. */
-export function periodOverlaps(ledger: Ledger): [string, string][] {
-  const ys = Object.keys(ledger.years).sort();
-  const out: [string, string][] = [];
-  ys.forEach((a, i) => ys.slice(i + 1).forEach(b => {
-    const pa = salesPeriod(a, ledger.years[a]); const pb = salesPeriod(b, ledger.years[b]);
-    if (pa.from <= pb.to && pb.from <= pa.to) out.push([a, b]);
-  }));
+/** The workspace active today, or null when no workspace was ever marked active. */
+export function activeYear(active: Activation[], today: string): string | null {
+  return active.length && active[0].from <= today ? ownerOf(today, active) : null;
+}
+
+/** The IST date ranges whose payments belong to a workspace. An empty `to` means it is still active. */
+export function ownedRanges(year: string, active: Activation[]): { from: string; to: string }[] {
+  const out: { from: string; to: string }[] = [];
+  const first = active.length ? active[0].from : '';
+  const cal = { from: `${year}-01-01`, to: `${year}-12-31` };
+  if (!first) out.push(cal);
+  else if (cal.from < first) out.push({ from: cal.from, to: cal.to < first ? cal.to : dayBefore(first) });
+  active.forEach((a, i) => { if (a.year === year) out.push({ from: a.from, to: active[i + 1] ? dayBefore(active[i + 1].from) : '' }); });
   return out;
+}
+
+/** One span covering a workspace's ranges, for charts. An open range runs to today or 12 months, whichever is later. */
+export function displayRange(year: string, ranges: { from: string; to: string }[], today: string): { from: string; to: string } {
+  if (!ranges.length) return { from: `${year}-01-01`, to: `${year}-12-31` };
+  const from = ranges[0].from;
+  const ends = ranges.map(r => {
+    if (r.to) return r.to;
+    const [y, m] = r.from.split('-').map(Number); const e = new Date(Date.UTC(y, m - 1 + 12, 0)).toISOString().slice(0, 10);
+    return e > today ? e : today;
+  });
+  return { from, to: ends.sort()[ends.length - 1] };
 }
 
 export interface SalesReport {
@@ -370,8 +403,8 @@ export interface SalesReport {
  * Groups verified sales by product and month. An order's coupon discount is split across its
  * lines in proportion to each line's list value, so per-product revenue adds up to what was paid.
  */
-export function aggregateSales(lines: SaleLine[], year: string, period?: { from: string; to: string }, timeZone = 'Asia/Kolkata'): SalesReport {
-  const range = period && period.from ? period : salesPeriod(year);
+export function aggregateSales(lines: SaleLine[], year: string, period?: { from: string; to: string }, owns?: (day: string) => boolean, timeZone = 'Asia/Kolkata'): SalesReport {
+  const range = period && period.from ? period : { from: `${year}-01-01`, to: `${year}-12-31` };
   const dayOf = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const prod = new Map<string, ProductSales & { orderSet: Set<string> }>();
   const months = new Map<string, { collected: number; qty: number }>();
@@ -380,7 +413,7 @@ export function aggregateSales(lines: SaleLine[], year: string, period?: { from:
     months.set(`${y}-${String(m).padStart(2, '0')}`, { collected: 0, qty: 0 });
   lines.forEach((l, i) => {
     const day = dayOf(l.verifiedAt);
-    if (day < range.from || day > range.to) return;
+    if (day < range.from || day > range.to || (owns && !owns(day))) return;
     const month = day.slice(0, 7);
     const list = paise(l.unitPrice) * l.quantity;
     const disc = l.orderSubtotal > 0 ? Math.round((paise(l.orderDiscount) * list) / paise(l.orderSubtotal)) : 0;
