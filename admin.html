@@ -430,6 +430,7 @@ body.is-loading .header-title::after { content: ''; display: inline-block; width
 .pyq-order { display: flex; align-items: center; gap: 4px; }
 .pyq-handle { display: inline-flex; color: #94a3b8; cursor: grab; padding: 6px 2px; touch-action: none; }
 .pyq-paper-main { flex: 1; min-width: 0; }
+.pyq-paper-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 .pyq-paper-title { display: block; font-size: 0.98rem; overflow-wrap: anywhere; }
 .pyq-paper-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: 0.85rem; }
 .pyq-paper.pyq-dragging { opacity: 0.5; }
@@ -663,7 +664,7 @@ body.pyq-dialog-open { overflow: hidden; }
   .pyq-list-head { flex-direction: column; }
   .pyq-paper { flex-wrap: wrap; gap: 8px 10px; }
   .pyq-paper-main { flex-basis: calc(100% - 140px); }
-  .pyq-paper > .pyq-btn { margin-left: auto; }
+  .pyq-paper > .pyq-paper-actions { margin-left: auto; }
   .pyq-order .pyq-handle { display: none; }
   .pyq-overlay { padding: 0; align-items: stretch; }
   .pyq-dialog, .pyq-dialog.is-small, .pyq-dialog.is-medium, .pyq-dialog.is-large { max-width: none; max-height: none; min-height: 100%; border-radius: 0; }
