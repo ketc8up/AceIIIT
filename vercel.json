@@ -178,6 +178,18 @@
       ]
     },
     {
+      "source": "/js/admin-finance.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/js/finance-core.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
       "source": "/js/admin-users-followup.js",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }

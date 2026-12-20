@@ -6,6 +6,7 @@ import { config } from './config';
 import routes from './routes';
 import publicFiles from './static';
 import { pyqAdminRouter, pyqPublicRouter } from './pyq/routes';
+import { financeAdminRouter } from './finance/routes';
 import { followUpAdminRouter } from './followups/routes';
 
 const app = express();
@@ -27,6 +28,8 @@ app.use(cors({ origin: config.CORS_ORIGINS.length > 0 ? config.CORS_ORIGINS : fa
 app.use('/api/payments', express.json({ limit: '2mb' }));
 // PYQ Builder saves a whole paper (up to 200 questions with solutions) in one request.
 app.use('/api/admin/pyq', express.json({ limit: '2mb' }));
+// Finance saves the whole company ledger (all years, 300 history rows) in one request.
+app.use('/api/admin/finance', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
 
 const limiterOptions = {
@@ -60,6 +63,7 @@ app.use('/api/coupons', rateLimit({ ...limiterOptions, limit: config.COUPON_LOOK
 app.use('/api/internal', rateLimit({ ...limiterOptions, limit: 120 }));
 
 app.use('/api/admin/pyq', rateLimit({ ...limiterOptions, limit: 300 }), pyqAdminRouter);
+app.use('/api/admin/finance', rateLimit({ ...limiterOptions, limit: 120 }), financeAdminRouter);
 // Users tab status, CSV and the one follow-up to people who verified at checkout but
 // never paid (admin only, followups/routes.ts).
 app.use(
