@@ -18,9 +18,8 @@ import {
   Ledger, normalizeLedger, diffLedgers, computeSheet, checkSheet, payoutPlan, aggregateSales, SaleLine, runway, gstMeter,
 } from './ledger';
 
-export const LEDGER_KEY = 'finance.ledger';
-export const SNAPSHOT_KEY = 'finance.snapshots';
-export const MAX_SNAPSHOTS = 30;
+import { LEDGER_KEY, SNAPSHOT_KEY, MAX_SNAPSHOTS } from './constants';
+export { LEDGER_KEY, SNAPSHOT_KEY, MAX_SNAPSHOTS };
 const YEAR_RE = /^\d{4}$/;
 
 interface Stored { rev: number; updatedAt: string; updatedBy: string; ledger: Ledger }
