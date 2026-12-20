@@ -3,7 +3,7 @@
  * Expected figures are worked by hand from the old sheet's default data (data.js DEFAULT_SHEET).
  */
 import {
-  normalizeLedger, computeSheet, payoutPlan, checkSheet, diffLedgers, aggregateSales, runway, gstMeter, money,
+  normalizeLedger, computeSheet, payoutPlan, checkSheet, diffLedgers, aggregateSales, runway, gstMeter, money, ownerOf, ownedRanges, displayRange, activeYear,
 } from '../src/finance/ledger';
 
 const legacy = {
@@ -128,6 +128,37 @@ describe('finance ledger', () => {
     expect(r.products.find(p => p.productCode === 'CLASS_NOTES')).toMatchObject({ discount: 142.9, collected: 1356.1 });
     // 31 Mar 20:00 UTC is 1 Apr in India.
     expect(r.months.find(m => m.month === '2026-04')!.collected).toBe(1898);
+  });
+
+  it('sends payments to the workspace that was active on the day they were verified', () => {
+    const l = normalizeLedger({ years: { '2026': { people: [] }, '2027': { people: [] } },
+      active: [{ year: '2027', from: '2026-12-21' }, { year: 'nope', from: '2026-01-01' }, { year: '2027', from: 'bad' }] });
+    expect(l.active).toEqual([{ year: '2027', from: '2026-12-21' }]);
+    expect(ownerOf('2026-12-20', l.active)).toBe('2026');
+    expect(ownerOf('2026-12-21', l.active)).toBe('2027');
+    expect(ownerOf('2028-03-01', l.active)).toBe('2027'); // stays until another workspace is made active
+    expect(activeYear(l.active, '2026-12-20')).toBeNull();
+    expect(activeYear(l.active, '2026-12-21')).toBe('2027');
+    expect(ownedRanges('2026', l.active)).toEqual([{ from: '2026-01-01', to: '2026-12-20' }]);
+    expect(ownedRanges('2027', l.active)).toEqual([{ from: '2026-12-21', to: '' }]);
+    expect(displayRange('2027', ownedRanges('2027', l.active), '2026-12-21')).toEqual({ from: '2026-12-21', to: '2027-11-30' });
+
+    const line = (id: string, iso: string) => ({ orderId: id, productCode: 'MOCK_SERIES', productName: 'Paid Mock Series', unitPrice: 599, quantity: 1, orderSubtotal: 599, orderDiscount: 0, paidAmount: 599, verifiedAt: new Date(iso) });
+    const lines = [line('a', '2026-12-20T18:29:00Z'), line('b', '2026-12-20T18:31:00Z'), line('c', '2027-02-01T10:00:00Z')]; // 23:59 IST 20 Dec, 00:01 IST 21 Dec
+    const owns = (y: string) => (d: string) => ownerOf(d, l.active) === y;
+    const r27 = aggregateSales(lines, '2027', displayRange('2027', ownedRanges('2027', l.active), '2026-12-21'), owns('2027'));
+    const r26 = aggregateSales(lines, '2026', displayRange('2026', ownedRanges('2026', l.active), '2026-12-21'), owns('2026'));
+    expect([r26.totals.orders, r27.totals.orders]).toEqual([1, 2]);
+    expect(r27.months[0].month).toBe('2026-12');
+  });
+
+  it('keeps one activation per day, merges repeats and logs the switch', () => {
+    const base = normalizeLedger({ years: { '2026': { people: [] }, '2027': { people: [] } } });
+    const next = normalizeLedger({ ...base, active: [{ year: '2027', from: '2026-12-21' }, { year: '2027', from: '2027-01-05' }, { year: '2026', from: '2027-02-01' }, { year: '2027', from: '2027-02-01' }] });
+    expect(next.active).toEqual([{ year: '2027', from: '2026-12-21' }]);
+    expect(diffLedgers(base, next)).toEqual([expect.objectContaining({ field: 'active', details: 'Made 2027 the active workspace from 2026-12-21' })]);
+    const deleted = normalizeLedger({ years: { '2026': { people: [] } }, active: next.active });
+    expect(deleted.active).toEqual([]);
   });
 
   it('works out runway from the last 3 months and the GST meter', () => {

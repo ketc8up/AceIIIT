@@ -15,7 +15,7 @@ import { authenticateToken, requireAdmin, AuthRequest } from '../middleware/auth
 import { prisma } from '../db';
 import { MAX_HISTORY } from './ledger';
 import {
-  Ledger, normalizeLedger, diffLedgers, computeSheet, checkSheet, payoutPlan, aggregateSales, SaleLine, runway, gstMeter,
+  Ledger, normalizeLedger, diffLedgers, computeSheet, checkSheet, payoutPlan, aggregateSales, SaleLine, runway, gstMeter, ownerOf, ownedRanges, displayRange, activeYear, normalizeActive,
 } from './ledger';
 
 import { LEDGER_KEY, SNAPSHOT_KEY, MAX_SNAPSHOTS } from './constants';
@@ -53,7 +53,7 @@ function view(stored: Stored) {
     const summary = computeSheet(sheet);
     years[y] = { summary, checks: checkSheet(sheet, summary), payouts: payoutPlan(summary), runway: runway(sheet, summary) };
   });
-  return { rev: stored.rev, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, ledger: stored.ledger, computed: years };
+  return { rev: stored.rev, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, ledger: stored.ledger, computed: years, activeYear: activeYear(stored.ledger.active, istToday()) };
 }
 
 /** Writes a new version if nobody else saved since `baseRev`. Throws Conflict otherwise. */
@@ -154,9 +154,11 @@ financeAdminRouter.post('/snapshots/:rev/restore', async (req: AuthRequest, res)
   }
 });
 
-/** IST calendar-year bounds as UTC instants. */
-function yearBounds(year: number) {
-  return { gte: new Date(`${year}-01-01T00:00:00+05:30`), lt: new Date(`${year + 1}-01-01T00:00:00+05:30`) };
+const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+/** An inclusive IST date range as UTC instants. */
+function periodBounds(p: { from: string; to: string }) {
+  const end = new Date(`${p.to}T00:00:00+05:30`); end.setUTCDate(end.getUTCDate() + 1);
+  return { gte: new Date(`${p.from}T00:00:00+05:30`), lt: end };
 }
 
 /** Current Indian financial year (1 April to 31 March, IST), which GST turnover is counted on. */
@@ -175,7 +177,17 @@ financeAdminRouter.get('/sales', async (req, res) => {
   const year = String(req.query.year || new Date().getFullYear());
   if (!YEAR_RE.test(year)) { res.status(400).json({ error: 'Invalid year' }); return; }
   try {
-    const range = yearBounds(Number(year));
+    // A payment belongs to the workspace that was active on the IST day it was verified.
+    // The page sends its own (possibly not yet saved) activation list; otherwise use the saved one.
+    let active = (await readStored()).stored.ledger.active;
+    if (typeof req.query.active === 'string' && req.query.active.length <= 4000) {
+      try { active = normalizeActive(JSON.parse(req.query.active)); } catch { res.status(400).json({ error: 'Invalid active list' }); return; }
+    }
+    const ledger = { active };
+    const today = istToday();
+    const ranges = ownedRanges(year, ledger.active);
+    const period = displayRange(year, ranges, today);
+    const range = periodBounds(period);
     const [payments, products, pending, fy] = await Promise.all([
       prisma.payment.findMany({
         where: { status: 'VERIFIED', OR: [{ verifiedAt: range }, { verifiedAt: null, createdAt: range }] },
@@ -197,9 +209,10 @@ financeAdminRouter.get('/sales', async (req, res) => {
         orderSubtotal: p.order.subtotal, orderDiscount: p.order.discount, paidAmount: p.amount, verifiedAt: p.verifiedAt || p.createdAt,
       }));
     });
-    const report = aggregateSales(lines, year);
+    const report = aggregateSales(lines, year, period, day => ownerOf(day, ledger.active) === year);
     res.json({
       ...report,
+      ranges, activeYear: activeYear(ledger.active, today),
       gst: { ...gstMeter(fy._sum.amount ?? 0), period: fyLabel() },
       catalogue: products.map(p => ({ code: p.code, name: p.name, price: p.price, active: p.status === 'ACTIVE' })),
       pending: { count: pending._count, amount: pending._sum.amount ?? 0 },
