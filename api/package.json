@@ -10,6 +10,7 @@
     "start": "tsx src/server.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "admin:2fa": "tsx scripts/admin-2fa.ts",
+    "finance:seed": "tsx scripts/finance-seed.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [],
