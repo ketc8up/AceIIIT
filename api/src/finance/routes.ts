@@ -15,7 +15,7 @@ import { authenticateToken, requireAdmin, AuthRequest } from '../middleware/auth
 import { prisma } from '../db';
 import { MAX_HISTORY } from './ledger';
 import {
-  Ledger, normalizeLedger, diffLedgers, computeSheet, checkSheet, payoutPlan, aggregateSales, SaleLine, runway, gstMeter,
+  Ledger, normalizeLedger, diffLedgers, computeSheet, checkSheet, payoutPlan, aggregateSales, SaleLine, runway, gstMeter, salesPeriod, periodOverlaps,
 } from './ledger';
 
 import { LEDGER_KEY, SNAPSHOT_KEY, MAX_SNAPSHOTS } from './constants';
@@ -53,7 +53,7 @@ function view(stored: Stored) {
     const summary = computeSheet(sheet);
     years[y] = { summary, checks: checkSheet(sheet, summary), payouts: payoutPlan(summary), runway: runway(sheet, summary) };
   });
-  return { rev: stored.rev, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, ledger: stored.ledger, computed: years };
+  return { rev: stored.rev, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy, ledger: stored.ledger, computed: years, overlaps: periodOverlaps(stored.ledger) };
 }
 
 /** Writes a new version if nobody else saved since `baseRev`. Throws Conflict otherwise. */
@@ -154,9 +154,11 @@ financeAdminRouter.post('/snapshots/:rev/restore', async (req: AuthRequest, res)
   }
 });
 
-/** IST calendar-year bounds as UTC instants. */
-function yearBounds(year: number) {
-  return { gte: new Date(`${year}-01-01T00:00:00+05:30`), lt: new Date(`${year + 1}-01-01T00:00:00+05:30`) };
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** An inclusive IST date range as UTC instants. */
+function periodBounds(p: { from: string; to: string }) {
+  const end = new Date(`${p.to}T00:00:00+05:30`); end.setUTCDate(end.getUTCDate() + 1);
+  return { gte: new Date(`${p.from}T00:00:00+05:30`), lt: end };
 }
 
 /** Current Indian financial year (1 April to 31 March, IST), which GST turnover is counted on. */
@@ -174,8 +176,13 @@ function fyLabel() { const y = fyStart(); return `FY ${y}-${String(y + 1).slice(
 financeAdminRouter.get('/sales', async (req, res) => {
   const year = String(req.query.year || new Date().getFullYear());
   if (!YEAR_RE.test(year)) { res.status(400).json({ error: 'Invalid year' }); return; }
+  // Optional workspace sales period (YYYY-MM-DD, inclusive, IST). Default: the calendar year.
+  const from = String(req.query.from || ''); const to = String(req.query.to || '');
+  const custom = DAY_RE.test(from) && DAY_RE.test(to);
+  if ((from || to) && (!custom || from > to || (Date.parse(to) - Date.parse(from)) / 864e5 > 800)) { res.status(400).json({ error: 'Invalid sales period' }); return; }
+  const period = custom ? { from, to } : salesPeriod(year);
   try {
-    const range = yearBounds(Number(year));
+    const range = periodBounds(period);
     const [payments, products, pending, fy] = await Promise.all([
       prisma.payment.findMany({
         where: { status: 'VERIFIED', OR: [{ verifiedAt: range }, { verifiedAt: null, createdAt: range }] },
@@ -197,7 +204,7 @@ financeAdminRouter.get('/sales', async (req, res) => {
         orderSubtotal: p.order.subtotal, orderDiscount: p.order.discount, paidAmount: p.amount, verifiedAt: p.verifiedAt || p.createdAt,
       }));
     });
-    const report = aggregateSales(lines, year);
+    const report = aggregateSales(lines, year, period);
     res.json({
       ...report,
       gst: { ...gstMeter(fy._sum.amount ?? 0), period: fyLabel() },

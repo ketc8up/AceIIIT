@@ -3,7 +3,7 @@
  * Expected figures are worked by hand from the old sheet's default data (data.js DEFAULT_SHEET).
  */
 import {
-  normalizeLedger, computeSheet, payoutPlan, checkSheet, diffLedgers, aggregateSales, runway, gstMeter, money,
+  normalizeLedger, computeSheet, payoutPlan, checkSheet, diffLedgers, aggregateSales, runway, gstMeter, money, salesPeriod, periodOverlaps,
 } from '../src/finance/ledger';
 
 const legacy = {
@@ -128,6 +128,32 @@ describe('finance ledger', () => {
     expect(r.products.find(p => p.productCode === 'CLASS_NOTES')).toMatchObject({ discount: 142.9, collected: 1356.1 });
     // 31 Mar 20:00 UTC is 1 Apr in India.
     expect(r.months.find(m => m.month === '2026-04')!.collected).toBe(1898);
+  });
+
+  it('counts sales by the workspace period, not the calendar year (UGEE 2027 batch sold from Jul 2026)', () => {
+    const line = (id: string, iso: string) => ({ orderId: id, productCode: 'MOCK_SERIES', productName: 'Paid Mock Series', unitPrice: 599, quantity: 1, orderSubtotal: 599, orderDiscount: 0, paidAmount: 599, verifiedAt: new Date(iso) });
+    const lines = [
+      line('a', '2026-06-30T18:29:00Z'), // 30 Jun 23:59 IST: still the 2026 batch
+      line('b', '2026-06-30T18:31:00Z'), // 1 Jul 00:01 IST: first day of 2027
+      line('c', '2026-12-20T10:00:00Z'), // December 2026 sale
+      line('d', '2027-06-30T18:31:00Z'), // 1 Jul 2027 IST: next batch
+    ];
+    const r = aggregateSales(lines, '2027', { from: '2026-07-01', to: '2027-06-30' });
+    expect(r.totals.orders).toBe(2);
+    expect(r.months.map(m => m.month)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06']);
+    expect(r.months.find(m => m.month === '2026-12')!.qty).toBe(1);
+    expect(aggregateSales(lines, '2027').totals.orders).toBe(1); // calendar 2027 would miss b and c, and take d
+  });
+
+  it('keeps a valid period, rejects a reversed one, logs changes and finds overlaps', () => {
+    const l = normalizeLedger({ years: { '2026': { people: [], period: { from: '2026-01-01', to: '2026-06-30' } }, '2027': { people: [], period: { from: '2027-06-30', to: '2026-07-01' } } } });
+    expect(l.years['2026'].period).toEqual({ from: '2026-01-01', to: '2026-06-30' });
+    expect(l.years['2027'].period).toEqual({ from: '', to: '' });
+    expect(salesPeriod('2027', l.years['2027'])).toEqual({ from: '2027-01-01', to: '2027-12-31' });
+    expect(periodOverlaps(l)).toEqual([]);
+    const after = JSON.parse(JSON.stringify(l)); after.years['2027'].period = { from: '2026-06-01', to: '2027-06-30' };
+    expect(periodOverlaps(normalizeLedger(after))).toEqual([['2026', '2027']]);
+    expect(diffLedgers(l, normalizeLedger(after))).toEqual([expect.objectContaining({ field: 'period', previousValue: 'calendar 2027', newValue: '2026-06-01 to 2027-06-30' })]);
   });
 
   it('works out runway from the last 3 months and the GST meter', () => {

@@ -38,6 +38,8 @@ export interface HistoryEntry {
 export interface Sheet {
   people: Person[]; streams: Stream[]; discounts: Discount[]; expenses: Expense[]; withdrawals: Withdrawal[];
   budget: { monthlyBurn: number; reserve: number };
+  /** Which verified sales belong to this workspace, by verification date (IST). Empty = the calendar year. */
+  period: { from: string; to: string };
 }
 export interface Ledger {
   schema: number;
@@ -83,6 +85,7 @@ export function blankSheet(people?: Person[]): Sheet {
     people: people ? people.map(p => ({ ...p })) : [],
     streams: [], discounts: [], expenses: [], withdrawals: [],
     budget: { monthlyBurn: 0, reserve: 0 },
+    period: { from: '', to: '' },
   };
 }
 
@@ -132,6 +135,9 @@ export function normalizeSheet(raw: unknown): Sheet {
   }));
   const b = isObj(r.budget) ? r.budget : {};
   sheet.budget = { monthlyBurn: Math.max(0, money(b.monthlyBurn)), reserve: Math.max(0, money(b.reserve)) };
+  const pr = isObj(r.period) ? r.period : {};
+  const pf = DATE_RE.test(String(pr.from)) ? String(pr.from) : ''; const pt = DATE_RE.test(String(pr.to)) ? String(pr.to) : '';
+  sheet.period = pf && pt && pf <= pt ? { from: pf, to: pt } : { from: '', to: '' };
   return sheet;
 }
 
@@ -327,6 +333,8 @@ export function diffLedgers(before: Ledger, after: Ledger): Omit<HistoryEntry, '
         if (!newRows.has(id)) out.push({ year, section, field: '', rowId: id, actionType: 'delete', previousValue: label(row), newValue: '', details: `Deleted ${label(row)}` });
       });
     });
+    if (JSON.stringify(sa.period) !== JSON.stringify(b.period))
+      out.push({ year, section: 'budget', field: 'period', rowId: '', actionType: 'edit', previousValue: sa.period.from ? `${sa.period.from} to ${sa.period.to}` : `calendar ${year}`, newValue: b.period.from ? `${b.period.from} to ${b.period.to}` : `calendar ${year}`, details: 'Sales period' });
     if (JSON.stringify(sa.budget) !== JSON.stringify(b.budget))
       out.push({ year, section: 'budget', field: 'budget', rowId: '', actionType: 'edit', previousValue: fmtVal(sa.budget), newValue: fmtVal(b.budget), details: 'Budget settings' });
   });
@@ -337,8 +345,24 @@ export function diffLedgers(before: Ledger, after: Ledger): Omit<HistoryEntry, '
 
 export interface SaleLine { orderId: string; productCode: string; productName: string; unitPrice: number; quantity: number; orderSubtotal: number; orderDiscount: number; paidAmount: number; verifiedAt: Date }
 export interface ProductSales { productCode: string; productName: string; qty: number; listValue: number; discount: number; collected: number; orders: number; avgPrice: number }
+/** The dates a workspace collects verified sales for: its own period, or else the calendar year. */
+export function salesPeriod(year: string, sheet?: Pick<Sheet, 'period'> | null): { from: string; to: string } {
+  return sheet && sheet.period && sheet.period.from ? { ...sheet.period } : { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
+/** Workspaces whose sales periods overlap: the same payment would count in both. */
+export function periodOverlaps(ledger: Ledger): [string, string][] {
+  const ys = Object.keys(ledger.years).sort();
+  const out: [string, string][] = [];
+  ys.forEach((a, i) => ys.slice(i + 1).forEach(b => {
+    const pa = salesPeriod(a, ledger.years[a]); const pb = salesPeriod(b, ledger.years[b]);
+    if (pa.from <= pb.to && pb.from <= pa.to) out.push([a, b]);
+  }));
+  return out;
+}
+
 export interface SalesReport {
-  year: string; products: ProductSales[]; months: { month: string; collected: number; qty: number }[];
+  year: string; period: { from: string; to: string }; products: ProductSales[]; months: { month: string; collected: number; qty: number }[];
   totals: { qty: number; listValue: number; discount: number; collected: number; orders: number };
 }
 
@@ -346,18 +370,18 @@ export interface SalesReport {
  * Groups verified sales by product and month. An order's coupon discount is split across its
  * lines in proportion to each line's list value, so per-product revenue adds up to what was paid.
  */
-export function aggregateSales(lines: SaleLine[], year: string, timeZone = 'Asia/Kolkata'): SalesReport {
-  const monthOf = (d: Date) => {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(d);
-    return parts.find(p => p.type === 'year')!.value + '-' + parts.find(p => p.type === 'month')!.value;
-  };
+export function aggregateSales(lines: SaleLine[], year: string, period?: { from: string; to: string }, timeZone = 'Asia/Kolkata'): SalesReport {
+  const range = period && period.from ? period : salesPeriod(year);
+  const dayOf = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const prod = new Map<string, ProductSales & { orderSet: Set<string> }>();
   const months = new Map<string, { collected: number; qty: number }>();
   const allOrders = new Set<string>();
-  for (let m = 1; m <= 12; m++) months.set(`${year}-${String(m).padStart(2, '0')}`, { collected: 0, qty: 0 });
+  for (let [y, m] = range.from.slice(0, 7).split('-').map(Number); `${y}-${String(m).padStart(2, '0')}` <= range.to.slice(0, 7); m === 12 ? (y++, m = 1) : m++)
+    months.set(`${y}-${String(m).padStart(2, '0')}`, { collected: 0, qty: 0 });
   lines.forEach((l, i) => {
-    const month = monthOf(l.verifiedAt);
-    if (!month.startsWith(year + '-')) return;
+    const day = dayOf(l.verifiedAt);
+    if (day < range.from || day > range.to) return;
+    const month = day.slice(0, 7);
     const list = paise(l.unitPrice) * l.quantity;
     const disc = l.orderSubtotal > 0 ? Math.round((paise(l.orderDiscount) * list) / paise(l.orderSubtotal)) : 0;
     const key = l.productCode || l.productName;
@@ -374,7 +398,7 @@ export function aggregateSales(lines: SaleLine[], year: string, timeZone = 'Asia
   const totals = products.reduce((t, p) => ({ qty: t.qty + p.qty, listValue: t.listValue + p.listValue, discount: t.discount + p.discount, collected: t.collected + p.collected, orders: t.orders + p.orders }), { qty: 0, listValue: 0, discount: 0, collected: 0, orders: 0 });
   totals.orders = allOrders.size;
   totals.listValue = money(totals.listValue); totals.discount = money(totals.discount); totals.collected = money(totals.collected);
-  return { year, products, months: [...months.entries()].map(([month, v]) => ({ month, collected: rupees(v.collected), qty: v.qty })), totals };
+  return { year, period: { ...range }, products, months: [...months.entries()].map(([month, v]) => ({ month, collected: rupees(v.collected), qty: v.qty })), totals };
 }
 
 // ── Planning: runway and GST turnover ───────────────────────────────────────
