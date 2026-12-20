@@ -20,6 +20,10 @@
 
 /* Buttons on the paper page (the site only styles .btn-primary inside the header and .page-main). */
 .pyq-page .btn {
+  /* An <a class="btn"> is content-box by default (a <button> is border-box), so at width: 100%
+     the Download PDF link overflowed its card by its padding and border. */
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: var(--pyq-tap);
   padding: 0.6rem 1.15rem;
   border-radius: 6px;
