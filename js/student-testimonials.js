@@ -1,9 +1,8 @@
 // student-testimonials.js
 document.addEventListener('DOMContentLoaded', () => {
   const DATA = [
-    { text: "The mentorship gave me clarity on what to prioritize in the last 30 days. The linguistics approach is unmatched.", name: "Aspirant 2024", img: "/assets/images/placeholders/student-01.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-    { text: "AceIIIT's portal felt exactly like the real UGEE interface. No surprises on exam day, which removed so much anxiety.", name: "Selected Student", img: "/assets/images/placeholders/student-02.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-    { text: "The mocks matched the real UGEE pattern, and every solution explained the reasoning, not just the answer.", name: "UGEE Aspirant", img: "/assets/images/placeholders/student-03.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" }
+    { text: "Guidance for UGEE is pretty rare and the way that you guys are doing it is very, very good. It's very helpful.", name: "Suchir Ghuwalewala, UGEE 2026 Rank 69, IIIT Hyderabad (CLD)", img: "/assets/images/suchir.jpg", video: "https://www.youtube.com/embed/uHeuyxekX2E" },
+    { text: "I think they were very, very close to what the personal interview questions were, if not better. The interview guidance was peak.", name: "Tanya Gaur, UGEE Rank 162", img: "/assets/images/tanya.jpg", video: "https://www.youtube.com/embed/drzn0Np5l6w" }
   ];
 
   const P = 131, TOP = 99, STEP = 3 * P;
@@ -14,8 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const sl = $('tm-sl'), sc = $('tm-sc'), sr = $('tm-sr'), q = $('tm-q'), who = $('tm-who');
   let cur = 0, busy = false, autoTimer = null, isVideoPlaying = false;
 
+  // Only real testimonials are listed; with one entry there is nothing to rotate to.
+  const single = DATA.length < 2;
+
   function startAuto() {
     clearInterval(autoTimer);
+    if (single) return;
     if (!isVideoPlaying) {
       autoTimer = setInterval(() => go(1, false), 5000);
     }
@@ -62,8 +65,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function photo(n, top){
     const d = document.createElement('div'); d.className = 'tm-ph'; d.style.top = top + 'px';
-    d.innerHTML = `<img alt="${DATA[n].name}" src="${DATA[n].img || avatar(n)}"><div class="tm-play"></div><i></i>`; 
+    // `video` is optional: entries without one get no play overlay and no click.
+    d.innerHTML = `<img alt="${DATA[n].name}" src="${DATA[n].img || avatar(n)}">${DATA[n].video ? '<div class="tm-play"></div>' : ''}<i></i>`;
     if (DATA[n].video) {
+      d.classList.add('tm-has-video');
       d.onclick = () => openVideo(DATA[n].video);
     }
     return d;
@@ -118,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
   sc.append(photo(0, TOP)); setText(0, false);
   $('tm-next').onclick = () => go(1, true);
   $('tm-prev').onclick = () => go(-1, true);
+  if (single) { $('tm-next').style.display = 'none'; $('tm-prev').style.display = 'none'; }
 
   const wrapper = document.getElementById('student-testimonials');
   // Phones always keep sliding: a tap there counts as "hover" and never ends.
