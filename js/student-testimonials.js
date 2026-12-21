@@ -1,6 +1,7 @@
 // student-testimonials.js
 document.addEventListener('DOMContentLoaded', () => {
   const DATA = [
+    { text: "Guidance for UGEE is pretty rare and the way that you guys are doing it is very, very good. It's very helpful.", name: "Suchir Ghuwalewala, UGEE 2026 Rank 69, IIIT Hyderabad (CLD)", img: "/assets/images/suchir.jpg", video: "https://www.youtube.com/embed/uHeuyxekX2E" },
     { text: "The mentorship gave me clarity on what to prioritize in the last 30 days. The linguistics approach is unmatched.", name: "Aspirant 2024", img: "/assets/images/placeholders/student-01.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
     { text: "AceIIIT's portal felt exactly like the real UGEE interface. No surprises on exam day, which removed so much anxiety.", name: "Selected Student", img: "/assets/images/placeholders/student-02.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
     { text: "The mocks matched the real UGEE pattern, and every solution explained the reasoning, not just the answer.", name: "UGEE Aspirant", img: "/assets/images/placeholders/student-03.svg", video: "https://www.youtube.com/embed/dQw4w9WgXcQ" }
