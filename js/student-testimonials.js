@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const DATA = [
     { text: "Guidance for UGEE is pretty rare and the way that you guys are doing it is very, very good. It's very helpful.", name: "Suchir Ghuwalewala, UGEE 2026 Rank 69, IIIT Hyderabad (CLD)", img: "/assets/images/suchir.jpg", video: "https://www.youtube.com/embed/uHeuyxekX2E" },
+    { text: "I think they were very, very close to what the personal interview questions were, if not better. The interview guidance was peak.", name: "Tanya Gaur, UGEE Rank 162", img: "/assets/images/tanya.jpg" }
   ];
 
   const P = 131, TOP = 99, STEP = 3 * P;
@@ -64,8 +65,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function photo(n, top){
     const d = document.createElement('div'); d.className = 'tm-ph'; d.style.top = top + 'px';
-    d.innerHTML = `<img alt="${DATA[n].name}" src="${DATA[n].img || avatar(n)}"><div class="tm-play"></div><i></i>`; 
+    // `video` is optional: entries without one get no play overlay and no click.
+    d.innerHTML = `<img alt="${DATA[n].name}" src="${DATA[n].img || avatar(n)}">${DATA[n].video ? '<div class="tm-play"></div>' : ''}<i></i>`;
     if (DATA[n].video) {
+      d.classList.add('tm-has-video');
       d.onclick = () => openVideo(DATA[n].video);
     }
     return d;

@@ -144,7 +144,7 @@
 }
 
 /* ---------- video PiP player ---------- */
-.tm-ph { cursor: pointer; }
+.tm-ph.tm-has-video { cursor: pointer; }
 .tm-play {
   position: absolute;
   inset: 0;
