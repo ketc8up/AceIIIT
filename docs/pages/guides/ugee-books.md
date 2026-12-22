@@ -53,7 +53,7 @@ If a new book fails the last question, you do not need it.
 
 **NCERT** is the most important Chemistry book for UGEE, especially for Inorganic and theoretical Chemistry. Revise it thoroughly, including the reactions, exceptions and trends it states.
 
-**JEE Main previous-year questions** cover all three branches for SUPR. Add extra practice for Physical Chemistry numericals and Organic reaction-based questions.
+**JEE Main previous-year questions** cover all three branches for SUPR. Add extra practice for Physical Chemistry numericals and [Organic reaction-based questions](/guides/ugee/chemistry/organic).
 
 **Selected JEE Advanced previous-year questions** are the best free supplement for REAP-style Chemistry. Free practice resources for Chemistry are relatively limited, so focus on the reasoning behind chemical behaviour rather than memorised facts.
 
@@ -61,7 +61,7 @@ If a new book fails the last question, you do not need it.
 
 Mathematics in SUPR is mostly around JEE Main level. In REAP it goes higher: questions are typically MCQ-type numericals in a style closer to JEE Advanced, sitting between the two in difficulty.
 
-- **NCERT:** For the base, especially in Class 12 calculus, matrices and probability.
+- **NCERT:** For the base, especially in Class 12 [calculus](/guides/ugee/mathematics/calculus), matrices and [probability](/guides/ugee/mathematics/probability).
 - **JEE Main PYQs:** Thorough practice across the syllabus, with the harder questions for important chapters.
 - **Easy-to-medium JEE Advanced problems:** For REAP-level exposure. You do not need the hardest Advanced problems.
 

@@ -102,4 +102,4 @@ There is no fixed rule, but the averages help: about 1.5 minutes per SUPR questi
 
 ### Should I use the same strategy for SUPR and REAP?
 
-The method is the same, but the emphasis differs. SUPR rewards speed on conventional questions, so the first pass is fast. REAP rewards careful reading, so spend more time on the reread step before deciding a question is unfamiliar.
+The method is the same, but the emphasis differs. SUPR rewards speed on conventional questions, so the first pass is fast. REAP rewards careful reading, so spend more time on the reread step before deciding a question is unfamiliar. Read [accuracy vs speed in UGEE](/analyse/accuracy-vs-speed) if you are not sure whether to slow down or speed up.

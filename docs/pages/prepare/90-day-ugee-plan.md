@@ -57,7 +57,7 @@ The chapter order follows our Priority 1 and Priority 2 lists. Move a chapter ea
 | 6 | Maths: Trigonometry, Binomial Theorem, Coordinate Geometry formulae, Complex Numbers. Chemistry: Physical Chemistry numericals. | Chemistry passages: reason from the data given, not from memory. | Timed REAP-style set of 25 questions in 60 minutes. |
 | 7 | Physics: Electrostatics, Laws of Motion and Conservation of Energy, Fluids. | Surface tension and capillarity in everyday situations: paper towels, merging bubbles. | Full mock 3. |
 | 8 | Physics: Modern Physics (radioactivity, photoelectric effect), Waves. Chemistry: Biomolecules, NCERT p-block and inorganic. | Mixed scenarios across Physics and Chemistry. | Timed SUPR sectional. |
-| 9 | Remaining Class 11 and 12 chapters from the checklist, Organic Chemistry reactions. | Mixed REAP practice, focusing on reading long passages. | Full mock 4. Decide your top five weak topics. |
+| 9 | Remaining Class 11 and 12 chapters from the checklist, [Organic Chemistry](/guides/ugee/chemistry/organic) reactions. | Mixed REAP practice, focusing on reading long passages. | Full mock 4. Decide your top five weak topics. |
 | 10 | Mixed practice in your top five weak topics only. | Unfamiliar scenarios in the same weak topics. | Two full mocks, full analysis after each. |
 | 11 | Harder JEE Main questions in Priority 1 chapters. Formula sheet review. | Easy-to-medium JEE Advanced theory questions. | Two full mocks. |
 | 12 | Mistake notebook, formulae and their conditions. | Revisit every REAP question you got wrong in mocks. | One full mock early in the week. |
@@ -84,7 +84,7 @@ Keep Sunday for analysis and revision in every phase.
 
 From week 5, every mock should change what you study the following week. After each one, sort your wrong and skipped questions into three groups: did not know the concept, knew it but ran out of time, and knew it but made an error. Each group has a different fix, which our guide on [how to analyse a mock test](/analyse/mock-test-analysis) explains step by step.
 
-Then re-score your weak topics with Importance × Weakness × Frequency, as described in [how to improve weak topics](/prepare/weak-topics). If calculus keeps appearing in your error log, next week's plan should give it more time, even if the table above says otherwise.
+Then re-score your weak topics with Importance × Weakness × Frequency, as described in [how to improve weak topics](/prepare/weak-topics). If [calculus](/guides/ugee/mathematics/calculus) keeps appearing in your error log, next week's plan should give it more time, even if the table above says otherwise.
 
 > **Key takeaway:** The table is your default, and your mock analysis is your override. A plan that never changes after week 5 is not using the most useful information you have.
 

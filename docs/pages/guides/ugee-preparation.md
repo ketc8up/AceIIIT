@@ -62,13 +62,13 @@ You do not need two separate syllabi. You need two ways of studying the same one
 - **For SUPR:** practise the continuity equation, Bernoulli's theorem, viscosity and surface tension through numerical problems, against the clock.
 - **For REAP:** ask why a paper towel soaks up water when only its edge is dipped, or why small bubbles merge into bigger ones. Reason about the situation before reaching for a formula.
 
-The same goes for Gravitation: a REAP question about a ball dropped through a frictionless tunnel in the Earth is answered by simple harmonic motion from the same Class 11 chapter, understood more deeply.
+The same goes for Gravitation: a REAP question about a ball dropped through a frictionless tunnel in the Earth is answered by simple harmonic motion from the same Class 11 chapter, understood more deeply. Our [mechanics guide](/guides/ugee/physics/mechanics) has more prompts like this.
 
 ## Mistakes that cost UGEE aspirants the most
 
 - **Treating REAP as another JEE paper:** solving harder and harder numericals instead of building intuition for unfamiliar situations.
 - **Ignoring negative marking:** with five options per SUPR question in 2026, as candidates reported, a blind guess is worth zero on average. See our [question selection strategy](/prepare/question-selection).
-- **Counting chapters instead of skills:** finishing a chapter is not the same as being exam-ready in it. Track [weak topics](/prepare/weak-topics) from your mocks.
+- **Counting chapters instead of skills:** finishing a chapter is not the same as being exam-ready in it. Track [weak topics](/prepare/weak-topics) from your mocks, and use a [preparation tracker](/guides/how-to-track-preparation) that measures understanding.
 
 Our guide to [common UGEE mistakes](/guides/common-ugee-mistakes) covers more.
 

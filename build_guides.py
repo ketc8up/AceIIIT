@@ -686,7 +686,8 @@ def write_static_heads():
 
 
 # ---------------------------------------------------------------- sitemap
-SITEMAP_SKIP = NOINDEX
+# /analytics redirects to /analyse/performance-intelligence (vercel.json), so it is not listed.
+SITEMAP_SKIP = NOINDEX | {"analytics"}
 SITEMAP_DIRS = ["", "guides", "guides/ugee", "guides/ugee/chemistry", "guides/ugee/mathematics",
                 "guides/ugee/physics", "prepare", "interview", "analyse"]
 
@@ -754,6 +755,60 @@ def write_pyq_footer_links():
             changed += 1
     if changed:
         print("footer", changed, "pages", "+ PYQ Practice" if PYQ_LIVE else "guide only")
+
+
+# Footer "Login": students sign in on the mock portal, not on the checkout page.
+LOGIN_URL = "https://mock.aceiiit.in/login"
+
+# Extra footer links, added after an existing footer link: (href to insert after, [(href, label), ...]).
+FOOTER_LINKS = [
+    ("/prepare/revision-strategy", [
+        ("/prepare/90-day-ugee-plan", "90-Day Plan"),
+        ("/prepare/60-day-ugee-plan", "60-Day Plan"),
+        ("/prepare/30-day-ugee-plan", "30-Day Plan"),
+        ("/prepare/question-selection", "Question Selection"),
+        ("/prepare/time-management", "Time Management"),
+        ("/prepare/weak-topics", "Weak Topics"),
+        ("/analyse", "Analyse Your Mocks"),
+        ("/analyse/mock-test-analysis", "Mock Test Analysis"),
+    ]),
+    ("/pyq" if PYQ_LIVE else PYQ_GUIDE_HREF, [
+        ("/guides/ugee", "Complete UGEE Guide"),
+        ("/guides/ugee-admission-process", "Admission Process"),
+        ("/guides/ugee-cutoff", "UGEE Cutoff"),
+        ("/guides/ugee-vs-jee", "UGEE vs JEE"),
+        ("/guides/iiit-hyderabad-dual-degree-branches", "Dual Degree Branches"),
+        ("/guides/ugee-books", "Best Books"),
+        ("/guides/common-ugee-mistakes", "Common Mistakes"),
+        ("/guides/ugee/mathematics", "Mathematics"),
+        ("/guides/ugee/chemistry", "Chemistry"),
+    ]),
+]
+
+
+def write_footer_links():
+    """Footer: add FOOTER_LINKS to every page that has the shared footer and point "Login" at
+    LOGIN_URL. Links already in the footer are skipped, so re-running changes nothing."""
+    changed = 0
+    for f in ROOT.rglob("*.html"):
+        rel = f.relative_to(ROOT).as_posix()
+        if rel.startswith(("node_modules/", "api/", "web/", "saas/", ".claude/")):
+            continue
+        text = f.read_text(encoding="utf-8")
+        m = re.search(r'<footer class="site-footer">.*?</footer>', text, re.S)
+        if not m:
+            continue
+        footer = re.sub(r'<a href="[^"]*">Login</a>', '<a href="{}">Login</a>'.format(LOGIN_URL), m.group(0))
+        for after, links in FOOTER_LINKS:
+            missing = [(u, t) for u, t in links if 'href="{}"'.format(u) not in footer]
+            items = "".join('\n\\1<li><a href="{}">{}</a></li>'.format(u, t) for u, t in missing)
+            footer = re.sub(r'([ \t]*)<li><a href="' + re.escape(after) + r'">[^<]*</a></li>',
+                            lambda k: k.group(0) + items.replace("\\1", k.group(1)), footer, count=1)
+        if footer != m.group(0):
+            f.write_text(text[:m.start()] + footer + text[m.end():], encoding="utf-8")
+            changed += 1
+    if changed:
+        print("footer links", changed, "pages")
 
 
 def write_karvon_credit():
@@ -844,6 +899,7 @@ def main():
     write_static_heads()
     write_sitemap(built)
     write_pyq_footer_links()
+    write_footer_links()
     write_karvon_credit()
     write_pyq_shell()
 

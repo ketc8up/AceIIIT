@@ -23,7 +23,7 @@ This page shows how to find those topics, how to decide which to fix first, and 
 - **High time:** you get its questions right, but slowly. You know it, but your execution is inefficient. The fix is timed practice.
 - **Inconsistent:** you solve its questions sometimes, but not reliably. Usually a gap in one specific sub-idea, or a recurring wrong assumption. The fix is your mistake notebook.
 
-Completing a chapter does not make it strong. Many students mark a chapter "done" after one pass, then lose marks in it in every mock. Track your actual level of understanding, not just completion.
+Completing a chapter does not make it strong. Many students mark a chapter "done" after one pass, then lose marks in it in every mock. Track your actual level of understanding, not just completion. Our guide on [how to track your preparation](/guides/how-to-track-preparation) has separate SUPR and REAP trackers for this.
 
 ## How to find weak topics from your mocks
 
@@ -58,7 +58,7 @@ Score each from 1 to 3 and multiply. Here is an example for a hypothetical stude
 | Solutions | 3 | 1 | 2 | 6 |
 | Complex Numbers | 2 | 2 | 1 | 4 |
 
-This student should start with Probability, then SHM and P&C. Solutions is a Priority 1 chapter, but they are already strong in it, so it drops down the list.
+This student should start with [Probability](/guides/ugee/mathematics/probability), then SHM and P&C. Solutions is a Priority 1 chapter, but they are already strong in it, so it drops down the list.
 
 Do not ignore an important chapter just because you find it difficult. A high-importance topic you keep struggling with is precisely where extra time pays most.
 
