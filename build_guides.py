@@ -65,8 +65,8 @@ AUTHORS = [
 ]
 
 # PYQ Practice (/pyq). Keep False until the first real paper is published in the admin
-# PYQ Builder; then set True and rebuild. When True, every [[cta:pyq]] card appears and the
-# footer "Previous Year Papers" link opens /pyq instead of the guide. When False, both stay
+# PYQ Builder; then set True and rebuild. When True, every [[cta:pyq]] card and the footer
+# "PYQ Practice" link appear. When False, both stay
 # hidden, so students never land on an empty practice hub.
 PYQ_LIVE = True
 PYQ_GUIDE_HREF = "/guides/ugee-previous-year-papers"
@@ -734,78 +734,90 @@ def all_sources():
     return out
 
 
-def write_pyq_footer_links():
-    """Footer: keep "Previous Year Papers" on the guide and, once PYQ practice is live,
-    add a "PYQ Practice" link to /pyq right after it. Undoes an older build that pointed
-    the guide link itself at /pyq."""
-    guide = '<li><a href="{}">Previous Year Papers</a></li>'.format(PYQ_GUIDE_HREF)
-    practice = '<li><a href="/pyq">PYQ Practice</a></li>'
-    changed = 0
-    for f in ROOT.rglob("*.html"):
-        rel = f.relative_to(ROOT).as_posix()
-        if rel.startswith(("node_modules/", "api/", "web/", "saas/", ".claude/")) or rel == "admin.html":
-            continue
-        html = f.read_text(encoding="utf-8")
-        out = html.replace('<li><a href="/pyq">Previous Year Papers</a></li>', guide)
-        out = re.sub(r"\n[ \t]*" + re.escape(practice), "", out)
-        if PYQ_LIVE:
-            out = re.sub(r"([ \t]*)" + re.escape(guide), lambda m: m.group(0) + "\n" + m.group(1) + practice, out)
-        if out != html:
-            f.write_text(out, encoding="utf-8")
-            changed += 1
-    if changed:
-        print("footer", changed, "pages", "+ PYQ Practice" if PYQ_LIVE else "guide only")
-
-
 # Footer "Login": students sign in on the mock portal, not on the checkout page.
 LOGIN_URL = "https://mock.aceiiit.in/login"
 
-# Extra footer links, added after an existing footer link: (href to insert after, [(href, label), ...]).
-FOOTER_LINKS = [
-    ("/prepare/revision-strategy", [
+# Footer link columns, left to right. Keep every group to about 7 links so the columns stay level;
+# groups in the same inner list share one column (stacked) on wide screens.
+FOOTER_COLUMNS = [
+    [("PREPARE", [
+        ("/prepare/study-plan", "Study Plans"),
+        ("/guides/ugee-preparation", "UGEE Preparation"),
         ("/prepare/90-day-ugee-plan", "90-Day Plan"),
         ("/prepare/60-day-ugee-plan", "60-Day Plan"),
         ("/prepare/30-day-ugee-plan", "30-Day Plan"),
+        ("/prepare/weak-topics", "Weak Topics"),
+        ("/prepare/revision-strategy", "Revision"),
+    ])],
+    [("PRACTICE", [
+        ("/pyq", "PYQ Practice"),
+        (PYQ_GUIDE_HREF, "Previous Year Papers"),
+        ("/guides/how-to-use-mock-tests", "Mock Test Strategy"),
+        ("/analyse/mock-test-analysis", "Mock Test Analysis"),
+        ("/analyse", "Analyse Your Mocks"),
         ("/prepare/question-selection", "Question Selection"),
         ("/prepare/time-management", "Time Management"),
-        ("/prepare/weak-topics", "Weak Topics"),
-        ("/analyse", "Analyse Your Mocks"),
-        ("/analyse/mock-test-analysis", "Mock Test Analysis"),
-    ]),
-    ("/pyq" if PYQ_LIVE else PYQ_GUIDE_HREF, [
+    ])],
+    [("UGEE EXAM", [
         ("/guides/ugee", "Complete UGEE Guide"),
-        ("/guides/ugee-admission-process", "Admission Process"),
+        ("/guides/ugee-syllabus", "UGEE Syllabus"),
+        ("/guides/ugee-exam-pattern", "Exam Pattern"),
         ("/guides/ugee-cutoff", "UGEE Cutoff"),
+        ("/guides/ugee-admission-process", "Admission Process"),
         ("/guides/ugee-vs-jee", "UGEE vs JEE"),
         ("/guides/iiit-hyderabad-dual-degree-branches", "Dual Degree Branches"),
+    ])],
+    [("RESOURCES", [
+        ("/guides#subjects", "Subject Guides"),
+        ("/guides/ugee/mathematics", "Mathematics"),
+        ("/guides/ugee/physics", "Physics"),
+        ("/guides/ugee/chemistry", "Chemistry"),
         ("/guides/ugee-books", "Best Books"),
         ("/guides/common-ugee-mistakes", "Common Mistakes"),
-        ("/guides/ugee/mathematics", "Mathematics"),
-        ("/guides/ugee/chemistry", "Chemistry"),
+    ])],
+    [("INTERVIEW", [
+        ("/interview/ugee-interview", "UGEE Interview"),
+        ("/interview/ugee-interview-questions", "Interview Questions"),
+        ("/interview/mock-interview", "Mock Interview"),
     ]),
+     ("ACEIIIT", [
+        ("/about", "About"),
+        ("/contact", "Support"),
+        (LOGIN_URL, "Login"),
+    ])],
 ]
 
 
+def footer_columns_html():
+    def group(title, links, pad):
+        items = "".join('{}    <li><a href="{}">{}</a></li>\n'.format(pad, u, n) for u, n in links if u != "/pyq" or PYQ_LIVE)
+        return ('{0}<div class="footer-col">\n{0}  <h4 class="footer-col-title">{1}</h4>\n{0}  <ul class="footer-links">\n'
+                '{2}{0}  </ul>\n{0}</div>\n').format(pad, title, items)
+    out = []
+    for groups in FOOTER_COLUMNS:
+        if len(groups) == 1:
+            out.append(group(*groups[0], " " * 6))
+        else:
+            out.append('      <div class="footer-stack">\n' + "".join(group(*g, " " * 8) for g in groups) + "      </div>\n")
+    return "\n".join(out)
+
+
 def write_footer_links():
-    """Footer: add FOOTER_LINKS to every page that has the shared footer and point "Login" at
-    LOGIN_URL. Links already in the footer are skipped, so re-running changes nothing."""
+    """Footer: write FOOTER_COLUMNS into every page that has the shared footer."""
+    columns = footer_columns_html()
     changed = 0
     for f in ROOT.rglob("*.html"):
         rel = f.relative_to(ROOT).as_posix()
         if rel.startswith(("node_modules/", "api/", "web/", "saas/", ".claude/")):
             continue
         text = f.read_text(encoding="utf-8")
-        m = re.search(r'<footer class="site-footer">.*?</footer>', text, re.S)
-        if not m:
+        if '<footer class="site-footer">' not in text:
             continue
-        footer = re.sub(r'<a href="[^"]*">Login</a>', '<a href="{}">Login</a>'.format(LOGIN_URL), m.group(0))
-        for after, links in FOOTER_LINKS:
-            missing = [(u, t) for u, t in links if 'href="{}"'.format(u) not in footer]
-            items = "".join('\n\\1<li><a href="{}">{}</a></li>'.format(u, t) for u, t in missing)
-            footer = re.sub(r'([ \t]*)<li><a href="' + re.escape(after) + r'">[^<]*</a></li>',
-                            lambda k: k.group(0) + items.replace("\\1", k.group(1)), footer, count=1)
-        if footer != m.group(0):
-            f.write_text(text[:m.start()] + footer + text[m.end():], encoding="utf-8")
+        out, n = re.subn(r'[ \t]*<div class="footer-(?:col|stack)">.*?</div>\s*<div class="footer-bottom">',
+                         lambda m: columns + '    </div>\n\n    <div class="footer-bottom">', text, count=1, flags=re.S)
+        assert n == 1, rel
+        if out != text:
+            f.write_text(out, encoding="utf-8")
             changed += 1
     if changed:
         print("footer links", changed, "pages")
@@ -898,7 +910,6 @@ def main():
         built.add(page["path"])
     write_static_heads()
     write_sitemap(built)
-    write_pyq_footer_links()
     write_footer_links()
     write_karvon_credit()
     write_pyq_shell()
