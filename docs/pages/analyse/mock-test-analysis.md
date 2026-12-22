@@ -28,7 +28,7 @@ Keep three things open: the result page with per-question data, the question pap
 Work through the steps in order. Each one narrows down where your marks went.
 
 1. **Score: understand the result.** Write down your SUPR and REAP scores separately, never only the total. Officially, IIITH filters applicants on SUPR and then ranks them on REAP for the interview shortlist, so both sections have to be cleared on their own. Note how many marks negative marking took away in each section: SUPR is +1 and -0.25, REAP is +2 and -0.5.
-2. **Accuracy: separate attempted from correct.** Accuracy is correct answers divided by attempted questions. It tells you something different from the score: a low score with high accuracy means you attempted too little, while a decent score with low accuracy means you are leaking marks to the penalty. Count your unattempted questions too, and mark which ones you skipped by choice and which you never reached.
+2. **Accuracy: separate attempted from correct.** Accuracy is correct answers divided by attempted questions. It tells you something different from the score: a low score with high accuracy means you attempted too little, while a decent score with low accuracy means you are leaking marks to the penalty. Our [accuracy vs speed guide](/analyse/accuracy-vs-speed) shows how to tell which of the two is holding you back. Count your unattempted questions too, and mark which ones you skipped by choice and which you never reached.
 3. **Time: find where the time went.** Look at time spent per question against the section average: about 1.5 minutes per question in SUPR and about 2.4 minutes in REAP. Flag every question where you spent more than double the average, and check whether that time turned into a correct answer. Ten minutes on two questions you got wrong is a bigger problem than one careless slip.
 4. **Topics: find subject and topic weaknesses.** Group your wrong and skipped questions by chapter. One wrong answer in a chapter is noise. Three wrong answers in Probability, or a Rotational Motion question you skipped for the second mock in a row, is a pattern. Compare with the [UGEE syllabus priority list](/guides/ugee-syllabus) to decide which gaps matter most.
 5. **Difficulty: see how performance changes as questions get harder.** Split your attempts into easy, medium and hard. If your accuracy is high on easy questions but falls sharply on hard ones, your fundamentals are fine and you need application practice. If you are losing easy questions, the problem is either the fundamentals or carelessness, and fixing it is the cheapest marks you will ever gain.
@@ -70,7 +70,7 @@ Suppose you take a full mock and get these results.
 
 **Action for the next cycle.**
 
-- **Concept:** Rebuild Rotational Motion from your main book, then solve 10 timed questions.
+- **Concept:** Rebuild Rotational Motion from your main book and our [mechanics guide](/guides/ugee/physics/mechanics), then solve 10 timed questions.
 - **Pacing:** Set a firm limit in SUPR. If a question passes about three minutes with no clear path, mark it and move on.
 - **REAP reading:** Reread every long statement once for conditions before looking at options.
 - **Guessing:** Stop marking options blind. Guess only after eliminating at least one option.

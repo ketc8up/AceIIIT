@@ -2,6 +2,13 @@
   "version": 2,
   "regions": ["hnd1"],
   "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/mock", "destination": "https://mock.aceiiit.in/", "permanent": true },
+    { "source": "/interview-application", "destination": "/interview", "permanent": true },
+    { "source": "/registrations", "destination": "/#packages", "permanent": true },
+    { "source": "/analytics", "destination": "/analyse/performance-intelligence", "permanent": true }
+  ],
   "builds": [
     {
       "src": "api/index.ts",
