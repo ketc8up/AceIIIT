@@ -75,6 +75,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return d;
   }
 
+  // Long quotes: step the font down (min 16px) until the card body fits its fixed height.
+  function fitQuote(){
+    const body = q.parentElement;
+    q.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(q).fontSize);
+    if (getComputedStyle(body).flexDirection !== 'column' || !body.lastElementChild) return;
+    const over = () => body.lastElementChild.getBoundingClientRect().bottom >
+      body.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom) + 1;
+    while (over() && fs > 16) { fs -= 1; q.style.fontSize = fs + 'px'; }
+  }
+
   function setText(n, animate){
     const words = DATA[n].text.split(' ');
     q.innerHTML = words.map((w, i) => `<span class="tm-w" style="--i:${i}">${w}</span>`).join(' ');
@@ -87,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     who.textContent = DATA[n].name;
+    fitQuote();
     who.classList.remove('tm-in', 'tm-show'); void who.offsetWidth;
     if(animate){ who.style.setProperty('--d', (words.length * 42 + 250) + 'ms'); who.classList.add('tm-in'); }
     else who.classList.add('tm-show');
@@ -139,5 +151,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!wrapper.contains(e.relatedTarget)) startAuto();
     });
   }
+  window.addEventListener('resize', fitQuote);
   startAuto();
 });
