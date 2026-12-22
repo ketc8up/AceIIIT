@@ -91,8 +91,8 @@
 @keyframes tm-streak { from { background-position:100% 0; } to { background-position:0 0; } }
 
 /* ---------- text side ---------- */
-.tm-body { flex:1; display:flex; flex-direction:column; padding:56px 48px 36px 38px; min-width:0; }
-.tm-mark { width:40px; height:30px; color:var(--tm-gold); opacity:.55; margin-bottom:14px; }
+.tm-body { flex:1; display:flex; flex-direction:column; padding:40px 48px 30px 38px; min-width:0; }
+.tm-mark { flex-shrink:0; width:40px; height:30px; color:var(--tm-gold); opacity:.55; margin-bottom:14px; }
 .tm-q { font-size:21px; line-height:1.38; font-weight:450; letter-spacing:-.005em; transition:opacity .22s, filter .22s; margin-bottom: 0; }
 .tm-q.tm-out { opacity:0; filter:blur(5px); }
 .tm-q .tm-w { display:inline-block; opacity:0; filter:blur(7px); transform:translateY(3px);
