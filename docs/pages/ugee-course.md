@@ -79,7 +79,9 @@ The number is small on purpose. Most students who join have already spent a long
 
 ### Is Linguistics part of the course?
 
-There are no separate Linguistics classes. The 2025 REAP paper had 5 Linguistics questions and the 2026 paper had none, as reported by candidates, so nobody can say whether it will return in 2027. We give you Linguistics practice material and put some Linguistics questions in our internal tests. You stay prepared for it without losing class time on the areas where practice helps most.
+We do not plan separate Linguistics classes. The 2025 REAP paper had 5 Linguistics questions and the 2026 paper had none, as reported by candidates, so nobody can say whether it will return in 2027. We give you Linguistics practice material and put some Linguistics questions in our internal tests. You stay prepared for it without losing class time on the areas where practice helps most.
+
+This is not a fixed rule. If our mentors feel Linguistics is worth adding, they will guide you through that portion too, in as much depth as it needs.
 
 ## How the course covers SUPR
 
