@@ -42,11 +42,17 @@ Every mentor is a student at IIIT Hyderabad who cleared UGEE. They include Uman 
 
 Following a solution on paper is different from meeting that question for the first time with the clock running. Our mentors have done the second. They can show you how they read a strange setup, found the concept inside it and chose an approach without having seen the problem before.
 
-**We also aim to keep the gap between students and mentors small: one batch senior to you, or two at most.**
+<div class="pg-creed" markdown="1">
 
-**In most coaching centres, the person teaching you is a sir or a ma'am. They guide you, but you feel a distance. You think twice before asking a basic doubt, and you rarely admit that you are lost. With us, you are talking to your seniors. We sat for the same exam a year or two before you and got stuck on the same kind of questions. So treat us as a friend, philosopher and guide: ask the doubt that feels too small, and tell us when a test goes badly. It should feel as natural as asking a senior at school.**
+We also aim to keep the gap between students and mentors small: <span class="pg-mark">one batch senior to you, or two at most.</span>
 
-**That is why we keep it this way. <span class="pg-mark">We do not want to become another coaching centre.</span>**
+In most coaching centres, the person teaching you is a sir or a ma'am. They guide you, but **you feel a distance**. You think twice before asking a basic doubt, and you rarely admit that you are lost.
+
+With us, **you are talking to your seniors**. We sat for the same exam a year or two before you and got stuck on the same kind of questions. So treat us as a **friend, philosopher and guide**: ask the doubt that feels too small, and tell us when a test goes badly. It should feel **as natural as asking a senior at school**.
+
+That is why we keep it this way. <strong><span class="pg-mark">We do not want to become <em>another coaching centre.</em></span></strong>
+
+</div>
 
 The same mentors can help with everything around the problems too, such as managing time, deciding when to move on and handling an unfamiliar question under pressure.
 
