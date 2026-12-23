@@ -659,7 +659,24 @@ def m_guides_hub(r):
     return o
 
 
+def m_course(r):
+    """/ugee-course: a live class working on the Earth-tunnel problem, mentor and students at the side."""
+    o = shadowed(58, 34, 364, 192, r=6) + line(58, 60, 422, 60, w=2)
+    o += circ(76, 47, 5, fill=RED, sw=1.4) + mono(90, 51, "LIVE", 10, op=".7")
+    o += line(332, 60, 332, 226, w=2)
+    o += circ(150, 144, 62, fill=STICKY, sw=2.4) + circ(150, 144, 3, fill=INK, sw=1)
+    o += line(94, 117, 200, 109, w=12, c=INK) + line(95, 117, 199, 109, w=8, c=PAPER)
+    o += circ(112, 116, 6, fill=RED, sw=1.8) + arrow(118, 125, 143, 140, w=2.6)
+    o += text(224, 100, "which way", 23) + text(224, 124, "is the pull?", 23) + underline(224, 312, 132)
+    for i, y in enumerate((60, 115, 170)):
+        if i:
+            o += line(332, y, 422, y, w=1.8)
+        o += _person(377, y + 19, 0.5, fill=[STICKY, "#efe6d4", "#f3d3cc"][i])
+    return o
+
+
 MOTIFS = {
+    "/ugee-course": m_course,
     "/guides": m_guides_hub,
     "/guides/ugee": m_ugee,
     "/guides/ugee-exam-pattern": m_exam_pattern,

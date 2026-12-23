@@ -1000,6 +1000,10 @@
   border-radius: var(--radius-sm);
 }
 .pg-article table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.98rem; line-height: 1.55; }
+/* Two-column tables fit a phone, so nothing in them hides behind a sideways scroll. */
+@media (max-width: 600px) {
+  .pg-article table:not(:has(th:nth-child(3))) { min-width: 0; }
+}
 .pg-article th,
 .pg-article td {
   padding: 0.8rem 1rem;
@@ -1843,3 +1847,60 @@ html .pg-callout--takeaway p { color: var(--ink-soft); }
 html .pg-callout--takeaway strong { color: var(--ink); }
 html .pg-callout--takeaway p:first-child > strong:first-child { color: var(--wine); }
 html .pg-article .pg-callout--takeaway a:not(.btn) { color: var(--wine); }
+
+/* A belief stated in our own words: a taped sheet of paper. The first line opens it in large
+   serif, bold is kept for the key phrases, and the last line is the loudest thing on the sheet. */
+.pg-creed {
+  position: relative;
+  margin: 2.75rem 0 2.25rem;
+  padding: 2.4rem 2.25rem 2.25rem;
+  background-color: #fbf5ea;
+  background-image:
+    linear-gradient(rgba(20, 17, 15, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 17, 15, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 6px 7px 0 rgba(20, 17, 15, 0.1);
+}
+.pg-creed::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 2.25rem;
+  width: 96px;
+  height: 25px;
+  background: rgba(214, 190, 112, 0.6);
+  border: 1px solid rgba(168, 132, 17, 0.25);
+  transform: rotate(-3deg);
+}
+.pg-article .pg-creed > p:first-child {
+  margin-bottom: 1.4rem;
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.45rem, 3.4vw, 1.8rem);
+  line-height: 1.32;
+  color: var(--ink);
+}
+.pg-article .pg-creed > p:last-child {
+  margin: 1.75rem 0 0;
+  padding-top: 1.4rem;
+  border-top: 1.5px solid var(--ink);
+}
+.pg-creed > p:last-child strong {
+  display: block;
+  margin-top: 0.5rem;
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 5.6vw, 2.8rem);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.pg-creed > p:last-child em { font-style: italic; color: var(--wine); }
+.pg-creed > p:last-child .pg-mark {
+  background-image: linear-gradient(transparent 48%, rgba(222, 184, 58, 0.75) 48%, rgba(222, 184, 58, 0.75) 92%, transparent 92%);
+}
+@media (max-width: 640px) {
+  .pg-creed { padding: 2rem 1.25rem 1.6rem; box-shadow: 5px 6px 0 rgba(20, 17, 15, 0.1); }
+  .pg-creed::before { left: 1.25rem; }
+}

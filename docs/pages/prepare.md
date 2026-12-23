@@ -36,4 +36,6 @@ Start with the full study plan if you are new to UGEE. If the exam is close, jum
 
 Not sure where you stand yet? [Take a free UGEE mock test](MOCK) first. Two full SUPR and REAP mocks are free on signup, and the analysis shows which of the pages above you need most.
 
+If you would rather prepare with a mentor, our [UGEE preparation course](/ugee-course) has about 16 live classes on REAP-style problems with IIIT Hyderabad students who cleared UGEE.
+
 [[cta:pyq]]

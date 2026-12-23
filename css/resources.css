@@ -191,6 +191,13 @@
   max-width: 250px;
 }
 
+.res-tab-desc a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--wine);
+  text-underline-offset: 3px;
+}
+
 .res-tab-link {
   display: inline-flex;
   align-items: center;

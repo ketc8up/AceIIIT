@@ -77,7 +77,7 @@ So the REAP book list is the same PCM list, used differently:
 - **Practise unfamiliar scenarios:** Physics Galaxy Advanced Illustrations and JEE Advanced theory questions.
 - **Think without numbers:** Try to predict what happens in a situation before reaching for a formula.
 
-The hardest part of REAP preparation is finding questions in its style, because conventional books are not written for it. Our [UGEE course](/?course=class#packages) includes REAP-focused practice sets and mocks built for exactly this, and the [REAP guide](/guides/ugee/reap) explains the approach in more detail.
+The hardest part of REAP preparation is finding questions in its style, because conventional books are not written for it. Our [UGEE course](/ugee-course) includes REAP-focused practice sets and mocks built for exactly this, and the [REAP guide](/guides/ugee/reap) explains the approach in more detail.
 
 [[cta:course]]
 
