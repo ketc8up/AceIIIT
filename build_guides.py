@@ -20,13 +20,15 @@ Front matter (docs/pages/*.md):
   sub: One or two sentence hero subtitle.
   parent: Interview | /interview
   related: Title | /path ; Title | /path
-  cta: mock                           (final call to action: mock | mockseries | course | interview)
+  cta: mock                           (final call to action: mock | mockseries | course | enrol | interview)
   layout: article                     (article or hub)
+  schema: course                      (optional: adds Course markup from COURSE)
+  updated: 2026-12-23                 (optional: this page's own date, instead of UPDATED)
   ---
 
 Body conventions (plain markdown plus):
   [text](MOCK)        link to the mock portal, tagged for analytics
-  [[cta:mock]]        inline call-to-action card (mock | mockseries | course | interview)
+  [[cta:mock]]        inline call-to-action card (mock | mockseries | course | enrol | interview)
   > **Key takeaway:** ...   callout (also: Note, Remember, Example, Tip, Warning)
   - **Lead** rest     a list where every item starts in bold renders as cards
   1. **Step** rest    an ordered list where every item starts in bold renders as numbered steps
@@ -40,6 +42,7 @@ import html
 import json
 import math
 import re
+from datetime import date
 from pathlib import Path
 
 import markdown
@@ -54,7 +57,7 @@ MOCK = "https://mock.aceiiit.in/?utm_source=aceiiit.in&utm_medium=guide"
 UPDATED = "2026-12-09"
 UPDATED_TEXT = "9 December 2026"
 MINUTES = {}  # site path -> read time, filled before pages are written
-SECTION_NAMES = {"guides": "Guide", "prepare": "Prepare", "interview": "Interview", "analyse": "Analyse"}
+SECTION_NAMES = {"guides": "Guide", "prepare": "Prepare", "interview": "Interview", "analyse": "Analyse", "ugee-course": "Course"}
 OG_DIR = ROOT / "assets" / "og" / "pages"
 
 AUTHORS = [
@@ -63,6 +66,15 @@ AUTHORS = [
     {"name": "Priyanshu Sekhar De", "credential": "UGEE AIR 176", "img": "/assets/images/priyanshu.jpg",
      "desc": "Mentor at AceIIIT. IIIT Hyderabad CS Dual Degree, UGEE AIR 176."},
 ]
+
+# The Class + Notes course (/ugee-course). Facts here also appear in docs/pages/ugee-course.md, and the
+# price in js/course-box/app.js, js/checkout.js and the product table: change them together.
+COURSE = {
+    "name": "UGEE Preparation Course",
+    "price": "1499",
+    "workload": "PT24H",  # about 16 classes of about 1.5 hours
+    "teaches": ["REAP problem-solving", "Physics", "Chemistry", "Mathematics", "Logical reasoning", "SUPR practice"],
+}
 
 # PYQ Practice (/pyq). Keep False until the first real paper is published in the admin
 # PYQ Builder; then set True and rebuild. When True, every [[cta:pyq]] card and the footer
@@ -97,8 +109,16 @@ CTAS = {
     "course": {
         "label": "Full course",
         "title": "Prepare with people who cleared UGEE.",
-        "text": "Live classes with UGEE faculty, the complete notes bundle, practice sets and mock tests.",
+        "text": "About 16 live REAP classes with recordings, handwritten SUPR notes, assignments, quizzes and a final mock.",
         "button": "Explore the course",
+        "href": "/ugee-course",
+    },
+    # On /ugee-course itself: straight to the package, already ticked.
+    "enrol": {
+        "label": "Class + Notes",
+        "title": "Join the UGEE course.",
+        "text": "Live REAP classes with recordings, SUPR notes, assignments, quizzes and a final mock. ₹1,499, one-time.",
+        "button": "Get the course",
         "href": "/?course=class#packages",
     },
     "interview": {
@@ -116,7 +136,8 @@ CTA_ART = {
     "pyq": ("/pyq", "free, no login", "Free"),
     "mock": ("/guides/ugee-mock-test", "2 mocks, free", "Free"),
     "mockseries": ("/guides/ugee-mock-test", "starts with 2 free", "2 free"),
-    "course": ("/prepare", "classes + notes", ""),
+    "course": ("/ugee-course", "classes + notes", ""),
+    "enrol": ("/ugee-course", "classes + notes", ""),
     "interview": ("/interview", "with IIITH students", ""),
 }
 SCRIBBLE_ARROW = ('<svg class="pg-scribble-arrow" width="34" height="20" viewBox="0 0 60 34" aria-hidden="true" focusable="false">'
@@ -180,6 +201,15 @@ META_RE = re.compile(
 )
 CALLOUT_KINDS = ("key takeaway", "the key takeaway", "note", "remember", "example", "tip", "warning",
                  "the important distinction", "important")
+
+
+def updated(page):
+    """A page's own date from front matter, else the site-wide UPDATED. Returns (iso, text)."""
+    iso = page.get("updated")
+    if not iso:
+        return UPDATED, UPDATED_TEXT
+    d = date.fromisoformat(iso)
+    return iso, "{} {:%B %Y}".format(d.day, d)
 
 
 def plain(s):
@@ -283,7 +313,7 @@ def page_file_source(md_path):
     page = {
         "file": rel.as_posix() + ".html", "path": path, "eyebrow": fm.get("eyebrow", ""),
         "accent": fm.get("accent", ""), "parent": (parent[0], parent[1]), "cta": fm.get("cta", "mock"),
-        "related": related,
+        "related": related, "schema": fm.get("schema", ""), "updated": fm.get("updated", ""),
     }
     src = {"title": fm["title"], "description": fm["description"], "h1": fm["h1"],
            "sub": fm.get("sub", ""), "body": m.group(2), "layout": fm.get("layout", "article")}
@@ -421,14 +451,14 @@ def word_count(s):
     return len(re.sub(r"<[^>]+>", " ", s).split())
 
 
-def byline(minutes):
+def byline(minutes, page):
     imgs = "".join('<img src="{}" alt="{}" width="40" height="40" loading="lazy">'.format(a["img"], esc(a["name"]))
                    for a in AUTHORS)
     names = " and ".join('<a href="/about">{}</a> <span class="pg-byline-cred">{}</span>'.format(
         esc(a["name"]), esc(a["credential"])) for a in AUTHORS)
     return ('<div class="pg-byline"><span class="pg-byline-avatars">{}</span><div class="pg-byline-text">'
             '<span>By {}</span><span class="pg-byline-meta">IIIT Hyderabad CS Dual Degree · Updated '
-            '<time datetime="{}">{}</time> · {} min read</span></div></div>').format(imgs, names, UPDATED, UPDATED_TEXT, minutes)
+            '<time datetime="{}">{}</time> · {} min read</span></div></div>').format(imgs, names, *updated(page), minutes)
 
 
 def h1_html(h1, accent):
@@ -451,7 +481,7 @@ def schema(page, src, faqs):
     crumb_name = page["eyebrow"] or src["h1"]
     graph = [
         {"@type": "Article", "headline": src["h1"], "description": src["description"], "url": url,
-         "mainEntityOfPage": url, "image": og_image(page), "inLanguage": "en-IN", "datePublished": UPDATED, "dateModified": UPDATED,
+         "mainEntityOfPage": url, "image": og_image(page), "inLanguage": "en-IN", "datePublished": updated(page)[0], "dateModified": updated(page)[0],
          "author": [{"@type": "Person", "name": a["name"], "description": a["desc"], "image": SITE + a["img"],
                      "url": SITE + "/about", "alumniOf": {"@type": "CollegeOrUniversity", "name": "IIIT Hyderabad"}}
                     for a in AUTHORS],
@@ -468,6 +498,15 @@ def schema(page, src, faqs):
         graph[0]["@type"] = "CollectionPage"
         graph[0].pop("headline")
         graph[0]["name"] = src["h1"]
+    if page.get("schema") == "course":
+        # Facts only, all visible on the page. The schedule is tentative, so no dates are marked up.
+        graph.append({
+            "@type": "Course", "@id": url + "#course", "name": COURSE["name"], "description": src["description"], "url": url,
+            "inLanguage": "en-IN", "teaches": COURSE["teaches"],
+            "provider": {"@type": "Organization", "@id": ORG_ID, "name": "AceIIIT", "url": SITE + "/"},
+            "offers": {"@type": "Offer", "category": "Paid", "price": COURSE["price"], "priceCurrency": "INR", "url": url},
+            "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": COURSE["workload"]}})
+        graph[0]["about"] = {"@id": url + "#course"}
     if faqs:
         graph.append({"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]})
@@ -489,7 +528,7 @@ def head_tags(page, src, faqs):
         '  <meta property="og:title" content="' + t + '">',
         '  <meta property="og:description" content="' + d + '">',
         '  <meta property="og:url" content="' + url + '">',
-        '  <meta property="article:modified_time" content="' + UPDATED + '">',
+        '  <meta property="article:modified_time" content="' + updated(page)[0] + '">',
         '  <meta property="og:image" content="' + og_image(page) + '">',
         '  <meta property="og:image:width" content="1200">',
         '  <meta property="og:image:height" content="630">',
@@ -554,7 +593,7 @@ def render_main(page, src):
             '        <p class="pg-hero-eyebrow">{}</p>\n        <h1>{}</h1>\n{}        {}\n        </div>\n{}      </header>\n').format(
         " pg-hero--art" if art else "", crumbs, esc(page["eyebrow"]), h1_html(src["h1"], page["accent"]),
         '        <p class="pg-hero-sub">' + esc(src["sub"]) + "</p>\n" if src["sub"] else "",
-        "" if hub else byline(minutes), art)
+        "" if hub else byline(minutes, page), art)
 
     toc_items = [(i, n) for i, n in toc if not hub]
     toc_html = ""
@@ -781,6 +820,7 @@ FOOTER_COLUMNS = [
         ("/interview/mock-interview", "Mock Interview"),
     ]),
      ("ACEIIIT", [
+        ("/ugee-course", "UGEE Course"),
         ("/about", "About"),
         ("/contact", "Support"),
         (LOGIN_URL, "Login"),

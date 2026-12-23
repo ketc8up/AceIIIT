@@ -76,7 +76,7 @@ Our guide to [common UGEE mistakes](/guides/common-ugee-mistakes) covers more.
 
 Everything on this site is free to read, and you can prepare for UGEE with good books, PYQs and the official sample papers. Where we can help is structure. Every student gets 2 free UGEE mocks on signup, with SUPR and REAP sections, detailed solutions and performance analysis. [Take a free UGEE mock](MOCK) to see where you stand before choosing a plan.
 
-If you want guided preparation, our Class + Notes course has live classes with UGEE faculty, a complete notes bundle, practice sets and mock tests.
+If you want guided preparation, our [UGEE preparation course](/ugee-course) has about 16 live, REAP-focused classes with mentors who cleared UGEE, plus recordings, handwritten SUPR notes, assignments, quizzes and a final mock.
 
 [[cta:course]]
 

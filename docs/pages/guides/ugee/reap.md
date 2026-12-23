@@ -79,7 +79,7 @@ Material written for REAP is scarce: when we prepared, Reddit, Telegram and Disc
 3. **Take full-length mocks:** 120 minutes of REAP tests stamina as well as reasoning. Start [with a free UGEE mock](MOCK) once most of the syllabus is covered.
 4. **Analyse every wrong answer:** did you misread a condition, fall for a decoy or not know the concept? Log it in a [mistake notebook](/prepare/revision-strategy).
 
-See [how to analyse a mock](/analyse/mock-test-analysis), and the [UGEE study plan](/prepare/study-plan) for running REAP and SUPR as parallel tracks.
+See [how to analyse a mock](/analyse/mock-test-analysis), and the [UGEE study plan](/prepare/study-plan) for running REAP and SUPR as parallel tracks. If you would rather solve REAP-style problems live with a mentor, see our [UGEE course](/ugee-course).
 
 [[cta:mock]]
 

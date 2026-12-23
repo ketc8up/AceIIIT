@@ -148,7 +148,7 @@ If you find it difficult to identify relevant questions independently, structure
 
 At AceIIIT, our REAP preparation focuses on introducing unfamiliar scenarios, connecting concepts across topics and developing the kind of independent reasoning expected in the examination.
 
-Our [UGEE course](https://www.aceiiit.in/?course=class#packages) also includes dedicated practice sets and mock tests designed around these requirements.
+Our [UGEE course](https://www.aceiiit.in/ugee-course) also includes dedicated practice sets and mock tests designed around these requirements.
 
 ## **Phase 3: Mock tests and performance analysis**
 
@@ -450,7 +450,7 @@ At AceIIIT, our aim is to make this process more structured through dedicated SU
 
 Whether you're just beginning your preparation or looking to refine your performance before the examination, having the right resources and a structured approach can make a significant difference.
 
-- **Explore AceIIIT's UGEE preparation course:** [https://www.aceiiit.in/?course=class#packages](https://www.aceiiit.in/?course=class#packages)
+- **Explore AceIIIT's UGEE preparation course:** [https://www.aceiiit.in/ugee-course](https://www.aceiiit.in/ugee-course)
 - **Take 2 free UGEE mock tests on signup:** [mock.aceiiit.in](https://mock.aceiiit.in/?utm_source=aceiiit.in&utm_medium=guide&utm_campaign=study-plan&utm_content=footer-cta)
 - **Explore the complete UGEE syllabus and chapter priorities:** [https://www.aceiiit.in/guides/ugee-syllabus](https://www.aceiiit.in/guides/ugee-syllabus)
 

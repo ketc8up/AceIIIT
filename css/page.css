@@ -1000,6 +1000,10 @@
   border-radius: var(--radius-sm);
 }
 .pg-article table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.98rem; line-height: 1.55; }
+/* Two-column tables fit a phone, so nothing in them hides behind a sideways scroll. */
+@media (max-width: 600px) {
+  .pg-article table:not(:has(th:nth-child(3))) { min-width: 0; }
+}
 .pg-article th,
 .pg-article td {
   padding: 0.8rem 1rem;

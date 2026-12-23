@@ -35,6 +35,7 @@ These guides are written by IIIT Hyderabad students who cleared UGEE themselves.
 ## Preparation
 
 - **[UGEE preparation guide](/guides/ugee-preparation)** An overview of how to prepare for both sections of UGEE.
+- **[UGEE preparation course](/ugee-course)** Our live REAP classes and SUPR practice: schedule, subjects, price and who it suits.
 - **[UGEE study plan](/prepare/study-plan)** A stage-wise SUPR and REAP plan with a weekly cycle and time allocation.
 - **[Revision strategy](/prepare/revision-strategy)** Active recall, a six-step revision cycle and a mistake notebook format.
 - **[Time management](/prepare/time-management)** How to divide your time across subjects, sections and the exam itself.
