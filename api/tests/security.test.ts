@@ -628,6 +628,22 @@ describe('Admin access (TEST 11)', () => {
     expect(db.entitlements[0].provisioningStatus).toBe('PROVISIONED');
   });
 
+  // The live products carry no metadata, only their code.
+  it.each([
+    ['CLASS_NOTES', 'CLASS_NOTES', 0],
+    ['MOCK_SERIES', 'PAID_MOCK_SERIES', 1],
+    ['SOMETHING_ELSE', 'DEFAULT_ACCESS', 0],
+  ])('product code %s without metadata unlocks %s', async (code, resourceCode, portalCallCount) => {
+    const token = await login();
+    db.products.push({ id: 'mock', name: 'Product', code, metadata: null });
+    const order = addOrder(addUser({ email: 'learner@example.com' }).id);
+    db.payments.push({ id: 'p2', orderId: order.id, status: 'PENDING_VERIFICATION', utr: '555566667777' });
+    const res = await request(app).post('/api/admin/payments/p2/verify').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(db.entitlements[0]).toMatchObject({ resourceCode, status: 'ACTIVE' });
+    expect(portalCallsFrom(fetchSpy)).toHaveLength(portalCallCount);
+  });
+
   it('admin can reject a payment', async () => {
     const token = await login();
     const order = addOrder(addUser({ email: 'r@example.com' }).id);
