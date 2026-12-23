@@ -15,7 +15,7 @@ updated: 2026-12-23
 
 For most students, the hard part of UGEE preparation is the lack of structure. By the time you start, you have usually studied Class 11 and 12 Physics, Chemistry and Mathematics for school or JEE. What you have not had is regular practice at using those concepts on questions that look nothing like your textbook.
 
-That is the gap this course works on. We do not teach the PCM syllabus again. We solve non-routine problems with you, live, and explain how to think through each one, so that a new question in the exam still gives you a place to start.
+That is the gap this course works on. We do not teach the PCM syllabus again. **We solve non-routine problems with you, live, and explain how to think through each one**, so that a new question in the exam still gives you a place to start.
 
 ## The UGEE course at a glance
 
@@ -70,11 +70,11 @@ We take a carefully chosen question, solve it step by step and let the problem d
 
 > **Example:** A ball is released into a frictionless, evacuated tunnel drilled through the Earth. What does it do? There is no number to put into a formula. You have to ask what pulls the ball, which way that pull points and how it changes along the tunnel. The answer is simple harmonic motion, from a Class 11 chapter. Our [REAP guide](/guides/ugee/reap#think-like-the-earth-tunnel-question) works through the full reasoning.
 
-We are not building a list of question types for you to memorise. The next problem will be different, and the way you think through it should still work.
+We are not building a list of question types for you to memorise. **The next problem will be different, and the way you think through it should still work.**
 
 ### Why only about 16 classes
 
-The number is small on purpose. Most students who join have already spent a long time on PCM theory, and another round of it would repeat what they know. We use the limited class time on the unfamiliar, application-based problems that REAP asks.
+**The number is small on purpose.** Most students who join have already spent a long time on PCM theory, and another round of it would repeat what they know. We use the limited class time on the unfamiliar, application-based problems that REAP asks.
 
 ## Subjects covered in the UGEE course
 
@@ -87,22 +87,22 @@ The number is small on purpose. Most students who join have already spent a long
 
 We do not plan separate Linguistics classes. The 2025 REAP paper had 5 Linguistics questions and the 2026 paper had none, as reported by candidates, so nobody can say whether it will return in 2027. We give you Linguistics practice material and put some Linguistics questions in our internal tests. You stay prepared for it without losing class time on the areas where practice helps most.
 
-This is not a fixed rule. If our mentors feel Linguistics is worth adding, they will guide you through that portion too, in as much depth as it needs.
+**This is not a fixed rule.** If our mentors feel Linguistics is worth adding, <strong><span class="pg-mark">they will guide you through that portion too</span></strong>, in as much depth as it needs.
 
 ## How the course covers SUPR
 
-SUPR is not taught in the live classes, but you are not left alone with it. Its questions are close to JEE Main in structure, and students can improve at them through regular independent practice. We support that in four ways:
+SUPR is not taught in the live classes, but **you are not left alone with it**. Its questions are close to JEE Main in structure, and students can improve at them through regular independent practice. We support that in four ways:
 
 - **Handwritten notes:** prepared by our mentors, for revising the important SUPR concepts and topics.
 - **Assignments:** SUPR questions set alongside REAP-level problems.
 - **Quizzes:** SUPR-style questions in the regular tests on our platform.
 - **Final mock test:** SUPR and REAP together, so you can judge your preparation for the whole paper.
 
-Why give class time to REAP? In IIITH's words, applicants are "filtered based on performance in SUPR, and then ranked on REAP score" for the interview shortlist. The reported 2026 cutoffs were 19 out of 40 in SUPR and 67 out of 100 in REAP. You need both, but REAP decides your place. See [UGEE cutoffs by year](/guides/ugee-cutoff).
+Why give class time to REAP? In IIITH's words, applicants are "filtered based on performance in SUPR, and then ranked on REAP score" for the interview shortlist. The reported 2026 cutoffs were 19 out of 40 in SUPR and 67 out of 100 in REAP. **You need both, but REAP decides your place.** See [UGEE cutoffs by year](/guides/ugee-cutoff).
 
 ## Assignments, quizzes and the final mock test
 
-Watching someone solve a problem is not the same as solving one. Between classes, you use the same approach on your own.
+**Watching someone solve a problem is not the same as solving one.** Between classes, you use the same approach on your own.
 
 [[figure:steps|How a topic moves from class to independent practice.|Live class|Assignment|Quiz|Review]]
 
@@ -120,7 +120,7 @@ The course ends with a **final mock test** covering SUPR and REAP. Our guide to 
 
 ## Is this UGEE course right for you?
 
-You do not need coaching to clear UGEE. The official sample papers, our guides and 2 mocks on signup are free, and the [UGEE study plan](/prepare/study-plan) is written for self-study. A course helps when you want a structure to follow and people to practise REAP with.
+**You do not need coaching to clear UGEE.** The official sample papers, our guides and 2 mocks on signup are free, and the [UGEE study plan](/prepare/study-plan) is written for self-study. A course helps when you want a structure to follow and people to practise REAP with.
 
 | It suits you if | It will not help much if |
 |---|---|
@@ -138,7 +138,7 @@ Before you pay for any UGEE course, including ours, get clear answers to these q
 - When does the course start and end, compared with the exam?
 - What does the price include, and what is the refund policy?
 
-Our answers are on this page. The one to read twice is the last: AceIIIT purchases are final, as our [refund policy](/refund) explains. If anything is unclear, [ask us](/contact) before you enrol.
+Our answers are on this page. The one to read twice is the last: **AceIIIT purchases are final**, as our [refund policy](/refund) explains. If anything is unclear, [ask us](/contact) before you enrol.
 
 [[cta:mock]]
 
