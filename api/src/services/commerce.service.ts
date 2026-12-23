@@ -37,6 +37,13 @@ async function callMockPortal(
   return data;
 }
 
+// What a product unlocks when its metadata doesn't name a resourceCode. The live products have no
+// metadata, so without this every purchase became DEFAULT_ACCESS and opened nothing.
+const RESOURCE_BY_PRODUCT_CODE: Record<string, string> = {
+  CLASS_NOTES: 'CLASS_NOTES', // class recordings on the Mock Portal
+  MOCK_SERIES: 'PAID_MOCK_SERIES', // paid mocks on the Mock Portal
+};
+
 export class CommerceService {
   
   static async createOrder(userId: string, items: { productId: string; quantity: number }[], couponCode?: string) {
@@ -324,7 +331,7 @@ export class CommerceService {
       for (const item of payment.order.items) {
         // Read resourceCode from product metadata
         const product = await tx.product.findUnique({ where: { id: item.productId } });
-        let resourceCode = 'DEFAULT_ACCESS';
+        let resourceCode = (product && RESOURCE_BY_PRODUCT_CODE[product.code]) || 'DEFAULT_ACCESS';
         if (product && product.metadata) {
           try {
             const meta = JSON.parse(product.metadata);
