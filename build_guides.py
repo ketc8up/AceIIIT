@@ -24,11 +24,12 @@ Front matter (docs/pages/*.md):
   layout: article                     (article or hub)
   schema: course                      (optional: adds Course markup from COURSE)
   updated: 2026-12-23                 (optional: this page's own date, instead of UPDATED)
+  published: 2026-12-23               (optional: first publish date, when it differs from updated)
   ---
 
 Body conventions (plain markdown plus):
   [text](MOCK)        link to the mock portal, tagged for analytics
-  [[cta:mock]]        inline call-to-action card (mock | mockseries | course | enrol | interview)
+  [[cta:mock]]        inline call-to-action card (mock | mockseries | course | enrol | notes | interview)
   > **Key takeaway:** ...   callout (also: Note, Remember, Example, Tip, Warning)
   - **Lead** rest     a list where every item starts in bold renders as cards
   1. **Step** rest    an ordered list where every item starts in bold renders as numbered steps
@@ -121,6 +122,16 @@ CTAS = {
         "button": "Get the course",
         "href": "/?course=class#packages",
     },
+    # The demos sit in the portal under Resources > Study material, free for every signed-in student.
+    # Signed-out visitors land on the dashboard after login, so the text must name the way there.
+    "notes": {
+        "label": "Free note demos",
+        "title": "Open a REAP or SUPR demo.",
+        "text": "Sign in to the mock portal with a free account, then open Resources and choose Study material.",
+        "button": "Open the note demos",
+        "href": "MOCK",
+        "hash": "#resources/materials",
+    },
     "interview": {
         "label": "Interview guidance",
         "title": "Walk into the interview prepared.",
@@ -138,6 +149,7 @@ CTA_ART = {
     "mockseries": ("/guides/ugee-mock-test", "starts with 2 free", "2 free"),
     "course": ("/ugee-course", "classes + notes", ""),
     "enrol": ("/ugee-course", "classes + notes", ""),
+    "notes": ("/ugee-course#notes", "look before you pay", "Free"),
     "interview": ("/interview", "with IIITH students", ""),
 }
 SCRIBBLE_ARROW = ('<svg class="pg-scribble-arrow" width="34" height="20" viewBox="0 0 60 34" aria-hidden="true" focusable="false">'
@@ -313,7 +325,7 @@ def page_file_source(md_path):
     page = {
         "file": rel.as_posix() + ".html", "path": path, "eyebrow": fm.get("eyebrow", ""),
         "accent": fm.get("accent", ""), "parent": (parent[0], parent[1]), "cta": fm.get("cta", "mock"),
-        "related": related, "schema": fm.get("schema", ""), "updated": fm.get("updated", ""),
+        "related": related, "schema": fm.get("schema", ""), "updated": fm.get("updated", ""), "published": fm.get("published", ""),
     }
     src = {"title": fm["title"], "description": fm["description"], "h1": fm["h1"],
            "sub": fm.get("sub", ""), "body": m.group(2), "layout": fm.get("layout", "article")}
@@ -349,6 +361,7 @@ def final_cta_html(kind, c, href):
 def cta_card(kind, slug, n):
     c = CTAS[kind]
     href = c["href"] if c["href"] != "MOCK" else "{}&utm_campaign={}&utm_content=inline-{}".format(MOCK, slug, n)
+    href += c.get("hash", "")
     art, note, stamp = cta_extras(kind)
     return ('<aside class="pg-inline-cta has-art">' + stamp + '<span class="pg-inline-cta-art">{}</span><div class="pg-inline-cta-body">'
             '<p class="pg-inline-cta-label">{}</p><p class="pg-inline-cta-title"><span class="pg-mark">{}</span></p><p>{}</p></div>'
@@ -481,7 +494,7 @@ def schema(page, src, faqs):
     crumb_name = page["eyebrow"] or src["h1"]
     graph = [
         {"@type": "Article", "headline": src["h1"], "description": src["description"], "url": url,
-         "mainEntityOfPage": url, "image": og_image(page), "inLanguage": "en-IN", "datePublished": updated(page)[0], "dateModified": updated(page)[0],
+         "mainEntityOfPage": url, "image": og_image(page), "inLanguage": "en-IN", "datePublished": page.get("published") or updated(page)[0], "dateModified": updated(page)[0],
          "author": [{"@type": "Person", "name": a["name"], "description": a["desc"], "image": SITE + a["img"],
                      "url": SITE + "/about", "alumniOf": {"@type": "CollegeOrUniversity", "name": "IIIT Hyderabad"}}
                     for a in AUTHORS],

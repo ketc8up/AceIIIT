@@ -10,7 +10,8 @@ related: Understanding REAP | /guides/ugee/reap ; UGEE Study Plan: SUPR and REAP
 cta: enrol
 layout: article
 schema: course
-updated: 2026-12-23
+published: 2026-12-23
+updated: 2026-12-24
 ---
 
 For most students, the hard part of UGEE preparation is the lack of structure. By the time you start, you have usually studied Class 11 and 12 Physics, Chemistry and Mathematics for school or JEE. What you have not had is regular practice at using those concepts on questions that look nothing like your textbook.
@@ -105,6 +106,12 @@ Why give class time to REAP? In IIITH's words, applicants are "filtered based on
 **Watching someone solve a problem is not the same as solving one.** Between classes, you use the same approach on your own.
 
 [[figure:steps|How a topic moves from class to independent practice.|Live class|Assignment|Quiz|Review]]
+
+### Read our notes before you join
+
+You do not have to take our word for the notes. **Demos of the in-class REAP notes and the SUPR notes are already on our mock portal**, so you can check the depth and the way we explain before you pay for anything.
+
+[[cta:notes]]
 
 **Assignments** cover both REAP and SUPR, with questions kept as close to the expected level and style as possible. You solve them and submit them, which also shows you which concepts still need work.
 
