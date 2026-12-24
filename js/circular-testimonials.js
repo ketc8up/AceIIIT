@@ -10,6 +10,7 @@
       quote:
         "The UGEE isn't just another entrance exam — it's a completely different kind of test. What you need is the right preparation system, and that's exactly what we've built at AceIIIT. (Alumnus of Ramakrishna Mission Vidyalaya Viveknagar, UGEE AIR 2, SAT 1550, JEE Adv AIR 8230, IOQM Score 43, NSEC Top 359 Nationally).",
       src: "assets/images/uman.jpg",
+      link: "https://www.linkedin.com/in/uman-debnath-iiith/",
     },
     {
       name: "Priyanshu Sekhar De",
@@ -17,6 +18,7 @@
       quote:
         "I came from a JEE background and didn't know anything specific about UGEE until 3 months before the exam. With the right strategy and resources, cracking it is very achievable. That's exactly why we created AceIIIT. (JBNSTS Junior Scholar, UGEE AIR 176, JEE Adv AIR 7880, JEE Main AIR 4945, WBJEE AIR 203).",
       src: "assets/images/priyanshu.jpg",
+      link: "https://www.linkedin.com/in/priyanshu-sekhar-de-168441357/",
     },
     {
       name: "Arkaprava Jana",
@@ -24,6 +26,7 @@
       quote:
         "Building AceIIIT is about creating a platform that truly serves students. (Alumnus of Ramakrishna Mission Vidyalaya Narendrapur, WB Board Madhyamik State 9th Rank Holder, and JBNSTS Junior Scholar · Dec 2023).",
       src: "assets/images/arkaprava.jpg",
+      link: "https://www.linkedin.com/in/arkaprava-jana-21s117/",
     },
   ];
 
@@ -73,6 +76,13 @@
       img.style.opacity = s.opacity;
       img.style.zIndex = s.zIndex;
       img.style.pointerEvents = s.pointerEvents;
+      // Only the front card opens LinkedIn; the side cards still bring themselves forward.
+      img.classList.toggle("is-active", i === active);
+      const link = img.querySelector(".ctc-link");
+      if (link) {
+        link.tabIndex = i === active ? 0 : -1;
+        link.setAttribute("aria-hidden", String(i !== active));
+      }
     });
   }
 
@@ -148,7 +158,8 @@
     const imgContainer = section.querySelector(".ctc-images");
     if (imgContainer) {
       imgContainer.innerHTML = members.map((m, i) =>
-        `<img src="${m.src}" alt="${m.name}" class="ctc-img" data-index="${i}" />`
+        `<div class="ctc-img" data-index="${i}"><img src="${m.src}" alt="${m.name}" />${m.link ?
+          `<a class="ctc-link" href="${m.link}" target="_blank" rel="noopener noreferrer" aria-label="${m.name} on LinkedIn (opens in a new tab)"></a>` : ""}</div>`
       ).join("");
     }
 
@@ -191,15 +202,11 @@
     // Responsive
     window.addEventListener("resize", applyTransforms);
 
-    // Click side images to navigate
-    if (imgContainer) {
-      imgContainer.addEventListener("click", (e) => {
-        const img = e.target.closest(".ctc-img");
-        if (!img) return;
-        const idx = parseInt(img.dataset.index);
-        if (idx !== active) goTo(idx);
-      });
-    }
+    // Click side images to navigate. Each card has its own listener so that phones
+    // count it as a tap target; otherwise a tap on its edge snaps to the front link.
+    section.querySelectorAll(".ctc-img").forEach((card, i) => {
+      card.addEventListener("click", () => { if (i !== active) goTo(i); });
+    });
 
     applyTransforms();
     updateContent();
