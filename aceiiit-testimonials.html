@@ -43,7 +43,7 @@ body{background:var(--page);min-height:100vh;display:grid;place-items:center;pad
 
 /* ---------- text side ---------- */
 .body{flex:1;display:flex;flex-direction:column;padding:56px 48px 36px 38px;min-width:0}
-.mark{width:40px;height:30px;color:var(--gold);opacity:.55;margin-bottom:14px}
+.mark{flex-shrink:0;width:40px;height:30px;color:var(--gold);opacity:.55;margin-bottom:14px}
 .q{font-size:21px;line-height:1.38;font-weight:450;letter-spacing:-.005em;transition:opacity .22s,filter .22s}
 .q.out{opacity:0;filter:blur(5px)}
 .q .w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(3px);
@@ -93,7 +93,7 @@ const DATA = [
   { text: "Guidance for UGEE is pretty rare and the way that you guys are doing it is very, very good. It's very helpful.", name: "Suchir Ghuwalewala, UGEE 2026 Rank 69, IIIT Hyderabad (CLD)", img: "/assets/images/suchir.jpg" },
   { text: "I think they were very, very close to what the personal interview questions were, if not better. The interview guidance was peak.", name: "Tanya Gaur, UGEE Rank 162", img: "/assets/images/tanya.jpg", video: "https://www.youtube.com/embed/drzn0Np5l6w" },
   { text: "Going into my first ever interview, the AceIIIT mocks gave me the confidence I needed. Presentation matters a lot, and they taught me that.", name: "Dabeeru Piyush Patnaik, UGEE Rank 336", img: "/assets/images/piyush.jpg", link: "https://www.linkedin.com/in/dabeerupiyushpatnaik/" },
-  { text: "The best part was that they actually discussed the solutions to their questions, in a very engaging manner that helped me understand how to approach a problem.", name: "Aarshiya Mittal, UGEE Rank 101", img: "/assets/images/aarshiya-101.svg" }
+  { text: "The best part was that they actually discussed the solutions to their questions, in a very engaging manner that helped me understand how to approach a problem.", name: "Aarshiya Mittal, UGEE Rank 101", img: "/assets/images/aarshiya.jpg", link: "https://www.linkedin.com/in/aarshiya-mittal/" }
 ];
 
 const P = 131, TOP = 99, STEP = 3 * P;           // pitch, active photo top, photo spacing in strip
@@ -120,11 +120,22 @@ function photo(n, top){
   d.innerHTML = `<img alt="${DATA[n].name}" src="${DATA[n].img || avatar(n)}"><i></i>`; return d;
 }
 
+/* Long quotes: step the font down (min 16px) until the card body fits, same as the homepage card. */
+function fitQuote(){
+  const body = q.parentElement;
+  q.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(q).fontSize);
+  const over = () => body.lastElementChild.getBoundingClientRect().bottom >
+    body.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom) + 1;
+  while (over() && fs > 16) { fs -= 1; q.style.fontSize = fs + 'px'; }
+}
+
 function setText(n, animate){
   const words = DATA[n].text.split(' ');
   q.innerHTML = words.map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(' ');
   if(!animate) q.querySelectorAll('.w').forEach(w => { w.style.animation = 'none'; w.style.opacity = 1; w.style.filter = 'none'; w.style.transform = 'none'; });
   who.textContent = DATA[n].name;
+  fitQuote();
   who.classList.remove('in', 'show'); void who.offsetWidth;
   if(animate){ who.style.setProperty('--d', (words.length * 42 + 250) + 'ms'); who.classList.add('in'); }
   else who.classList.add('show');
@@ -154,6 +165,7 @@ sc.append(photo(0, TOP)); setText(0, false);
 $('next').onclick = () => go(1);
 $('prev').onclick = () => go(-1);
 if (DATA.length < 2) { $('next').style.display = 'none'; $('prev').style.display = 'none'; }
+window.addEventListener('resize', fitQuote);
 document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') go(1); if(e.key === 'ArrowLeft') go(-1); });
 </script>
 </body>
