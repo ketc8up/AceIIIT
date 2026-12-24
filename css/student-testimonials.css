@@ -155,6 +155,11 @@
   pointer-events: none;
 }
 .tm-ph:hover .tm-play { opacity: 1; }
+/* LinkedIn tiles: same hover overlay as the video tiles, with an "in" mark instead of the play arrow. */
+.tm-link { position:absolute; inset:0; z-index:3; border-radius:18px; }
+.tm-link:focus-visible { outline:3px solid var(--tm-gold); outline-offset:-3px; }
+.tm-link:focus-visible .tm-play { opacity:1; }
+.tm-in-mark { background-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><circle cx="5.2" cy="5" r="2.1"/><path d="M3.4 9h3.6v11H3.4zM9.4 9h3.4v1.6c.6-1.1 1.9-1.9 3.6-1.9 3.2 0 4.4 1.9 4.4 5V20h-3.6v-5.6c0-1.6-.5-2.6-1.9-2.6-1.5 0-2.3 1-2.3 2.7V20H9.4z"/></svg>'); }
 /* No hover on touch screens: keep the play affordance visible */
 @media (hover: none) {
   .tm-play { opacity: 0.9; background-size: 36px; }
