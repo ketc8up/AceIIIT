@@ -675,8 +675,19 @@ def m_course(r):
     return o
 
 
+def m_note_demos(r):
+    """The note demos card on /ugee-course: a REAP class sheet and a SUPR sheet, side by side."""
+    o = shadowed(40, 30, 200, 214, rot=-5) + shadowed(238, 24, 200, 220, fill=STICKY, rot=4)
+    o += text(68, 98, "REAP", 62, weight=700, rot=-5) + text(72, 136, "in class", 40, c=RED, rot=-5)
+    o += path("M80 204 Q112 142 144 196 T208 180", w=2.6) + line(78, 224, 216, 212, w=1.8, op=".6")
+    o += text(268, 84, "SUPR", 62, weight=700, rot=4) + text(266, 122, "notes", 40, c=RED, rot=4)
+    o += '<g transform="rotate(4 338 134)">' + text_lines(266, 154, 140, 4, gap=20, rng=r) + "</g>"
+    return o
+
+
 MOTIFS = {
     "/ugee-course": m_course,
+    "/ugee-course#notes": m_note_demos,  # card art only, not a page
     "/guides": m_guides_hub,
     "/guides/ugee": m_ugee,
     "/guides/ugee-exam-pattern": m_exam_pattern,
