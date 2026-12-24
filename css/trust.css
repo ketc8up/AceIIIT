@@ -134,14 +134,54 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 15%;
+  overflow: hidden;
   border-radius: 18px;
   box-shadow: 0 16px 48px rgba(20, 17, 15, 0.18);
   transition: transform 0.8s cubic-bezier(.4, 2, .3, 1),
               opacity 0.8s cubic-bezier(.4, 2, .3, 1);
   cursor: pointer;
   user-select: none;
+}
+
+.ctc-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
+/* Front photo opens LinkedIn: same hover overlay as the testimonial tiles */
+.ctc-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  background: rgba(0, 0, 0, 0.3) url('data:image/svg+xml;utf8,<svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><circle cx="5.2" cy="5" r="2.1"/><path d="M3.4 9h3.6v11H3.4zM9.4 9h3.4v1.6c.6-1.1 1.9-1.9 3.6-1.9 3.2 0 4.4 1.9 4.4 5V20h-3.6v-5.6c0-1.6-.5-2.6-1.9-2.6-1.5 0-2.3 1-2.3 2.7V20H9.4z"/></svg>') center / 64px no-repeat;
+}
+
+.ctc-img.is-active .ctc-link {
+  pointer-events: auto;
+}
+
+.ctc-img.is-active .ctc-link:hover,
+.ctc-img.is-active .ctc-link:focus-visible {
+  opacity: 1;
+}
+
+.ctc-link:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* No hover on touch screens: keep the mark visible on the front photo */
+@media (hover: none) {
+  .ctc-img.is-active .ctc-link {
+    opacity: 0.9;
+    background-size: 36px;
+  }
 }
 
 /* ── Content Panel ── */
