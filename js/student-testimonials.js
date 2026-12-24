@@ -3,7 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const DATA = [
     { text: "Guidance for UGEE is pretty rare and the way that you guys are doing it is very, very good. It's very helpful.", name: "Suchir Ghuwalewala, UGEE 2026 Rank 69, IIIT Hyderabad (CLD)", img: "/assets/images/suchir.jpg", video: "https://www.youtube.com/embed/uHeuyxekX2E" },
     { text: "I think they were very, very close to what the personal interview questions were, if not better. The interview guidance was peak.", name: "Tanya Gaur, UGEE Rank 162", img: "/assets/images/tanya.jpg", video: "https://www.youtube.com/embed/drzn0Np5l6w" },
-    { text: "Going into my first ever interview, the AceIIIT mocks gave me the confidence I needed. Presentation matters a lot, and they taught me that.", name: "Dabeeru Piyush Patnaik, UGEE Rank 336", img: "/assets/images/piyush.jpg" }
+    { text: "Going into my first ever interview, the AceIIIT mocks gave me the confidence I needed. Presentation matters a lot, and they taught me that.", name: "Dabeeru Piyush Patnaik, UGEE Rank 336", img: "/assets/images/piyush.jpg", link: "https://www.linkedin.com/in/dabeerupiyushpatnaik/" },
+    { text: "The best part was that they actually discussed the solutions to their questions, in a very engaging manner that helped me understand how to approach a problem.", name: "Aarshiya Mittal, UGEE Rank 101", img: "/assets/images/aarshiya-101.svg" },
   ];
 
   const P = 131, TOP = 99, STEP = 3 * P;
@@ -71,6 +72,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (DATA[n].video) {
       d.classList.add('tm-has-video');
       d.onclick = () => openVideo(DATA[n].video);
+    }
+    // `link` is optional: the student's own LinkedIn page, added only when they agree.
+    if (DATA[n].link) {
+      d.classList.add('tm-has-link');
+      const a = document.createElement('a');
+      a.className = 'tm-link'; a.href = DATA[n].link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', DATA[n].name.split(',')[0] + ' on LinkedIn (opens in a new tab)');
+      a.innerHTML = '<div class="tm-play tm-in-mark"></div>';
+      d.append(a);
     }
     return d;
   }
