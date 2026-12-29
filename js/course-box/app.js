@@ -151,7 +151,7 @@ function toggleCourse(c) {
     rows[c.id].setAttribute("aria-checked", "true");
     window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0, true);
     if (selected.length === 1) {
-      window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.5);
+      window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.35);
     }
   } else {
     selected.splice(index, 1);
@@ -348,10 +348,14 @@ logoImage.onload = function () {
     setLocked(false);
   });
   
+  window.BoxDemo.prepareCards(courses.map(function (c) {
+    return { id: c.id, tag: c.tag.replace(/<[^>]*>?/gm, ''), title: c.title, priceText: "₹" + c.price, free: false };
+  }).concat([{ id: "study", tag: "BONUS", title: "Study Material", priceText: "", free: true }]));
+
   if (selected.length > 0) {
-    selected.forEach(id => {
+    selected.forEach((id, i) => {
       const c = courses.find(x => x.id === id);
-      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0);
+      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0.3 + i * 0.2);
     });
     window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.1); 
   }
