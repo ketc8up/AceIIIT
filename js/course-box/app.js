@@ -98,10 +98,24 @@ for (let i = 0; i < courses.length; i++) {
   rows[c.id] = row;
 }
 
-// Add dashed study material row
+// Same taped-paper sketch style as the guide covers, redrawn for a small size
+const studyArt = '<svg class="study-art" viewBox="0 0 96 64" aria-hidden="true" focusable="false">' +
+  '<defs><filter id="study-sketch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs>' +
+  '<g filter="url(#study-sketch)" stroke-linecap="round" stroke-linejoin="round">' +
+  '<g transform="rotate(-8 25 35)"><rect x="8.5" y="15.5" width="36" height="42" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="7" y="14" width="36" height="42" rx="1.5" fill="#efe6d4" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<g transform="rotate(2 46 31)"><rect x="29.5" y="9.5" width="36" height="45" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="28" y="8" width="36" height="45" rx="1.5" fill="#fffaf0" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<path d="M33 33h22M33 38h17M33 43h19" fill="none" stroke="#1d1a17" stroke-opacity=".35" stroke-width="1.1"/>' +
+  '<g transform="rotate(9 70 35)"><rect x="54.5" y="15.5" width="34" height="42" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="53" y="14" width="34" height="42" rx="1.5" fill="#f0dc9c" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<path d="M32 26.5Q41 24.8 50 26" fill="none" stroke="#c4282c" stroke-width="1.6"/></g>' +
+  '<text x="41" y="22.5" font-family="Caveat, cursive" font-size="11.5" font-weight="600" fill="#1d1a17" text-anchor="middle" transform="rotate(2 43 22)">UGEE</text></svg>';
+// The same three sheets, simplified for the 18px summary row
+const studyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke="#1d1a17" stroke-width="1.3" stroke-linejoin="round">' +
+  '<rect x="3" y="6" width="9" height="13" rx="1" fill="#efe6d4" transform="rotate(-10 7.5 12.5)"/><rect x="7.5" y="4" width="9" height="14" rx="1" fill="#fffaf0"/><rect x="12" y="6" width="9" height="13" rx="1" fill="#f0dc9c" transform="rotate(10 16.5 12.5)"/></svg>';
+
+// Add the free study material card
 const dashedRow = document.createElement("div");
-dashedRow.className = "dashed-bonus-row";
-dashedRow.innerHTML = "<span>📚 Study Material — included free with any course</span><span class=\"pill\">FREE</span>";
+dashedRow.className = "study-card";
+dashedRow.innerHTML = studyArt + '<span class="study-text"><span class="study-name">Study Material</span><span class="study-note">included free with any course</span></span><span class="study-free">Free</span>';
 listDiv.appendChild(dashedRow);
 
 
@@ -179,7 +193,7 @@ function updateSummary() {
     }
   }
   if (selected.length > 0) {
-    html += '<div class="row free"><span>📚 Study Material</span><span class="pill">FREE</span></div>';
+    html += '<div class="row free"><span>' + studyIcon + ' Study Material</span><span class="pill">FREE</span></div>';
     if (boxCaption) boxCaption.classList.add("hidden");
   } else {
     html = '<div class="row">No courses selected yet</div>';
