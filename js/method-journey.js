@@ -101,16 +101,18 @@
       const dashed = vStages[i - 1].hasAttribute('data-dashed-before');
       segs.push({ d: `${halfWave(cx, y0, crestX, ym)} ${halfWave(crestX, ym, cx, y1)}`, from: [cx, y0], dashed });
     }
-    // Ending: one single curve. It leaves station 04 straight down, stays by the
-    // rail until it is past the text, then turns once and climbs a little into
-    // the arrow.
+    // Ending: the line leaves station 04 straight down, stays by the rail until
+    // it is past the text, droops below the arrow's height, then swings back up
+    // into the sign-off from underneath.
     const last = points[points.length - 1];
     const turnX = last[0];
     const turnY = last[1];
-    const drop = endY - turnY;
     const run = tipX - turnX;
-    const c2 = [turnX + run * 0.36, endY + drop * 0.12];
-    const turnD = `C ${turnX} ${turnY + drop * 0.9} ${c2[0]} ${c2[1]} ${tipX} ${endY}`;
+    const droop = endBox ? endBox.height * 0.36 : 0;
+    const low = [turnX + run * 0.5, endY + droop];
+    const c2 = [tipX - run * 0.2, endY + droop * 0.42];
+    const turnD = `C ${turnX} ${turnY + (low[1] - turnY) * 0.66} ${low[0] - run * 0.34} ${low[1]} ${low[0]} ${low[1]} ` +
+      `C ${low[0] + run * 0.2} ${low[1]} ${c2[0]} ${c2[1]} ${tipX} ${endY}`;
     const fullD = `M ${points[0][0]} ${points[0][1]} ` + segs.map((sg) => sg.d).join(' ') + ' ' + turnD;
 
     spine.setAttribute('viewBox', `0 0 ${width} ${height}`);
