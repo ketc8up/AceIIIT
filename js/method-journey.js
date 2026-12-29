@@ -84,7 +84,7 @@
       return relTop(num, box.top) + num.offsetHeight / 2;
     });
     // The line curves right into an arrow pointing at the sign-off.
-    const endImg = vEnd ? vEnd.querySelector('img') : null;
+    const endImg = vEnd ? vEnd.querySelector('svg') : null;
     const endBox = endImg ? endImg.getBoundingClientRect() : null;
     const endY = endBox ? endBox.top - box.top + endBox.height * 0.42 : height - 10;
     const tipX = endBox ? endBox.left - box.left - 12 : width / 2;
@@ -222,8 +222,8 @@
     const reveals = vStages.map((li) => relTop(li, box.top) - 24);
     const startReveal = vStart ? relTop(vStart, box.top) - 40 : 0;
 
-    // The sign-off starts writing itself while the arrow is still sweeping in.
-    const endReveal = turnLen + turnTotal * 0.4;
+    // The sign-off starts writing itself as the arrow begins its last sweep.
+    const endReveal = turnLen;
 
     geo = { height, total, samples, route: routePath, clip, turn, turnLen, turnY, turnTotal, tip, marks, reveals, reached: stops, startReveal, endReveal };
   }

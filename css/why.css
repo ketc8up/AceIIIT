@@ -392,16 +392,17 @@
     padding-right: 8%;
   }
 
-  .method-v__end img {
+  .method-v__end svg {
     display: block;
     width: clamp(130px, 40vw, 172px);
     height: auto;
+    fill: #24211f;
     clip-path: inset(0 100% 0 0);
     transition: clip-path 0.7s cubic-bezier(0.3, 0, 0.2, 1);
   }
 
   /* Hand-written as the arrow arrives */
-  .method-v__end.is-visible img {
+  .method-v__end.is-visible svg {
     clip-path: inset(0 0 0 0);
   }
 
@@ -468,7 +469,7 @@
   .method-v__num {
     color: var(--red) !important;
   }
-  .method-v__end img {
+  .method-v__end svg {
     clip-path: none !important;
     transition: none !important;
   }
