@@ -352,6 +352,9 @@
 }
 .ask-line a:hover { color: var(--red); }
 .ask-line a:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .ask-line { margin-top: 14px; font-size: clamp(12px, 3.6vw, 14px); letter-spacing: -0.005em; }
+}
 
 .mobile-bottom-bar {
   display: none;

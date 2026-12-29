@@ -1628,6 +1628,10 @@ html .pg-article-page .pg-cta.has-art p:not(.pg-cta-label) { margin: 0.9rem 0 1.
 .pg-ask a { color: var(--wine); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .pg-ask a:hover { color: var(--red); }
 .pg-ask a:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .pg-ask { margin-top: 1.25rem; font-size: clamp(12px, 3.6vw, 14px); }
+  .pg-article-page p.pg-ask-inline { font-size: clamp(12px, 3.6vw, 14px); }
+}
 
 @media (max-width: 900px) {
   html .pg-article-page .pg-cta.has-art { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 2.5rem 1.5rem 2rem; }
