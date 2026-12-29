@@ -536,6 +536,16 @@
     margin-bottom: 1.5rem;
   }
 
+  /* A dotted rule across the full width instead of the tagline */
+  .res-tagline {
+    display: none;
+  }
+
+  .res-top-line {
+    height: 3px;
+    background: radial-gradient(circle, rgba(20, 17, 15, 0.38) 1.1px, transparent 1.5px) -2.9px center / 8px 3px repeat-x;
+  }
+
   .res-grid {
     gap: 1.5rem;
   }
