@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { text: "I think they were very, very close to what the personal interview questions were, if not better. The interview guidance was peak.", name: "Tanya Gaur, UGEE Rank 162", img: "/assets/images/tanya.jpg", video: "https://www.youtube.com/embed/drzn0Np5l6w" },
     { text: "Going into my first ever interview, the AceIIIT mocks gave me the confidence I needed. Presentation matters a lot, and they taught me that.", name: "Dabeeru Piyush Patnaik, UGEE Rank 336", img: "/assets/images/piyush.jpg", link: "https://www.linkedin.com/in/dabeerupiyushpatnaik/" },
     { text: "The best part was that they actually discussed the solutions to their questions, in a very engaging manner that helped me understand how to approach a problem.", name: "Aarshiya Mittal, UGEE Rank 101", img: "/assets/images/aarshiya.jpg", link: "https://www.linkedin.com/in/aarshiya-mittal/" },
-    { text: "The technical questions that you asked were very analytical, and those similar questions were asked in the actual interview.", name: "Akshit Goyal, UGEE Rank ~260, NIT Jalandhar", img: "/assets/images/akshit.jpg" },
+    { text: "The technical questions that you asked were very analytical, and those similar questions were asked in the actual interview.", name: "Akshit Goyal, UGEE Rank ~260, NIT Jalandhar", img: "/assets/images/akshit.jpg", video: "https://www.youtube.com/embed/JkIQSwOej6s" },
   ];
 
   const P = 131, TOP = 99, STEP = 3 * P;
