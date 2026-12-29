@@ -469,7 +469,8 @@
   .why-section { padding: 2.25rem 0 1.75rem; }
   .why-container { gap: 1.75rem; }
   .aceiiit-method-v { padding-left: 42px; }
-  .method-v__start { margin-bottom: 1.6rem; }
+  /* Sets the first curve to the same length as the one between 01 and 02 */
+  .method-v__start { margin-bottom: 3.35rem; }
   .method-v__logo { font-size: 1.55rem; }
   .method-v__tagline {
     flex-flow: row wrap;
@@ -518,6 +519,8 @@
     text-transform: lowercase;
   }
   .method-v__keys::after { content: none; }
+  /* From 02 on, the first keyword only repeats the step's title */
+  .method-v__stage:not(:first-child) .method-v__keys li:first-child { display: none; }
   .method-v__keys li:not(:last-child)::after { content: '\00b7'; margin: 0 0.28em; color: var(--red); }
   /* Centred on the screen: the negative margin cancels the rail's padding */
   .method-v__end { justify-content: center; margin: 1.9rem 0 0 -42px; padding-right: 0; }
