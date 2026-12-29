@@ -397,13 +397,21 @@
     width: clamp(130px, 40vw, 172px);
     height: auto;
     fill: #24211f;
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  /* Each word sits behind a mask that a wide "pen" stroke opens from left to
+     right, one word after another. --at and --for are set in the markup. */
+  .method-v__pen {
+    fill: none;
+    stroke: #fff;
+    stroke-dasharray: 1 1.2;
+    stroke-dashoffset: 1.01;
   }
 
   /* Hand-written as the arrow arrives */
-  .method-v__end.is-visible svg {
-    clip-path: inset(0 0 0 0);
+  .method-v__end.is-visible .method-v__pen {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset var(--for) linear var(--at);
   }
 
   /* ── Stage reveal, in sequence, as the line reaches it ── */
@@ -509,8 +517,8 @@
   .method-v__num {
     color: var(--red) !important;
   }
-  .method-v__end svg {
-    clip-path: none !important;
+  .method-v__pen {
+    stroke-dashoffset: 0 !important;
     transition: none !important;
   }
   .method-v__tip {
