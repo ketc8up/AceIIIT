@@ -237,6 +237,22 @@ body {
   color: var(--gray);
   margin-top: 8px;
 }
+.co-ask {
+  margin: 20px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.co-ask strong { color: var(--ink); font-weight: 600; }
+.co-ask a {
+  color: var(--gold-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.co-ask a:hover { color: var(--ink); }
+.co-ask a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .co-err {
   display: block;
   font-size: 13px;

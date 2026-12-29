@@ -334,6 +334,25 @@
   font-family: var(--font-body);
 }
 
+.ask-line {
+  margin: 18px 0 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.ask-line strong { color: var(--ink); font-weight: 700; }
+.ask-line a {
+  color: var(--wine);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+}
+.ask-line a:hover { color: var(--red); }
+.ask-line a:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+
 .mobile-bottom-bar {
   display: none;
 }
@@ -394,7 +413,7 @@
   #pack .label { order: 4; margin-top: -0.5rem; }
   #courseList { order: 5; }
   .summary-wrap { order: 6; }
-  #continueBtn, .trust-strip { order: 7; }
+  #continueBtn, .trust-strip, .ask-line { order: 7; }
 
   #stageWrap {
     position: sticky;
