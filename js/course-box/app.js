@@ -301,8 +301,10 @@ if (mobileBottomBar && packagesSection && "IntersectionObserver" in window) {
 // the caption at the list below.
 const phoneQuery = window.matchMedia("(max-width: 767.98px)");
 const stageWrap = document.getElementById("stageWrap");
-const CAPTION_DESKTOP = boxCaption ? boxCaption.textContent : "";
-const CAPTION_PHONE = "Tap a course below to pack it ↓";
+// Courses sit beside the box on wide screens and below it everywhere else
+const stackedQuery = window.matchMedia("(max-width: 1024px)");
+const CAPTION_BESIDE = boxCaption ? boxCaption.textContent : "";
+const CAPTION_BELOW = "Tap a course below to pack it ↓";
 
 function stageFullyVisible() {
   const r = stageWrap.getBoundingClientRect();
@@ -329,7 +331,7 @@ function requestDock() {
 }
 
 function applyPhoneMode() {
-  if (boxCaption) boxCaption.textContent = phoneQuery.matches ? CAPTION_PHONE : CAPTION_DESKTOP;
+  if (boxCaption) boxCaption.textContent = stackedQuery.matches ? CAPTION_BELOW : CAPTION_BESIDE;
   requestDock();
 }
 
@@ -337,6 +339,7 @@ if (stageWrap && packagesSection) {
   window.addEventListener("scroll", requestDock, { passive: true });
   window.addEventListener("resize", requestDock);
   phoneQuery.addEventListener("change", applyPhoneMode);
+  stackedQuery.addEventListener("change", applyPhoneMode);
   applyPhoneMode();
 }
 
