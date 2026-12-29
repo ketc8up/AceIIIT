@@ -149,7 +149,7 @@ function toggleCourse(c) {
     selected.push(c.id);
     rows[c.id].classList.add("on");
     rows[c.id].setAttribute("aria-checked", "true");
-    window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0);
+    window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0, true);
     if (selected.length === 1) {
       window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.5);
     }
@@ -249,11 +249,14 @@ function handleCheckout() {
   continueBtn.textContent = "PACKING YOUR ORDER...";
   mobileContinueBtn.textContent = "PACKING...";
   
-  // Align page to show the packing animation properly. On phones the box may
-  // already be docked on screen — scrolling to the section centre would hide it.
+  // Align page to show the packing animation properly. In one column (tablets
+  // and phones) the section is taller than the screen, so centring it would
+  // hide the box: bring the box itself into view, unless it already is.
   const packagesSec = document.getElementById("packages");
-  if (packagesSec && !(phoneQuery.matches && stageFullyVisible())) {
-    packagesSec.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (window.matchMedia("(min-width: 1025px)").matches) {
+    if (packagesSec) packagesSec.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (stageWrap && !stageFullyVisible()) {
+    stageWrap.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   window.BoxDemo.checkoutBox(function () {
@@ -303,7 +306,8 @@ const CAPTION_PHONE = "Tap a course below to pack it ↓";
 
 function stageFullyVisible() {
   const r = stageWrap.getBoundingClientRect();
-  return r.top >= 0 && r.bottom <= window.innerHeight;
+  const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-height")) || 44;
+  return r.top >= header - 1 && r.bottom <= window.innerHeight;
 }
 
 function updateDock() {

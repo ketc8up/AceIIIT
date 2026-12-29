@@ -5,6 +5,10 @@
   const CARD_W = 0.9, CARD_D = 0.6, CARD_T = 0.04;
   const CLOSE_TOTAL = 6.2;
   const OPEN_TOTAL = 1.8;
+  // A picked card pauses facing the shopper before it drops in (seconds)
+  const SHOW_IN = 0.35, SHOW_HOLD = 1.1, SHOW_FLY = 0.5;
+  // While closing, the camera rests over the open box between these times
+  const PEEK_START = 2.0, PEEK_END = 3.4;
   const GOLD = "#c9962e";
 
   let renderer, scene, camera, stage, tape, logo;
@@ -27,6 +31,7 @@
   const endLook = new THREE.Vector3(0, 0.65, 0);
   const lookPoint = new THREE.Vector3();
   let posCurve, lookCurve;
+  let coveredPx = 0;       // how much of the stage's bottom edge the summary hides
   
   // Track materials and geometries for disposal
   let geometries = [];
@@ -108,18 +113,19 @@
 
   function makeCardTexture(tag, title, priceText, free) {
     const c = document.createElement("canvas");
-    c.width = 512; c.height = 341;
+    c.width = 1024; c.height = 682;
     const ctx = c.getContext("2d");
+    ctx.scale(2, 2); // drawn in 512 x 341 units
     ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, 512, 341);
     ctx.fillStyle = "#f3ece0"; ctx.fillRect(0, 0, 512, 84);
     const lh = 54; ctx.drawImage(logo, 24, 15, lh * logo.width / logo.height, lh);
     ctx.fillStyle = GOLD; ctx.fillRect(0, 84, 512, 6);
-    ctx.fillStyle = "#999"; ctx.font = "bold 20px monospace"; ctx.fillText(tag, 24, 128);
-    ctx.fillStyle = "#111"; ctx.font = "bold 40px Arial";
+    ctx.fillStyle = "#777"; ctx.font = "bold 22px monospace"; ctx.fillText(tag, 24, 122);
+    ctx.fillStyle = "#111"; ctx.font = "bold 54px Arial";
     const words = title.split(" "); let line = ""; let y = 178;
     for (let i = 0; i < words.length; i++) {
       const test = line + words[i] + " ";
-      if (ctx.measureText(test).width > 460 && line !== "") { ctx.fillText(line, 24, y); line = words[i] + " "; y += 46; }
+      if (ctx.measureText(test).width > 460 && line !== "") { ctx.fillText(line, 24, y); line = words[i] + " "; y += 56; }
       else line = test;
     }
     ctx.fillText(line, 24, y);
@@ -127,8 +133,8 @@
       ctx.fillStyle = "#e3f5ea"; ctx.fillRect(24, 272, 110, 42);
       ctx.fillStyle = "#1f7a4d"; ctx.font = "bold 26px Arial"; ctx.fillText("FREE", 46, 302);
     } else {
-      ctx.fillStyle = "#111"; ctx.font = "bold 40px Arial"; ctx.fillText(priceText, 24, 305);
-      ctx.fillStyle = "#999"; ctx.font = "bold 18px monospace"; ctx.fillText("ONE-TIME", 370, 305);
+      ctx.fillStyle = "#111"; ctx.font = "bold 46px Arial"; ctx.fillText(priceText, 24, 314);
+      ctx.fillStyle = "#999"; ctx.font = "bold 18px monospace"; ctx.fillText("ONE-TIME", 390, 312);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -246,7 +252,7 @@
     tape.rotation.x = -Math.PI / 2; tape.position.set(-W / 2, H + 2 * T + 0.004, 0); tape.receiveShadow = true; tape.visible = false;
     scene.add(tape);
 
-    const posList = [[0, 2.7, 5.0], [0, 3.3, 2.4], [0, 2.4, 0.7], [0, 2.4, 4.4], [0, 0.9, 5.6]];
+    const posList = [[0, 2.7, 5.0], [0, 3.3, 2.4], [0, 2.5, 0.5], [0, 2.4, 4.4], [0, 0.9, 5.6]];
     const lookList = [[0, 0.6, 0], [0, 0.3, 0], [0, 0.1, 0], [0, 0.8, 0], [0, 0.65, 0]];
     posCurve = new THREE.CatmullRomCurve3(posList.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
     lookCurve = new THREE.CatmullRomCurve3(lookList.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
@@ -280,17 +286,53 @@
 
   function getBoxMode() { return mode; }
 
+  // Lay the cards side by side on the box floor so none hides another.
+  // Picked courses come first, the free study material last.
   function restack() {
-    let height = 0;
-    for (let i = 0; i < cards.length; i++) {
-      const c = cards[i];
-      c.targetY = T + height + CARD_T / 2;
-      height += CARD_T + 0.005;
-      if (c.y > c.targetY + 0.001) { c.settled = false; c.vy = 0; }
+    const order = cards.filter(function (c) { return !c.free; }).concat(cards.filter(function (c) { return c.free; }));
+    const n = order.length;
+    const cols = n > 2 ? 2 : 1;
+    const rows = Math.ceil(n / cols);
+    const scale = cols === 2 ? 0.82 : (rows === 2 ? 0.92 : 1);
+    for (let i = 0; i < n; i++) {
+      const c = order[i];
+      const row = Math.floor(i / cols);
+      const inRow = Math.min(cols, n - row * cols);
+      c.slotX = (i % cols - (inRow - 1) / 2) * (CARD_W * scale + 0.03);
+      c.slotZ = (row - (rows - 1) / 2) * (CARD_D * scale + 0.02);
+      c.scale = scale;
+      c.targetY = T + CARD_T / 2;
     }
   }
 
-  function addToBox(id, tag, title, priceText, free, wait) {
+  // Where a card pauses: centred in front of the open-box camera, facing it
+  function showPose() {
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.copy(homePos); cam.lookAt(homeLook); cam.updateMatrixWorld();
+    const view = 2 * Math.tan(camera.fov * Math.PI / 360);
+    const dist = Math.max(CARD_W / (0.56 * view * camera.aspect), CARD_D / (0.56 * view));
+    const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+    return {
+      pos: new THREE.Vector3(0, 0.02 * dist, -dist).applyMatrix4(cam.matrixWorld),
+      quat: cam.quaternion.clone().multiply(tilt)
+    };
+  }
+
+  function wantsLessMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // Cut a card's pause short so it heads into the box now
+  function releaseShown() {
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      if (c.show && c.showTime < SHOW_IN + SHOW_HOLD) {
+        c.show = { pos: c.mesh.position.clone(), quat: c.mesh.quaternion.clone() };
+        c.showTime = SHOW_IN + SHOW_HOLD;
+      }
+    }
+  }
+
+  // show: pause the card in front of the shopper before it drops in
+  function addToBox(id, tag, title, priceText, free, wait, show) {
     if (!renderer) return; // Fallback mode
     const white = registerMat(new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.6 }));
     const face = registerMat(new THREE.MeshStandardMaterial({ map: makeCardTexture(tag, title, priceText, free), roughness: 0.6 }));
@@ -299,7 +341,12 @@
     mesh.position.set((Math.random() - 0.5) * 0.25, 3.6, (Math.random() - 0.5) * 0.25);
     mesh.rotation.y = (Math.random() - 0.5) * 0.7; mesh.rotation.x = (Math.random() - 0.5) * 1.0; mesh.rotation.z = (Math.random() - 0.5) * 0.6;
     scene.add(mesh);
-    cards.push({ id: id, mesh: mesh, y: 3.6, vy: 0, targetY: 0, settled: false, wait: wait });
+    if (show) releaseShown(); // one card on show at a time
+    cards.push({
+      id: id, mesh: mesh, free: free, y: 3.6, vy: 0, targetY: 0, settled: false, wait: wait,
+      show: show ? showPose() : null, showTime: 0,
+      fromPos: mesh.position.clone(), fromQuat: mesh.quaternion.clone()
+    });
     restack();
   }
 
@@ -308,6 +355,7 @@
     for (let i = 0; i < cards.length; i++) {
       if (cards[i].id === id) {
         const c = cards[i];
+        c.y = c.mesh.position.y;
         c.vy = 4.0; // Initial upward velocity burst
         c.settled = false;
         c.wait = 0;
@@ -327,8 +375,7 @@
     }
     
     // Check for reduced motion
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
+    if (wantsLessMotion()) {
       mode = "closed";
       tape.visible = true;
       tape.scale.x = 1;
@@ -339,6 +386,15 @@
       return;
     }
 
+    // On wide screens the summary overlaps the stage; on phones it slides under it
+    const summary = document.getElementById("summary");
+    coveredPx = 0;
+    if (summary && getComputedStyle(stage.parentElement).position !== "sticky") {
+      coveredPx = Math.max(0, stage.getBoundingClientRect().bottom - summary.getBoundingClientRect().top);
+      if (coveredPx > stage.clientHeight / 2) coveredPx = 0;
+    }
+
+    releaseShown();
     mode = "closing";
     modeTime = 0;
     doneCallback = onDone;
@@ -365,7 +421,7 @@
   function updateCamera() {
     if (!renderer) return;
     if (mode === "closing") {
-      const u = smooth(prog(modeTime, 0, CLOSE_TOTAL));
+      const u = 0.5 * smooth(prog(modeTime, 0, PEEK_START)) + 0.5 * smooth(prog(modeTime, PEEK_END, CLOSE_TOTAL));
       posCurve.getPoint(u, camera.position); lookCurve.getPoint(u, lookPoint);
     } else if (mode === "closed") {
       camera.position.copy(endPos); lookPoint.copy(endLook);
@@ -376,6 +432,43 @@
       camera.position.copy(homePos); lookPoint.copy(homeLook);
     }
     camera.lookAt(lookPoint);
+
+    // Keep the cards clear of the summary while the camera looks into the box
+    const lift = mode === "closing" ? smooth(prog(modeTime, 0.8, PEEK_START)) * (1 - smooth(prog(modeTime, PEEK_END, PEEK_END + 1.2))) : 0;
+    if (coveredPx && lift > 0) {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      camera.setViewOffset(w, h, 0, lift * coveredPx / 2, w, h);
+    } else if (camera.view && camera.view.enabled) {
+      camera.clearViewOffset();
+    }
+  }
+
+  const flat = new THREE.Quaternion();
+  const above = new THREE.Vector3();
+  // Returns true while the card is still on show or on its way to the box
+  function updateShown(c, dt) {
+    c.showTime += dt;
+    const out = SHOW_IN + SHOW_HOLD;
+    const calm = wantsLessMotion();
+    if (c.showTime < out) {
+      const k = calm ? 1 : smooth(prog(c.showTime, 0, SHOW_IN));
+      c.mesh.position.lerpVectors(c.fromPos, c.show.pos, k);
+      c.mesh.quaternion.copy(c.fromQuat).slerp(c.show.quat, k);
+      return true;
+    }
+    if (calm) {
+      c.show = null; c.y = c.targetY; c.settled = true;
+      c.mesh.position.set(c.slotX, c.y, c.slotZ); c.mesh.quaternion.copy(flat);
+      return false;
+    }
+    const k = smooth(prog(c.showTime, out, out + SHOW_FLY));
+    above.set(c.slotX, 1.9, c.slotZ);
+    c.mesh.position.lerpVectors(c.show.pos, above, k);
+    c.mesh.position.y += 0.35 * Math.sin(Math.PI * k);
+    c.mesh.quaternion.copy(c.show.quat).slerp(flat, k);
+    if (k < 1) return true;
+    c.show = null; c.y = 1.9; c.vy = -1;
+    return false;
   }
 
   function updateCards(dt) {
@@ -383,6 +476,13 @@
     for (let i = 0; i < cards.length; i++) {
       const c = cards[i];
       if (c.wait > 0) { c.wait -= dt; continue; }
+      if (c.show && updateShown(c, dt)) continue;
+      // Slide to this card's place on the floor; it moves when others come or go
+      const g = Math.min(1, dt * 8);
+      c.mesh.position.x += (c.slotX - c.mesh.position.x) * g;
+      c.mesh.position.z += (c.slotZ - c.mesh.position.z) * g;
+      c.mesh.rotation.y += (0 - c.mesh.rotation.y) * g;
+      c.mesh.scale.setScalar(c.mesh.scale.x + (c.scale - c.mesh.scale.x) * g);
       if (c.settled) continue;
       c.vy -= 9 * dt; c.y += c.vy * dt;
       if (c.y <= c.targetY) {

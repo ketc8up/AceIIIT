@@ -417,6 +417,14 @@
 /* ── Responsive ──
    Tablet: box above the course list, desktop summary + button kept.
    Phone: compact box, sticky bottom bar (only while this section is on screen). */
+/* Side by side: lift the heading and course list closer to the section above,
+   leaving the box where it is. `clip` crops sideways only, so the lifted
+   heading is not cut off. */
+@media (min-width: 1025px) {
+  .packages-section { overflow: visible; overflow-x: clip; scroll-margin-top: 1.5rem; }
+  #left { margin-top: -4.5rem; }
+}
+
 @media (max-width: 1024px) {
   /* Box first (as on desktop it sits beside the list), courses underneath */
   #pack {
