@@ -800,7 +800,7 @@
   }
 
   .hero-product-evidence {
-    padding: 1rem 0 2.5rem;
+    padding: 0.5rem 0 2rem;
   }
 
   .decor-combined-illustration {
@@ -835,14 +835,38 @@
     padding-right: 1rem;
   }
 
+  /* Short card: answers two by two, both buttons on one row */
+  .frame-header {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+  }
+
+  .frame-body {
+    padding-top: 0.75rem;
+  }
+
+  .frame-question {
+    margin-bottom: 0.7rem;
+    line-height: 1.45;
+  }
+
+  .frame-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
   .frame-footer {
-    flex-wrap: wrap;
     gap: 0.5rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
   }
 
   .frame-btn {
     flex: 1 1 auto;
     justify-content: center;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    font-size: 0.72rem;
     white-space: nowrap;
   }
 
@@ -917,6 +941,10 @@
 
   .frame-question {
     font-size: 0.8rem;
+  }
+
+  .frame-btn {
+    font-size: 0.66rem;
   }
 }
 

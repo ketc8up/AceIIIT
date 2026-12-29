@@ -392,17 +392,26 @@
     padding-right: 8%;
   }
 
-  .method-v__end img {
+  .method-v__end svg {
     display: block;
     width: clamp(130px, 40vw, 172px);
     height: auto;
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+    fill: #24211f;
+  }
+
+  /* Each word sits behind a mask that a wide "pen" stroke opens from left to
+     right, one word after another. --at and --for are set in the markup. */
+  .method-v__pen {
+    fill: none;
+    stroke: #fff;
+    stroke-dasharray: 1 1.2;
+    stroke-dashoffset: 1.01;
   }
 
   /* Hand-written as the arrow arrives */
-  .method-v__end.is-visible img {
-    clip-path: inset(0 0 0 0);
+  .method-v__end.is-visible .method-v__pen {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset var(--for) linear var(--at);
   }
 
   /* ── Stage reveal, in sequence, as the line reaches it ── */
@@ -452,6 +461,75 @@
   }
 }
 
+/* Phones: the whole journey in about one screen. Each step reads as one row:
+   number and title beside its dot, the description under them, the keywords as
+   a handwritten note, and the drawing in a fixed column on the right, so all
+   text shares one left edge. The red line redraws itself to fit. */
+@media (max-width: 767.98px) {
+  .why-section { padding: 2.25rem 0 1.75rem; }
+  .why-container { gap: 1.75rem; }
+  .aceiiit-method-v { padding-left: 42px; }
+  .method-v__start { margin-bottom: 1.6rem; }
+  .method-v__logo { font-size: 1.55rem; }
+  .method-v__tagline {
+    flex-flow: row wrap;
+    column-gap: 0.6em;
+    margin-top: 0.5rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    line-height: 1.6;
+  }
+  .method-v__stages { gap: 1.9rem; }
+  .method-v__stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 92px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 0.55rem;
+    align-items: baseline;
+  }
+  .method-v__art { display: contents; }
+  .method-v__num { grid-area: 1 / 1; font-size: 0.95rem; }
+  .method-v__title { grid-area: 1 / 2; margin: 0; font-size: 1.05rem; }
+  .method-v__desc {
+    grid-area: 2 / 1 / 3 / 3;
+    max-width: none;
+    margin-top: 0.2rem;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .method-v__ill {
+    grid-area: 1 / 3 / 4 / 4;
+    align-self: center;
+    width: 92px;
+    height: 72px;
+    object-position: center;
+  }
+  .method-v__keys {
+    grid-area: 3 / 1 / 4 / 3;
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 0.15rem;
+    font-family: Caveat, cursive;
+    font-size: 1.06rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-transform: lowercase;
+  }
+  .method-v__keys::after { content: none; }
+  .method-v__keys li:not(:last-child)::after { content: '\00b7'; margin: 0 0.28em; color: var(--red); }
+  /* Centred on the screen: the negative margin cancels the rail's padding */
+  .method-v__end { justify-content: center; margin: 1.9rem 0 0 -42px; padding-right: 0; }
+  .method-v__end svg { width: 112px; }
+}
+
+/* Narrow phones: a slimmer drawing column keeps the keywords on one line */
+@media (max-width: 380px) {
+  .method-v__stage { grid-template-columns: auto minmax(0, 1fr) 80px; }
+  .method-v__ill { width: 80px; height: 64px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aceiiit-method { height: auto; }
   .method-v__start,
@@ -468,8 +546,8 @@
   .method-v__num {
     color: var(--red) !important;
   }
-  .method-v__end img {
-    clip-path: none !important;
+  .method-v__pen {
+    stroke-dashoffset: 0 !important;
     transition: none !important;
   }
   .method-v__tip {

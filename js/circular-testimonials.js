@@ -9,7 +9,7 @@
       designation: "Mentor · IIIT Hyderabad CS Dual Degree · UGEE AIR 2",
       quote:
         "The UGEE isn't just another entrance exam — it's a completely different kind of test. What you need is the right preparation system, and that's exactly what we've built at AceIIIT. (Alumnus of Ramakrishna Mission Vidyalaya Viveknagar, UGEE AIR 2, SAT 1550, JEE Adv AIR 8230, IOQM Score 43, NSEC Top 359 Nationally).",
-      src: "assets/images/uman.jpg",
+      src: "assets/images/uman.webp",
       link: "https://www.linkedin.com/in/uman-debnath-iiith/",
     },
     {
@@ -17,7 +17,7 @@
       designation: "Mentor · IIIT Hyderabad CS Dual Degree · UGEE AIR 176",
       quote:
         "I came from a JEE background and didn't know anything specific about UGEE until 3 months before the exam. With the right strategy and resources, cracking it is very achievable. That's exactly why we created AceIIIT. (JBNSTS Junior Scholar, UGEE AIR 176, JEE Adv AIR 7880, JEE Main AIR 4945, WBJEE AIR 203).",
-      src: "assets/images/priyanshu.jpg",
+      src: "assets/images/priyanshu.webp",
       link: "https://www.linkedin.com/in/priyanshu-sekhar-de-168441357/",
     },
     {
@@ -158,7 +158,7 @@
     const imgContainer = section.querySelector(".ctc-images");
     if (imgContainer) {
       imgContainer.innerHTML = members.map((m, i) =>
-        `<div class="ctc-img" data-index="${i}"><img src="${m.src}" alt="${m.name}" />${m.link ?
+        `<div class="ctc-img" data-index="${i}"><img src="${m.src}" alt="${m.name}" loading="lazy" decoding="async" />${m.link ?
           `<a class="ctc-link" href="${m.link}" target="_blank" rel="noopener noreferrer" aria-label="${m.name} on LinkedIn (opens in a new tab)"></a>` : ""}</div>`
       ).join("");
     }

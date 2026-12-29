@@ -98,10 +98,24 @@ for (let i = 0; i < courses.length; i++) {
   rows[c.id] = row;
 }
 
-// Add dashed study material row
+// Same taped-paper sketch style as the guide covers, redrawn for a small size
+const studyArt = '<svg class="study-art" viewBox="0 0 96 64" aria-hidden="true" focusable="false">' +
+  '<defs><filter id="study-sketch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs>' +
+  '<g filter="url(#study-sketch)" stroke-linecap="round" stroke-linejoin="round">' +
+  '<g transform="rotate(-8 25 35)"><rect x="8.5" y="15.5" width="36" height="42" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="7" y="14" width="36" height="42" rx="1.5" fill="#efe6d4" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<g transform="rotate(2 46 31)"><rect x="29.5" y="9.5" width="36" height="45" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="28" y="8" width="36" height="45" rx="1.5" fill="#fffaf0" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<path d="M33 33h22M33 38h17M33 43h19" fill="none" stroke="#1d1a17" stroke-opacity=".35" stroke-width="1.1"/>' +
+  '<g transform="rotate(9 70 35)"><rect x="54.5" y="15.5" width="34" height="42" rx="1.5" fill="#1d1a17" fill-opacity=".1"/><rect x="53" y="14" width="34" height="42" rx="1.5" fill="#f0dc9c" stroke="#1d1a17" stroke-width="1.2"/></g>' +
+  '<path d="M32 26.5Q41 24.8 50 26" fill="none" stroke="#c4282c" stroke-width="1.6"/></g>' +
+  '<text x="41" y="22.5" font-family="Caveat, cursive" font-size="11.5" font-weight="600" fill="#1d1a17" text-anchor="middle" transform="rotate(2 43 22)">UGEE</text></svg>';
+// The same three sheets, simplified for the 18px summary row
+const studyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke="#1d1a17" stroke-width="1.3" stroke-linejoin="round">' +
+  '<rect x="3" y="6" width="9" height="13" rx="1" fill="#efe6d4" transform="rotate(-10 7.5 12.5)"/><rect x="7.5" y="4" width="9" height="14" rx="1" fill="#fffaf0"/><rect x="12" y="6" width="9" height="13" rx="1" fill="#f0dc9c" transform="rotate(10 16.5 12.5)"/></svg>';
+
+// Add the free study material card
 const dashedRow = document.createElement("div");
-dashedRow.className = "dashed-bonus-row";
-dashedRow.innerHTML = "<span>📚 Study Material — included free with any course</span><span class=\"pill\">FREE</span>";
+dashedRow.className = "study-card";
+dashedRow.innerHTML = studyArt + '<span class="study-text"><span class="study-name">Study Material</span><span class="study-note">included free with any course</span></span><span class="study-free">Free</span>';
 listDiv.appendChild(dashedRow);
 
 
@@ -135,9 +149,9 @@ function toggleCourse(c) {
     selected.push(c.id);
     rows[c.id].classList.add("on");
     rows[c.id].setAttribute("aria-checked", "true");
-    window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0);
+    window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0, true);
     if (selected.length === 1) {
-      window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.5);
+      window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.35);
     }
   } else {
     selected.splice(index, 1);
@@ -179,7 +193,7 @@ function updateSummary() {
     }
   }
   if (selected.length > 0) {
-    html += '<div class="row free"><span>📚 Study Material</span><span class="pill">FREE</span></div>';
+    html += '<div class="row free"><span>' + studyIcon + ' Study Material</span><span class="pill">FREE</span></div>';
     if (boxCaption) boxCaption.classList.add("hidden");
   } else {
     html = '<div class="row">No courses selected yet</div>';
@@ -187,6 +201,7 @@ function updateSummary() {
   }
   html += '<div class="total"><span>Total</span><span>₹<span class="total-num">' + currentTotal + '</span></span></div>';
   summaryDiv.innerHTML = html;
+  listDiv.classList.toggle("inviting", selected.length === 0);
 
   const badge = document.getElementById("badge");
   if (badge) {
@@ -235,11 +250,14 @@ function handleCheckout() {
   continueBtn.textContent = "PACKING YOUR ORDER...";
   mobileContinueBtn.textContent = "PACKING...";
   
-  // Align page to show the packing animation properly. On phones the box may
-  // already be docked on screen — scrolling to the section centre would hide it.
+  // Align page to show the packing animation properly. In one column (tablets
+  // and phones) the section is taller than the screen, so centring it would
+  // hide the box: bring the box itself into view, unless it already is.
   const packagesSec = document.getElementById("packages");
-  if (packagesSec && !(phoneQuery.matches && stageFullyVisible())) {
-    packagesSec.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (window.matchMedia("(min-width: 1025px)").matches) {
+    if (packagesSec) packagesSec.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (stageWrap && !stageFullyVisible()) {
+    stageWrap.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   window.BoxDemo.checkoutBox(function () {
@@ -284,12 +302,15 @@ if (mobileBottomBar && packagesSection && "IntersectionObserver" in window) {
 // the caption at the list below.
 const phoneQuery = window.matchMedia("(max-width: 767.98px)");
 const stageWrap = document.getElementById("stageWrap");
-const CAPTION_DESKTOP = boxCaption ? boxCaption.textContent : "";
-const CAPTION_PHONE = "Tap a course below to pack it ↓";
+// Courses sit beside the box on wide screens and below it everywhere else
+const stackedQuery = window.matchMedia("(max-width: 1024px)");
+const CAPTION_BESIDE = "Tap a course to pack it";
+const CAPTION_BELOW = "Tap a course below to pack it";
 
 function stageFullyVisible() {
   const r = stageWrap.getBoundingClientRect();
-  return r.top >= 0 && r.bottom <= window.innerHeight;
+  const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-height")) || 44;
+  return r.top >= header - 1 && r.bottom <= window.innerHeight;
 }
 
 function updateDock() {
@@ -311,7 +332,10 @@ function requestDock() {
 }
 
 function applyPhoneMode() {
-  if (boxCaption) boxCaption.textContent = phoneQuery.matches ? CAPTION_PHONE : CAPTION_DESKTOP;
+  if (boxCaption) {
+    boxCaption.firstElementChild.textContent = stackedQuery.matches ? CAPTION_BELOW : CAPTION_BESIDE;
+    boxCaption.classList.toggle("points-down", stackedQuery.matches);
+  }
   requestDock();
 }
 
@@ -319,28 +343,114 @@ if (stageWrap && packagesSection) {
   window.addEventListener("scroll", requestDock, { passive: true });
   window.addEventListener("resize", requestDock);
   phoneQuery.addEventListener("change", applyPhoneMode);
+  stackedQuery.addEventListener("change", applyPhoneMode);
   applyPhoneMode();
 }
 
-// Start once logo is loaded
-const logoImage = new Image();
-logoImage.onload = function () {
+// ---- Loading the 3D box ----
+// three.js is big, so it is fetched after the page itself is ready instead of
+// holding it up. Everything works meanwhile: picks are kept and packed when the
+// box arrives, and Continue waits for it so the packing still plays.
+const BOX_SCRIPTS = ["/js/vendor/three/r128/three.min.js", "/saas/logo.js", "/js/course-box/box.js?v=8"];
+let boxLoading = false;
+let boxFailed = false;
+let waitingCheckout = null;
+let pickedEarly = null;
+
+const waitingBox = {
+  getBoxMode: function () { return waitingCheckout ? "closing" : "open"; },
+  addToBox: function (id, tag, title, priceText, free) { if (!free) pickedEarly = id; loadBox(); },
+  removeFromBox: function (id) { if (pickedEarly === id) pickedEarly = null; },
+  reopenBox: function () {},
+  checkoutBox: function (onDone) {
+    waitingCheckout = onDone;
+    if (boxFailed) { skipBox(); return; }
+    loadBox();
+    setTimeout(skipBox, 6000); // never let a stalled download block an order
+  }
+};
+if (!window.BoxDemo) window.BoxDemo = waitingBox;
+
+// The box cannot load: go on to checkout without the animation
+function skipBox() {
+  const go = waitingCheckout;
+  waitingCheckout = null;
+  if (go) go();
+}
+
+function boxUnavailable() {
+  boxFailed = true;
+  skipBox();
+}
+
+function loadBox() {
+  if (boxLoading) return;
+  boxLoading = true;
+  Promise.all(BOX_SCRIPTS.map(function (src) {
+    return new Promise(function (resolve, reject) {
+      const el = document.createElement("script");
+      el.src = src;
+      el.async = false; // download together, run in this order
+      el.onload = resolve;
+      el.onerror = reject;
+      document.head.appendChild(el);
+    });
+  })).then(function () {
+    const logoImage = new Image();
+    logoImage.onload = function () { startBox(logoImage); };
+    logoImage.onerror = boxUnavailable;
+    logoImage.src = LOGO_SRC;
+  }).catch(boxUnavailable);
+}
+
+function startBox(logoImage) {
+  if (window.BoxDemo === waitingBox) { boxUnavailable(); return; }
   const stage = document.getElementById("stage");
   window.BoxDemo.initBox(stage, logoImage, function () {
     setLocked(false);
   });
-  
+
   if (selected.length > 0) {
-    selected.forEach(id => {
+    window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.1);
+    selected.forEach((id, i) => {
       const c = courses.find(x => x.id === id);
-      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0);
+      // A course ticked while the box was loading is still held up to the shopper
+      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0.3 + i * 0.2, id === pickedEarly && !waitingCheckout);
     });
-    window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.1); 
   }
-  
-  updateSummary();
-};
-logoImage.src = LOGO_SRC;
+
+  window.BoxDemo.prepareCards(courses.map(function (c) {
+    return { id: c.id, tag: c.tag.replace(/<[^>]*>?/gm, ''), title: c.title, priceText: "₹" + c.price, free: false };
+  }).concat([{ id: "study", tag: "BONUS", title: "Study Material", priceText: "", free: true }]));
+
+  if (waitingCheckout) {
+    const go = waitingCheckout;
+    waitingCheckout = null;
+    window.BoxDemo.checkoutBox(go);
+  }
+}
+
+updateSummary();
+
+// Fetch it when the section is getting close, or else once the page has settled
+if (packagesSection && "IntersectionObserver" in window) {
+  const near = new IntersectionObserver(function (entries) {
+    if (entries.some(function (e) { return e.isIntersecting; })) { near.disconnect(); loadBox(); }
+  }, { rootMargin: "1000px 0px" });
+  near.observe(packagesSection);
+} else {
+  loadBox();
+}
+function loadBoxWhenIdle() {
+  // Not while the opening intro is still playing
+  if (document.querySelector("[id^='entry-layer-']")) { setTimeout(loadBoxWhenIdle, 400); return; }
+  setTimeout(function () {
+    if ("requestIdleCallback" in window) requestIdleCallback(loadBox, { timeout: 3000 });
+    else loadBox();
+  }, 1200);
+}
+if (document.readyState === "complete") loadBoxWhenIdle();
+else window.addEventListener("load", loadBoxWhenIdle);
 
 window.selectCourse = function(id) {
   const c = courses.find(x => x.id === id);

@@ -156,21 +156,59 @@
   margin-top: 4px; 
 }
 
-/* Dashed Study Material Row */
-.dashed-bonus-row {
+/* Free study material: a taped scrap of graph paper, like the guide covers */
+.study-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px;
-  margin-bottom: 14px;
-  border: 1px dashed rgba(20,17,15,0.2);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 13px;
+  margin: 24px 2px 18px;
+  padding: 14px 20px 12px 16px;
+  border: 1px solid rgba(29,26,23,0.12);
+  border-radius: 4px;
+  background:
+    linear-gradient(rgba(29,26,23,0.05) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, rgba(29,26,23,0.05) 1px, transparent 1px) 0 0 / 14px 14px,
+    #fbf5ea;
+  box-shadow: 5px 6px 0 rgba(29,26,23,0.09);
+  color: #1d1a17;
+  transform: rotate(-0.5deg);
 }
-.dashed-bonus-row .pill {
+.study-card::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 78px;
+  height: 20px;
+  margin-left: -39px;
+  background: rgba(222,200,130,0.72);
+  border: 1px solid rgba(168,132,17,0.25);
+  transform: rotate(-1.5deg);
+}
+.study-art { flex: none; width: 96px; height: 64px; }
+.study-text { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.study-name {
+  padding-bottom: 5px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 6' preserveAspectRatio='none'%3E%3Cpath d='M2 4Q40 1.5 70 3T118 2.5' fill='none' stroke='%23c4282c' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom / 100% 6px no-repeat;
+}
+.study-note { font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
+.study-free {
+  flex: none;
   margin-left: auto;
+  padding: 2px 14px 4px;
+  background: #f0dc9c;
+  border: 1.4px solid #1d1a17;
+  border-radius: 3px 5px 2px 6px / 5px 3px 6px 2px;
+  box-shadow: 2px 3px 0 rgba(29,26,23,0.1);
+  font-family: Caveat, cursive;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  transform: rotate(3deg);
 }
 
 /* right column */
@@ -206,6 +244,52 @@
   border-right: 6px solid transparent;
   border-top: 6px solid var(--ink);
 }
+#boxCaption { display: flex; align-items: center; gap: 9px; }
+.cap-arrow {
+  width: 19px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.points-down .cap-arrow { transform: rotate(90deg); }
+
+/* Until something is picked, the arrow nudges towards the courses and each
+   tick box sends out a soft ring in turn */
+.check { position: relative; }
+.inviting .check::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #boxCaption:not(.hidden) .cap-arrow { animation: cap-nudge 1.3s ease-in-out infinite; }
+  #boxCaption.points-down:not(.hidden) .cap-arrow { animation-name: cap-nudge-down; }
+  .inviting .check::after { animation: check-call 3.6s ease-out infinite; }
+  .inviting .course:nth-child(2) .check::after { animation-delay: 0.35s; }
+  .inviting .course:nth-child(3) .check::after { animation-delay: 0.7s; }
+}
+@keyframes cap-nudge {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(4px); }
+}
+@keyframes cap-nudge-down {
+  0%, 100% { transform: translateY(-2px) rotate(90deg); }
+  50% { transform: translateY(3px) rotate(90deg); }
+}
+@keyframes check-call {
+  0% { opacity: 0; transform: scale(1); }
+  8% { opacity: 0.9; }
+  38%, 100% { opacity: 0; transform: scale(1.75); }
+}
+
 #boxCaption.hidden { 
   opacity: 0; 
   transform: translate(-50%, -10px);
@@ -327,11 +411,27 @@
 }
 
 .trust-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-size: 11px;
   color: var(--gray);
   text-align: center;
   margin-top: 12px;
   font-family: var(--font-body);
+}
+
+.trust-item { display: inline-flex; align-items: center; gap: 5px; }
+.trust-item svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: var(--gold-strong);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ask-line {
@@ -363,6 +463,14 @@
 /* ── Responsive ──
    Tablet: box above the course list, desktop summary + button kept.
    Phone: compact box, sticky bottom bar (only while this section is on screen). */
+/* Side by side: lift the heading and course list closer to the section above,
+   leaving the box where it is. `clip` crops sideways only, so the lifted
+   heading is not cut off. */
+@media (min-width: 1025px) {
+  .packages-section { overflow: visible; overflow-x: clip; scroll-margin-top: 1.5rem; }
+  #left { margin-top: -4.5rem; }
+}
+
 @media (max-width: 1024px) {
   /* Box first (as on desktop it sits beside the list), courses underneath */
   #pack {
@@ -421,12 +529,17 @@
     position: sticky;
     top: var(--header-height);
     z-index: 25; /* above the course rows and the summary as they pass under */
-    height: clamp(190px, 30vh, 250px);
-    height: clamp(190px, 30svh, 250px);
+    height: clamp(215px, 34vh, 290px);
+    height: clamp(215px, 34svh, 290px);
     margin: 0 calc(-1 * var(--gutter));
     background-color: transparent;
     transition: background-color 0.25s ease, box-shadow 0.25s ease;
   }
+
+  /* The box fills most of the stage here: keep the caption and stamp off it */
+  #boxCaption { top: 3px; padding: 5px 11px; gap: 6px; font-size: 11px; line-height: 1.35; }
+  .cap-arrow { width: 13px; height: 9px; }
+  #badge { top: 6%; right: 3%; }
 
   /* Soft edge the rows slide under while docked */
   #stageWrap::after {
@@ -531,10 +644,9 @@
   .cost div {
     letter-spacing: 1px;
   }
-  .dashed-bonus-row {
-    padding: 12px 14px;
-    gap: 10px;
-  }
+  .study-card { gap: 12px; padding: 14px 14px 12px 12px; }
+  .study-art { width: 72px; height: 48px; }
+  .study-free { padding: 1px 10px 3px; font-size: 19px; }
 }
 
 @media (max-width: 360px) {

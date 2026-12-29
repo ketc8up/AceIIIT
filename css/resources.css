@@ -536,6 +536,23 @@
     margin-bottom: 1.5rem;
   }
 
+  /* The rule stays; a run of dots takes the place of the tagline's words. The
+     hidden words still hold their space, so the gaps around the row are kept. */
+  .res-tagline {
+    position: relative;
+    visibility: hidden;
+  }
+
+  .res-tagline::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 1.5px) 0 auto auto;
+    width: 112px; /* 8 dots, 14px apart */
+    visibility: visible;
+    height: 3px;
+    background: radial-gradient(circle at 50% 50%, rgba(20, 17, 15, 0.38) 1.1px, transparent 1.5px) left center / 14px 3px round;
+  }
+
   .res-grid {
     gap: 1.5rem;
   }
