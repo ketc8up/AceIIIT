@@ -358,7 +358,7 @@
 }
 @media (max-width: 767.98px) {
   .footer-bottom { grid-template-columns: 1fr; gap: 0.4rem; }
-  .footer-bottom .copyright { order: 1; }
-  .footer-bottom-links { order: 2; }
+  .footer-bottom .copyright { order: 1; text-align: center; }
+  .footer-bottom-links { order: 2; justify-content: center; }
   .footer-bottom .karvon-credit { order: 3; justify-self: center; margin-top: 0.35rem; }
 }

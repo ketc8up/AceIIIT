@@ -519,7 +519,8 @@
   }
   .method-v__keys::after { content: none; }
   .method-v__keys li:not(:last-child)::after { content: '\00b7'; margin: 0 0.28em; color: var(--red); }
-  .method-v__end { margin-top: 2.6rem; padding-right: 10%; }
+  /* Centred on the screen: the negative margin cancels the rail's padding */
+  .method-v__end { justify-content: center; margin: 1.9rem 0 0 -42px; padding-right: 0; }
   .method-v__end svg { width: 112px; }
 }
 
