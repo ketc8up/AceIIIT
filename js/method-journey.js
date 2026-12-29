@@ -101,32 +101,16 @@
       const dashed = vStages[i - 1].hasAttribute('data-dashed-before');
       segs.push({ d: `${halfWave(cx, y0, crestX, ym)} ${halfWave(crestX, ym, cx, y1)}`, from: [cx, y0], dashed });
     }
-    // Ending, in the same rhythm as the wave above it: one more matching arc
-    // out of station 04 to a crest, then two joined curves — down into a wide,
-    // shallow bowl and rising gently into the arrow.
+    // Ending: one single curve. It leaves station 04 straight down, stays by the
+    // rail until it is past the text, then turns once and climbs a little into
+    // the arrow.
     const last = points[points.length - 1];
-    const gap = (stops[stops.length - 1] - stops[0]) / Math.max(1, stops.length - 1);
-    const rise = 14; // the arrow climbs this much out of the bowl
-    const bowlY = endY + rise;
-    // Crest height: like the arcs above (≈ half a gap), nudged so the drop from
-    // the crest into the bowl is only a little taller than its sideways run.
-    const runMax = (tipX - crestX) * 0.68;
-    const turnY = Math.min(last[1] + gap / 2, Math.max(last[1] + gap * 0.35, bowlY - runMax * 1.15));
-    segs.push({ d: halfWave(cx, last[1], crestX, turnY), from: last, dashed: false });
-    // Down into the bowl as a quarter-ellipse: the sideways run is close to the
-    // drop and both handles use the circle ratio (0.55), so the turn is spread
-    // evenly instead of bunching into a corner at the bottom.
-    const dropA = bowlY - turnY;
-    const runA = Math.min(runMax, dropA * 1.05);
-    const bowl = [crestX + runA, bowlY];
-    const a1 = [crestX, turnY + dropA * 0.55];
-    const a2 = [bowl[0] - runA * 0.55, bowlY];
-    // Out of the bowl, level with a2 (smooth join), easing up into the arrow.
-    const runB = tipX - bowl[0];
-    const b1 = [bowl[0] + runB * 0.45, bowlY];
-    const c2 = [tipX - runB * 0.35, endY + rise * 0.45];
-    const turnD = `C ${a1[0]} ${a1[1]} ${a2[0]} ${a2[1]} ${bowl[0]} ${bowl[1]} ` +
-      `C ${b1[0]} ${b1[1]} ${c2[0]} ${c2[1]} ${tipX} ${endY}`;
+    const turnX = last[0];
+    const turnY = last[1];
+    const drop = endY - turnY;
+    const run = tipX - turnX;
+    const c2 = [turnX + run * 0.36, endY + drop * 0.12];
+    const turnD = `C ${turnX} ${turnY + drop * 0.9} ${c2[0]} ${c2[1]} ${tipX} ${endY}`;
     const fullD = `M ${points[0][0]} ${points[0][1]} ` + segs.map((sg) => sg.d).join(' ') + ' ' + turnD;
 
     spine.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -155,7 +139,7 @@
     const down = el('g', { 'clip-path': 'url(#method-v-clip)' });
     segs.forEach((sg) => down.appendChild(el('path', { d: `M ${sg.from[0]} ${sg.from[1]} ${sg.d}`, class: sg.dashed ? 'is-dashed' : '' })));
     line.appendChild(down);
-    const turn = el('path', { d: `M ${crestX} ${turnY} ${turnD}` });
+    const turn = el('path', { d: `M ${turnX} ${turnY} ${turnD}` });
     line.appendChild(turn);
     spine.appendChild(line);
 
@@ -223,7 +207,7 @@
     const startReveal = vStart ? relTop(vStart, box.top) - 40 : 0;
 
     // The sign-off starts writing itself as the arrow begins its last sweep.
-    const endReveal = turnLen;
+    const endReveal = turnLen + turnTotal * 0.25;
 
     geo = { height, total, samples, route: routePath, clip, turn, turnLen, turnY, turnTotal, tip, marks, reveals, reached: stops, startReveal, endReveal };
   }
