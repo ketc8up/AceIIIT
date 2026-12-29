@@ -201,6 +201,7 @@ function updateSummary() {
   }
   html += '<div class="total"><span>Total</span><span>₹<span class="total-num">' + currentTotal + '</span></span></div>';
   summaryDiv.innerHTML = html;
+  listDiv.classList.toggle("inviting", selected.length === 0);
 
   const badge = document.getElementById("badge");
   if (badge) {
@@ -303,8 +304,8 @@ const phoneQuery = window.matchMedia("(max-width: 767.98px)");
 const stageWrap = document.getElementById("stageWrap");
 // Courses sit beside the box on wide screens and below it everywhere else
 const stackedQuery = window.matchMedia("(max-width: 1024px)");
-const CAPTION_BESIDE = boxCaption ? boxCaption.textContent : "";
-const CAPTION_BELOW = "Tap a course below to pack it ↓";
+const CAPTION_BESIDE = "Tap a course to pack it";
+const CAPTION_BELOW = "Tap a course below to pack it";
 
 function stageFullyVisible() {
   const r = stageWrap.getBoundingClientRect();
@@ -331,7 +332,10 @@ function requestDock() {
 }
 
 function applyPhoneMode() {
-  if (boxCaption) boxCaption.textContent = stackedQuery.matches ? CAPTION_BELOW : CAPTION_BESIDE;
+  if (boxCaption) {
+    boxCaption.firstElementChild.textContent = stackedQuery.matches ? CAPTION_BELOW : CAPTION_BESIDE;
+    boxCaption.classList.toggle("points-down", stackedQuery.matches);
+  }
   requestDock();
 }
 
@@ -343,29 +347,110 @@ if (stageWrap && packagesSection) {
   applyPhoneMode();
 }
 
-// Start once logo is loaded
-const logoImage = new Image();
-logoImage.onload = function () {
+// ---- Loading the 3D box ----
+// three.js is big, so it is fetched after the page itself is ready instead of
+// holding it up. Everything works meanwhile: picks are kept and packed when the
+// box arrives, and Continue waits for it so the packing still plays.
+const BOX_SCRIPTS = ["/js/vendor/three/r128/three.min.js", "/saas/logo.js", "/js/course-box/box.js?v=8"];
+let boxLoading = false;
+let boxFailed = false;
+let waitingCheckout = null;
+let pickedEarly = null;
+
+const waitingBox = {
+  getBoxMode: function () { return waitingCheckout ? "closing" : "open"; },
+  addToBox: function (id, tag, title, priceText, free) { if (!free) pickedEarly = id; loadBox(); },
+  removeFromBox: function (id) { if (pickedEarly === id) pickedEarly = null; },
+  reopenBox: function () {},
+  checkoutBox: function (onDone) {
+    waitingCheckout = onDone;
+    if (boxFailed) { skipBox(); return; }
+    loadBox();
+    setTimeout(skipBox, 6000); // never let a stalled download block an order
+  }
+};
+if (!window.BoxDemo) window.BoxDemo = waitingBox;
+
+// The box cannot load: go on to checkout without the animation
+function skipBox() {
+  const go = waitingCheckout;
+  waitingCheckout = null;
+  if (go) go();
+}
+
+function boxUnavailable() {
+  boxFailed = true;
+  skipBox();
+}
+
+function loadBox() {
+  if (boxLoading) return;
+  boxLoading = true;
+  Promise.all(BOX_SCRIPTS.map(function (src) {
+    return new Promise(function (resolve, reject) {
+      const el = document.createElement("script");
+      el.src = src;
+      el.async = false; // download together, run in this order
+      el.onload = resolve;
+      el.onerror = reject;
+      document.head.appendChild(el);
+    });
+  })).then(function () {
+    const logoImage = new Image();
+    logoImage.onload = function () { startBox(logoImage); };
+    logoImage.onerror = boxUnavailable;
+    logoImage.src = LOGO_SRC;
+  }).catch(boxUnavailable);
+}
+
+function startBox(logoImage) {
+  if (window.BoxDemo === waitingBox) { boxUnavailable(); return; }
   const stage = document.getElementById("stage");
   window.BoxDemo.initBox(stage, logoImage, function () {
     setLocked(false);
   });
-  
+
+  if (selected.length > 0) {
+    window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.1);
+    selected.forEach((id, i) => {
+      const c = courses.find(x => x.id === id);
+      // A course ticked while the box was loading is still held up to the shopper
+      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0.3 + i * 0.2, id === pickedEarly && !waitingCheckout);
+    });
+  }
+
   window.BoxDemo.prepareCards(courses.map(function (c) {
     return { id: c.id, tag: c.tag.replace(/<[^>]*>?/gm, ''), title: c.title, priceText: "₹" + c.price, free: false };
   }).concat([{ id: "study", tag: "BONUS", title: "Study Material", priceText: "", free: true }]));
 
-  if (selected.length > 0) {
-    selected.forEach((id, i) => {
-      const c = courses.find(x => x.id === id);
-      if (c) window.BoxDemo.addToBox(c.id, c.tag.replace(/<[^>]*>?/gm, ''), c.title, "₹" + c.price, false, 0.3 + i * 0.2);
-    });
-    window.BoxDemo.addToBox("study", "BONUS", "Study Material", "", true, 0.1); 
+  if (waitingCheckout) {
+    const go = waitingCheckout;
+    waitingCheckout = null;
+    window.BoxDemo.checkoutBox(go);
   }
-  
-  updateSummary();
-};
-logoImage.src = LOGO_SRC;
+}
+
+updateSummary();
+
+// Fetch it when the section is getting close, or else once the page has settled
+if (packagesSection && "IntersectionObserver" in window) {
+  const near = new IntersectionObserver(function (entries) {
+    if (entries.some(function (e) { return e.isIntersecting; })) { near.disconnect(); loadBox(); }
+  }, { rootMargin: "1000px 0px" });
+  near.observe(packagesSection);
+} else {
+  loadBox();
+}
+function loadBoxWhenIdle() {
+  // Not while the opening intro is still playing
+  if (document.querySelector("[id^='entry-layer-']")) { setTimeout(loadBoxWhenIdle, 400); return; }
+  setTimeout(function () {
+    if ("requestIdleCallback" in window) requestIdleCallback(loadBox, { timeout: 3000 });
+    else loadBox();
+  }, 1200);
+}
+if (document.readyState === "complete") loadBoxWhenIdle();
+else window.addEventListener("load", loadBoxWhenIdle);
 
 window.selectCourse = function(id) {
   const c = courses.find(x => x.id === id);

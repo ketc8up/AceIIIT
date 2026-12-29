@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon-round.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400..700&family=DM+Serif+Display:ital@0;1&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet">
@@ -24,11 +26,8 @@
   <script src="/js/why-animations.js"></script>
   <script src="/js/resources.js"></script>
   <!-- External and local script for packages section -->
-  <!-- three.js r128, self-hosted (same file cdnjs serves) -->
-  <script src="/js/vendor/three/r128/three.min.js" defer></script>
-  <script src="saas/logo.js" defer></script>
-  <script src="/js/course-box/box.js?v=5" defer></script>
-  <script src="/js/course-box/app.js?v=8" defer></script>
+  <!-- app.js loads the 3D box (three.js r128 self-hosted, logo.js, box.js) once the page is ready -->
+  <script src="/js/course-box/app.js?v=11" defer></script>
   <script src="/js/circular-testimonials.js" defer></script>
   <script src="/js/student-testimonials.js" defer></script>
   <link href="/css/legacy.css" rel="stylesheet">
@@ -271,7 +270,7 @@
 
       <div class="hero-product-evidence">
         <!-- Decorative Assets -->
-        <img src="/assets/aceiiit-hero-decorative-assets/06e9fa05-b239-45c8-bc71-25e866e3b503.png"
+        <img src="/assets/aceiiit-hero-decorative-assets/06e9fa05-b239-45c8-bc71-25e866e3b503.webp" width="1720" height="573" decoding="async"
           class="decor-combined-illustration" aria-hidden="true" alt="">
 
         <!-- Stacked Card Effect -->
@@ -570,25 +569,25 @@
           <div class="res-deck click-deck" id="res-deck">
             <!-- Card 04: Interview Brief - Bottom of physical stack -->
             <div class="res-deck-item" data-index="3">
-              <img src="/assets/aceiiit-section03-individual-assets/04-interview-brief.png" class="res-asset-img"
+              <img src="/assets/aceiiit-section03-individual-assets/04-interview-brief.webp" loading="lazy" decoding="async" class="res-asset-img"
                 alt="" />
             </div>
 
             <!-- Card 03: Analysis / Diagnostic Report -->
             <div class="res-deck-item" data-index="2">
-              <img src="/assets/aceiiit-section03-individual-assets/03-analysis-diagnostic-report.png"
+              <img src="/assets/aceiiit-section03-individual-assets/03-analysis-diagnostic-report.webp" loading="lazy" decoding="async"
                 class="res-asset-img" alt="" />
             </div>
 
             <!-- Card 02: Practice / Mock Portal -->
             <div class="res-deck-item" data-index="1">
-              <img src="/assets/aceiiit-section03-individual-assets/02-practice-mock-portal.png" class="res-asset-img"
+              <img src="/assets/aceiiit-section03-individual-assets/02-practice-mock-portal.webp" loading="lazy" decoding="async" class="res-asset-img"
                 alt="" />
             </div>
 
             <!-- Card 01: Preparation (Notebook) - Top of physical stack -->
             <div class="res-deck-item" data-index="0">
-              <img src="/assets/aceiiit-section03-individual-assets/01-notes.png" class="res-asset-img" alt="" />
+              <img src="/assets/aceiiit-section03-individual-assets/01-notes.webp" loading="lazy" decoding="async" class="res-asset-img" alt="" />
             </div>
 
           </div> <!-- /res-deck -->
@@ -644,7 +643,7 @@
       <div id="right">
         <div id="stageWrap">
           <div id="stage" aria-hidden="true"></div>
-          <div id="boxCaption">Tap a course to pack it →</div>
+          <div id="boxCaption"><span>Tap a course to pack it</span><svg class="cap-arrow" viewBox="0 0 20 14" aria-hidden="true" focusable="false"><path d="M1.5 7h16M12 1.8 17.5 7 12 12.2"/></svg></div>
           <div id="badge">0</div>
         </div>
         <div class="summary-wrap" style="position: relative; z-index: 20;">

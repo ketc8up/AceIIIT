@@ -34,6 +34,8 @@
   const endLook = new THREE.Vector3(0, 0.65, 0);
   const lookPoint = new THREE.Vector3();
   let posCurve, lookCurve;
+  let keyLight = null;
+  let closeUp = false;
   let coveredPx = 0;       // how much of the stage's bottom edge the summary hides
   
   // Track materials and geometries for disposal
@@ -43,7 +45,15 @@
 
   // Rendering stops while nothing moves; wake() keeps it going a little longer
   let awakeUntil = 0;
-  function wake() { awakeUntil = performance.now() + 400; }
+  function wake() {
+    awakeUntil = performance.now() + 400;
+    if (renderer && animationId === null) {
+      resumed = true;
+      animationId = requestAnimationFrame(frame);
+    }
+  }
+  let resumed = true;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); });
 
   function registerGeom(g) { geometries.push(g); return g; }
   function registerMat(m) { materials.push(m); return m; }
@@ -274,6 +284,16 @@
     }
   }
 
+  let fontsReady = false;
+  function cardFonts(text) {
+    if (fontsReady || !document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load("700 54px Manrope", text),
+      document.fonts.load("700 44px Caveat", "Free UGEE notes ?"),
+      document.fonts.load("700 19px 'Space Mono'", text + "ONE-TIME")
+    ]).then(function () { fontsReady = true; }).catch(function () {});
+  }
+
   function makeCardTexture(id, tag, title, priceText, free) {
     const c = document.createElement("canvas");
     c.width = 1024; c.height = 682;
@@ -281,17 +301,13 @@
     drawCard(ctx, id, tag, title, priceText, free);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    // A canvas does not wait for web fonts: draw again once they have arrived
-    if (document.fonts && document.fonts.load) {
-      Promise.all([
-        document.fonts.load("700 54px Manrope", title + priceText),
-        document.fonts.load("700 44px Caveat", "Free UGEE notes ?"),
-        document.fonts.load("700 19px 'Space Mono'", tag + "ONE-TIME")
-      ]).then(function () {
+    // A canvas does not wait for web fonts: draw again if they were not here yet
+    if (!fontsReady) {
+      cardFonts(tag + title + priceText).then(function () {
         drawCard(ctx, id, tag, title, priceText, free);
         tex.needsUpdate = true;
         wake();
-      }).catch(function () {});
+      });
     }
     return registerTex(tex);
   }
@@ -420,6 +436,7 @@
     key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -4;
     key.shadow.camera.near = 1; key.shadow.camera.far = 20; key.shadow.bias = -0.0006;
     scene.add(key);
+    keyLight = key;
 
     const fill = new THREE.DirectionalLight(0xffffff, 0.25);
     fill.position.set(-4, 2, 3);
@@ -506,8 +523,7 @@
     intersectionObserver.observe(stage);
 
     resize();
-    lastTime = performance.now() / 1000;
-    frame();
+    wake();
   }
 
   function resize() {
@@ -516,7 +532,12 @@
     if (w === 0 || h === 0) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    camera.fov = (w / h < 1) ? 50 : 35;
+    // The phone stage is short and wide, so go in closer to fill it
+    closeUp = w / h > 1.2 && window.matchMedia("(max-width: 767.98px)").matches;
+    // and sit the box a little lower, clear of the caption
+    homeLook.y = closeUp ? 0.72 : 0.6;
+    lookCurve.points[0].y = homeLook.y; // packing starts from this same view
+    camera.fov = (w / h < 1) ? 50 : (closeUp ? 29 : 35);
     camera.updateProjectionMatrix();
     // A card being held up keeps its place in the resized view
     cards.forEach(function (c) { if (c.stage === "show") c.show = showPose(); });
@@ -563,7 +584,8 @@
     const cam = new THREE.PerspectiveCamera();
     cam.position.copy(homePos); cam.lookAt(homeLook); cam.updateMatrixWorld();
     const view = 2 * Math.tan(camera.fov * Math.PI / 360);
-    const dist = Math.max(CARD_W / (0.56 * view * camera.aspect), CARD_D / (0.56 * view));
+    const fill = closeUp ? 0.7 : 0.56;
+    const dist = Math.max(CARD_W / (fill * view * camera.aspect), CARD_D / (fill * view));
     const width = view * camera.aspect * dist;
     const faceUs = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
     const turned = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, -0.9, -0.5));
@@ -651,18 +673,28 @@
     wake();
   }
 
-  // Draw every card once up front so the first pick does not stutter
+  // Draw every card once up front so the first pick does not stutter: after
+  // the fonts have arrived, and one card per quiet moment
   function prepareCards(list) {
     if (!renderer) return;
-    const warm = list.map(function (d) {
-      const m = new THREE.Mesh(makeCardGeometry(), cardMaterials(d.id, d.tag, d.title, d.priceText, d.free));
-      m.castShadow = true; m.receiveShadow = true;
-      if (renderer.initTexture) renderer.initTexture(m.material[0].map);
-      scene.add(m);
-      return m;
-    });
-    renderer.compile(scene, camera);
-    warm.forEach(function (m) { scene.remove(m); m.geometry.dispose(); });
+    const quiet = window.requestIdleCallback ? function (f) { requestIdleCallback(f, { timeout: 500 }); } : function (f) { setTimeout(f, 60); };
+    const queue = list.slice();
+    function next() {
+      const d = queue.shift();
+      if (!d || !renderer) return;
+      const fresh = !stock[d.id];
+      const materials = cardMaterials(d.id, d.tag, d.title, d.priceText, d.free);
+      if (fresh) {
+        if (renderer.initTexture) renderer.initTexture(materials[0].map);
+        const m = new THREE.Mesh(makeCardGeometry(), materials);
+        m.castShadow = true; m.receiveShadow = true;
+        scene.add(m);
+        renderer.compile(scene, camera);
+        scene.remove(m); m.geometry.dispose();
+      }
+      quiet(next);
+    }
+    cardFonts(list.map(function (d) { return d.title + d.priceText + d.tag; }).join("")).then(function () { quiet(next); });
   }
 
   function checkoutBox(onDone) {
@@ -696,6 +728,7 @@
     kickAge = 9; // flaps must be still before they fold in
     mode = "closing";
     modeTime = 0;
+    wake();
     doneCallback = onDone;
   }
 
@@ -893,19 +926,46 @@
   }
 
   let lastTime = 0;
+
+  // Full detail everywhere, unless this device is measured to be too slow for
+  // it. Then the picture gets a little softer so the motion stays smooth. If
+  // that does not help, detail was not the problem and it goes back up.
+  const DETAIL = [{ ratio: 2, shadow: 2048 }, { ratio: 1.5, shadow: 1024 }, { ratio: 1.25, shadow: 512 }];
+  let detail = 0, detailLocked = false, slowBefore = 0, spent = 0, counted = 0;
+  function setDetail(level) {
+    detail = level;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, DETAIL[level].ratio));
+    keyLight.shadow.mapSize.set(DETAIL[level].shadow, DETAIL[level].shadow);
+    if (keyLight.shadow.map) { keyLight.shadow.map.dispose(); keyLight.shadow.map = null; }
+  }
+  function watchSpeed(gap) {
+    if (detailLocked || !isMoving() || gap > 0.5) return; // a long gap is a pause, not a slow frame
+    spent += gap; counted++;
+    if (counted < 24) return;
+    const average = spent / counted;
+    spent = 0; counted = 0;
+    if (slowBefore) {
+      if (average > slowBefore * 0.85) { setDetail(detail - 1); detailLocked = true; return; }
+      slowBefore = 0;
+    }
+    if (average > 0.026 && detail < DETAIL.length - 1) { slowBefore = average; setDetail(detail + 1); }
+  }
+
   function frame(time) {
+    animationId = null;
     if (!renderer) return;
-    animationId = requestAnimationFrame(frame);
-    
-    // Pause if the tab is hidden or the box is scrolled out of view, but let
-    // packing finish: checkout waits for it
+
+    // Stop if the tab is hidden or the box is scrolled out of view, but let
+    // packing finish: checkout waits for it. wake() starts the loop again.
     if (document.hidden || (!isVisible && mode !== "closing")) return;
+    if (!isMoving() && performance.now() > awakeUntil) return; // nothing to redraw
+    animationId = requestAnimationFrame(frame);
 
     // The frame's own timestamp is steadier than reading the clock here
     const now = (time || performance.now()) / 1000;
+    if (resumed) { lastTime = now - 1 / 60; resumed = false; } else watchSpeed(now - lastTime);
     const dt = Math.max(0, Math.min(now - lastTime, 0.05));
     lastTime = now;
-    if (!isMoving() && performance.now() > awakeUntil) return; // nothing to redraw
     modeTime += dt;
 
     if (mode === "closing") {
